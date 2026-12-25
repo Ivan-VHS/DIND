@@ -204,3 +204,95 @@ export craft dind_project_add_asset(project, asset) {
     vary updated := map_alter(project, "assets", push(assets, asset))
     yield [true, updated]
 }
+
+export craft dind_shot_create(shot_id, scene_id, name, start_frame,
+    duration_frames, description, camera_profile_id) {
+    when not core["dind_text_valid"](shot_id, 1, 96) or
+         not core["dind_text_valid"](scene_id, 1, 96) or
+         not core["dind_text_valid"](name, 1, 160) or
+         not core["dind_text_valid"](description, 0, 2000) or
+         not core["dind_text_valid"](camera_profile_id, 0, 96) or
+         not core["dind_integer_valid"](start_frame, 0, 2592000) or
+         not core["dind_integer_valid"](duration_frames, 1, 2592000) {
+        yield [false, "shot identity, text or frame range is invalid"]
+    }
+    vary shot := map_new()
+    change shot := map_alter(shot, "id", shot_id)
+    change shot := map_alter(shot, "scene_id", scene_id)
+    change shot := map_alter(shot, "name", name)
+    change shot := map_alter(shot, "start_frame", start_frame)
+    change shot := map_alter(shot, "duration_frames", duration_frames)
+    change shot := map_alter(shot, "description", description)
+    change shot := map_alter(shot, "camera_profile_id", camera_profile_id)
+    change shot := map_alter(shot, "status", "planned")
+    change shot := map_alter(shot, "revision", 1)
+    change shot := map_alter(shot, "takes", [])
+    change shot := map_alter(shot, "notes", [])
+    yield [true, shot]
+}
+
+export craft dind_shot_valid(shot, project_duration) {
+    when kind(shot) != "map" or
+         not core["dind_text_valid"](get(shot, "id", nothing), 1, 96) or
+         not core["dind_text_valid"](get(shot, "scene_id", nothing), 1, 96) or
+         not core["dind_text_valid"](get(shot, "name", nothing), 1, 160) or
+         not core["dind_text_valid"](get(shot, "description", nothing), 0, 2000) or
+         not core["dind_text_valid"](get(shot, "camera_profile_id", ""), 0, 96) {
+        yield false
+    }
+    when not core["dind_integer_valid"](project_duration, 1, 2592000) or
+         not core["dind_integer_valid"](get(shot, "start_frame", -1), 0, 2592000) or
+         not core["dind_integer_valid"](get(shot, "duration_frames", -1), 1, 2592000) {
+        yield false
+    }
+    when get(shot, "start_frame", 0) + get(shot, "duration_frames", 0) > project_duration {
+        yield false
+    }
+    when not contains(["planned", "in_progress", "review", "approved", "locked"],
+        get(shot, "status", "")) {
+        yield false
+    }
+    yield core["dind_integer_valid"](get(shot, "revision", 0), 1, 100000)
+}
+
+export craft dind_project_add_shot(project, shot) {
+    make validation := dind_project_validate(project)
+    when validation[0] != true or not dind_shot_valid(
+        shot, get(project, "duration_frames", 0)
+    ) {
+        yield [false, "project or shot is invalid"]
+    }
+    make shots := get(project, "shots", [])
+    when len(shots) >= 20000 {
+        yield [false, "project shot limit reached"]
+    }
+    make shot_id := get(shot, "id", "")
+    vary ids := []
+    each existing_shot in shots {
+        when kind(existing_shot) != "map" {
+            yield [false, "project contains a malformed shot record"]
+        }
+        change ids := push(ids, get(existing_shot, "id", ""))
+    }
+    when contains(ids, shot_id) {
+        yield [false, "duplicate shot id"]
+    }
+
+    vary scene_found := false
+    each scene in get(project, "scenes", []) {
+        when kind(scene) == "map" and get(scene, "id", "") == get(shot, "scene_id", "") {
+            make scene_start := get(scene, "start_frame", -1)
+            make scene_end := scene_start + get(scene, "duration_frames", 0)
+            when get(shot, "start_frame", -1) < scene_start or
+                 get(shot, "start_frame", -1) + get(shot, "duration_frames", 0) > scene_end {
+                yield [false, "shot range must remain inside its parent scene"]
+            }
+            change scene_found := true
+        }
+    }
+    when scene_found != true {
+        yield [false, "shot references an unknown scene"]
+    }
+    vary updated := map_alter(project, "shots", push(shots, shot))
+    yield [true, updated]
+}
