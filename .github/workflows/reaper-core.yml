@@ -27,6 +27,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
+          ref: f19b0b267caee97ea3704f104cefd89ba66979a9
           path: .toolchain/Reaper
 
       - name: Install Reaper reference runtime
