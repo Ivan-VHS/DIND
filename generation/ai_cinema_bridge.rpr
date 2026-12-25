@@ -7,6 +7,7 @@ import "director.rpr" as director
 import "audio_plan.rpr" as audio
 import "orchestrator.rpr" as orchestrator
 import "../reaper/dind_ai_studio.rpr" as ai
+import "../reaper/dind_ai/ai_policy.rpr" as policy
 
 export craft validate_source_project(video_brief, shots, audio_plan) {
     when not brief["video_brief_valid"](video_brief) {
@@ -21,7 +22,7 @@ export craft validate_source_project(video_brief, shots, audio_plan) {
     when video_brief[8] != 1 {
         yield ["ERR", "DIND-AI-BRIDGE-0004", "This AI provider contract currently requires an integer FPS timebase; fractional project timebases must be conformed by the media host."]
     }
-    when video_brief[7] < 1 or video_brief[7] > ai["capabilities"]()[2][0] {
+    when video_brief[7] < 1 or video_brief[7] > policy["DIND_AI_MAX_FPS"] {
         yield ["ERR", "DIND-AI-BRIDGE-0005", "Project frame rate exceeds the AI provider contract."]
     }
     yield ["OK", [video_brief[1], size(shots), video_brief[7], video_brief[9], video_brief[10]]]
@@ -44,7 +45,7 @@ export craft build_shot_request(video_brief, shot, priority, budget_seconds) {
     when shot[3] - shot[2] < 2 {
         yield ["ERR", "DIND-AI-BRIDGE-0012", "A video shot must contain at least two frames; use keyframe_generation for a single still."]
     }
-    when shot[3] - shot[2] > ai["capabilities"]()[4][2] {
+    when shot[3] - shot[2] > policy["DIND_AI_MAX_FRAMES"] {
         yield ["ERR", "DIND-AI-BRIDGE-0013", "Shot exceeds the AI frame planning limit."]
     }
     make task := map_source_mode(video_brief[5])
