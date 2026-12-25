@@ -4,7 +4,7 @@ export craft track_visual_catalog() {
         ["video", "Video", "thumbnail-strip", "#B9C7D5"],
         ["image", "Image", "contact-sheet", "#C8B3DA"],
         ["animation", "Animation", "exposure-cells", "#F4D62B"],
-        ["audio", "Audio", "waveform", "#88B8A0"],
+        ["external_stems", "VentuSample Stems", "waveform-reference", "#88B8A0"],
         ["effects", "Effects", "parameter-blocks", "#D5A56D"]
     ]
 }
@@ -20,7 +20,7 @@ export craft timeline_visual_tokens() {
         ["grid-minor", "subtle"],
         ["playhead", "signal-yellow"],
         ["selection", "signal-yellow-outline"],
-        ["waveform", "muted-track-tint"]
+        ["external-waveform-reference", "read-only-stem-preview"]
     ]
 }
 

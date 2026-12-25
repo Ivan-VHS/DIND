@@ -1,4 +1,4 @@
-name: DIND CI
+name: DIND Reaper-only CI
 
 on:
   push:
@@ -10,19 +10,41 @@ permissions:
   contents: read
 
 jobs:
-  validate:
-    name: Python contracts and tests
+  reaper-source-audit:
+    name: Reaper-only source and repository integrity
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Compile Python tools
-        run: python -m compileall -q tools tests
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -v
-      - name: Validate contracts and integration inventory
-        run: python tools/validate.py
+          fetch-depth: 0
+
+      - name: Enforce Reaper-only application source
+        shell: bash
+        run: |
+          set -euo pipefail
+          forbidden="$(find . -type f -not -path './.git/*' \\( -name '*.py' -o -name '*.js' -o -name '*.ts' -o -name '*.tsx' -o -name '*.html' -o -name '*.css' \\) -print)"
+          if [[ -n "$forbidden" ]]; then
+            printf 'Non-Reaper application source found:\n%s\n' "$forbidden"
+            exit 1
+          fi
+          test ! -e pyproject.toml
+          test -f DIND.rpr
+          test -f src/dind_studio.rpr
+          test -f native_gui/boot.rpr
+          test -f tests/test_dind_studio.rpr
+          test -f tests/test_prompt_to_video.rpr
+
+      - name: Ensure DIND has no private audio subsystem
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -n -E 'generation/audio_plan\\.rpr|media/audio_clip\\.rpr|audio\\.generate_for_video|audio\\.mix_and_master|captions\\.generate' --include='*.rpr' .; then
+            echo 'DIND source contains a removed audio or caption-generation subsystem reference.'
+            exit 1
+          fi
+          test ! -e generation/audio_plan.rpr
+          test ! -e media/audio_clip.rpr
+
+      - name: Check commit whitespace
+        run: git diff --check HEAD^ HEAD

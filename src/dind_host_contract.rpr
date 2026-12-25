@@ -29,8 +29,6 @@ export craft required_host_capabilities() {
         "video.upscale",
         "animation.frame_generation",
         "animation.keyframe_generation",
-        "audio.generation",
-        "captions.generation",
         "render.timeline",
         "render.master_qc",
         "production.feature_preparation",
@@ -40,7 +38,6 @@ export craft required_host_capabilities() {
         "storyboard.supervised_planning",
         "vfx.render_graph",
         "color.aces_transform",
-        "audio.mix_master",
         "compositing.graph"
     ]
 }
@@ -79,6 +76,7 @@ export craft security_policy() {
         "Paths must remain inside the selected DIND project root.",
         "Provider outputs are untrusted until metadata and checksums pass.",
         "A queued job is not a completed render; completion requires evidence.",
-        "Real-person voice and likeness generation requires documented rights and consent."
+        "Real-person likeness generation requires documented rights and consent.",
+        "DIND accepts data-linked VentuSample stem manifests only; audio synthesis and DSP stay outside DIND."
     ]
 }

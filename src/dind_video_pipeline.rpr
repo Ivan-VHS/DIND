@@ -62,28 +62,13 @@ export craft compile_prompt_to_video(request) {
     change planned_jobs := push(planned_jobs, color_job)
     change current_video_job_id := color_job["job_id"]
 
-    vary audio_job_ids := []
-    vary caption_job_ids := []
-    when request["captions"] {
-        make caption_job := jobs["make_captions_job"](request, current_video_job_id)
-        change planned_jobs := push(planned_jobs, caption_job)
-        change caption_job_ids := push(caption_job_ids, caption_job["job_id"])
-    }
-    when request["audio_mode"] != "none" {
-        make audio_job := jobs["make_audio_job"](request, current_video_job_id)
-        change planned_jobs := push(planned_jobs, audio_job)
-        make audio_mix_job := jobs["make_audio_mix_job"](request, [audio_job["job_id"]])
-        change planned_jobs := push(planned_jobs, audio_mix_job)
-        change audio_job_ids := push(audio_job_ids, audio_mix_job["job_id"])
-    }
-
-    make master_job := jobs["make_master_job"](request, current_video_job_id, audio_job_ids, caption_job_ids)
+    make master_job := jobs["make_master_job"](request, current_video_job_id)
     change planned_jobs := push(planned_jobs, master_job)
     make qc_job := jobs["make_qc_job"](request, master_job["job_id"])
     change planned_jobs := push(planned_jobs, qc_job)
 
     yield [true, "OK", {
-        "schema": "dind.generation_plan.v1",
+        "schema": "dind.generation_plan.v2",
         "plan_id": request["project_id"] ++ "::" ++ request["request_id"],
         "project_id": request["project_id"],
         "request_id": request["request_id"],
@@ -110,7 +95,7 @@ export craft compile_prompt_to_video(request) {
 }
 
 export craft make_dispatch_manifest(plan) {
-    assert(plan["schema"] == "dind.generation_plan.v1", "unsupported DIND generation plan")
+    assert(plan["schema"] == "dind.generation_plan.v2", "unsupported DIND generation plan")
     yield {
         "schema": "dind.host_dispatch.v1",
         "plan_id": plan["plan_id"],
@@ -129,10 +114,11 @@ export craft verify_host_evidence(response, expected_job) {
 
 export craft execution_boundary() {
     yield {
-        "reaper_role": "request_validation_prompt_compilation_job_graph_and_acceptance_rules",
-        "host_role": "provider_api_gpu_media_io_compositing_and_encoding_side_effects",
+        "reaper_role": "video_request_validation_prompt_compilation_job_graph_and_acceptance_rules",
+        "host_role": "provider_api_gpu_video_io_compositing_color_and_picture_encoding_side_effects",
         "reference_runtime_can_call_video_models": false,
         "model_credentials_in_source": false,
-        "generated_media_claim_requires_host_evidence": true
+        "generated_media_claim_requires_host_evidence": true,
+        "audio_policy": "VentuSample_external_WAV_exchange_only; DIND_has_no_audio_generation_or_DSP"
     }
 }

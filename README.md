@@ -1,105 +1,64 @@
-# DIND AI Production Studio 5.0
+# DIND AI Production Studio 5.1
 
-Reaper-native production control plane for AI anime, animation, cartoons and films.
+DIND is a **Reaper-only** application source tree for planning and supervising AI anime, animation, cartoons and cinematic video. All executable application and domain logic is authored in Reaper (`.rpr`). There is no parallel Python, JavaScript or browser-editor implementation.
 
-## Source layout
+## Canonical entry points
 
-- `dind_studio.rpr` — stable public entry point.
-- `src/dind_studio.rpr` — production orchestration and typed work-order plans.
-- `tests/test_dind_studio.rpr` — acceptance fixture for the complete production plan.
+- `DIND.rpr` — canonical application entry point and startup validation.
+- `main.rpr` — compatible interactive launch entry.
+- `dind_studio.rpr` — stable public production API.
+- `src/dind_studio.rpr` — director-led planning, character/world bibles, keyframes, motion, temporal QC, VFX, color and picture-master delivery.
+- `native_gui/boot.rpr` and `native_gui/scene.rpr` — native GUI boot and scene contracts.
+- `tests/` and `examples/` — Reaper executable acceptance fixtures.
 
-## Production pipeline
+Markdown documentation, JSON schemas/manifests and GitHub workflow YAML are documentation, data or CI configuration, not alternate application languages.
 
-1. Director profile and dramatic intent.
-2. Scene coverage, shot direction and storyboard panels.
-3. Revision-locked character bible, model sheets, turnaround and expressions.
-4. Approved pose-to-pose keyframe generation (genga).
-5. Root, body, facial and camera motion controls.
-6. Pose-conditioned inbetween animation (douga), chunked video generation and frame handoff.
-7. Identity, anatomy, palette, camera-axis and temporal consistency gates with bounded two-pass repair and mandatory re-QC.
-8. Layered VFX/CGI, AOVs and compositing plans.
-9. Motivated lighting, color script, grade and display transform.
-10. Dialogue/ADR, Foley, ambience, score, stem mix, picture encode, mux and master QC.
+## Production workflow
+
+1. Creative brief, dramatic intent and scene decomposition.
+2. Shot direction, storyboards and approved animatic coverage.
+3. Revision-locked character and world bibles.
+4. Reference-conditioned keyframe generation (genga).
+5. Controlled camera, body, facial and root motion.
+6. Pose-conditioned inbetweens (douga), bounded frame chunks and frame handoff.
+7. Identity, anatomy, palette, camera-axis and temporal QC with bounded repair and mandatory re-QC.
+8. VFX/CGI layers, AOVs and compositing.
+9. Motivated lighting, color script, ACES/OCIO finishing contract and display transform.
+10. Picture encode, visual master validation and checksum-backed delivery evidence.
 
 ## Reaper API
 
-Import the root module and call:
-
-```rpr
+~~~rpr
 import "dind_studio.rpr" as dind
 
 make result := dind["build_director_production_plan"](request)
 assert(result[0] == "PLAN_READY", "DIND production plan must validate")
-```
+~~~
 
-The request object contains:
+A request contains `project`, `scenes`, `shots`, `characters`, `director`, `grade`, `provider`, `workflow` and `delivery`. Character and shot data are checked before production work orders are emitted.
 
-- `project`: project id/title, kind, style, fps, dimensions and color space.
-- `scenes`: ordered scene records with slugline/story beat, location/time and sound prompts.
-- `shots`: shot ids, scene references, framing, staging, blocking, camera direction, keyframes, motion, VFX and lighting.
-- `characters`: canonical designs with revision, face/body/silhouette/costume/palette, signature features, references and invariants.
-- `director`, `grade`, `audio`, `provider`, `workflow`, `delivery`: explicit production profiles.
+## Ownership boundary
 
-See `tests/test_dind_studio.rpr` for an executable example fixture.
+DIND has **no audio generation, DSP, playback engine, stem mixer or speech-generation subsystem**. Audio assets and sound production remain owned by VentuSample. DIND may store a data-only link to a WAV stem manifest from `integrations/ventusample/audio-exchange.v1.json`; it does not generate, mix or process those assets. Timeline stem references are read-only external media links.
 
-## Execution contract
+A qualified and permissioned DIND Host Adapter must validate workflow graphs, obtain approval for generation/render actions, dispatch and poll jobs, resolve frame dependencies, retrieve artifacts, and return verifiable provenance and visual QC evidence. A Reaper plan is not a rendered movie.
 
-The Reaper module creates deterministic `dind.job.v1` work orders. It does not claim that a plan is a rendered film.
+## Runtime and checks
 
-A separately installed and permissioned **DIND Host Adapter** must:
-- validate provider workflow graphs and required model capabilities;
-- require approval for generation, motion, VFX, grade, sound and encode actions;
-- submit, poll, cancel and resume provider jobs with idempotency keys;
-- resolve dependent video chunks by passing the preceding chunk's final frame;
-- retrieve media and QC evidence, verify checksums and persist artifact manifests;
-- run media processing, compositing, audio DSP, encoding and muxing.
+With the configured Reaper runtime installed:
 
-A job stays host-required until the adapter returns an artifact and evidence. Failed or incomplete jobs must not be represented as completed masters.
-
-## Runtime
-
-With the Reaper runtime installed:
-
-```sh
-python -m reaper --check dind_studio.rpr
+~~~sh
+python -m reaper --check DIND.rpr
+python -m reaper DIND.rpr
 python -m reaper tests/test_dind_studio.rpr
-```
-
-The compiler/runtime must be present to execute the acceptance test. Structural inspection alone is not a substitute for compiler validation or a real provider render.
-
-## Advanced prompt-to-video engine
-
-The advanced Reaper-native prompt-to-video extension is available at
-`src/ai_video_v4/dind_main.rpr` (engine 4.1.0), with compatibility entry
-points exposed from `src/dind_main.rpr`.
-
-The prompt-first path turns a free-form prompt into an approved storyboard
-request, validates model-produced shot plans, then builds provider-neutral
-generation, continuity, animation, VFX/compositing, NLE and delivery plans.
-Provider contracts include local ComfyUI, Comfy API v2 and generic asynchronous
-HTTP adapters.
-
-See [AI Video Engine 4.1 integration](docs/AI_VIDEO_ENGINE_4_1.md) for the
-source map, examples, test entry point and execution boundaries. The engine
-plans and validates jobs; actual inference, media transfer, compositing and
-encoding remain responsibilities of an explicitly configured and approved
-DIND Host Adapter.
-
-
-## Local AI image generation
-
-DIND uses Reaper ImageForge as its local image-generation provider for style frames, character and environment concepts, props, and approved still-image references. Start the provider from the Reaper repository with:
-
-~~~sh
-python -m pip install -e '.[imageforge]'
-reaper-imageforge serve --host 127.0.0.1 --port 8765
+python -m reaper tests/test_prompt_to_video.rpr
+python -m reaper tests/generation_smoke.rpr
 ~~~
 
-DIND owns the creative context and review workflow; Reaper owns model loading and inference. The service does not bundle foundation-model weights. Generated stills are candidate assets, not finished animated shots. See [ImageForge integration v1](docs/IMAGEFORGE_INTEGRATION_V1.md).
+The command uses the external Reaper reference runtime; it is not a Python application implementation. Repository CI checks the Reaper-only source boundary and static integrity. Compiler and provider-render tests require the actual configured Reaper runtime and qualified host.
 
+## Image generation
 
-Reaper-native still-image orchestration is exposed in \`src/ai_image_v1/dind_imageforge.rpr\` and from both DIND Studio APIs. Its contract fixture is \`tests/test_dind_imageforge.rpr\`:
+DIND exposes its Reaper ImageForge integration for style frames, character/environment concepts, props and approved still-image references. Foundation-model weights are not bundled; a local or remote qualified provider must be configured through the host. Generated stills remain candidate assets until approved and used in a shot.
 
-~~~sh
-python -m reaper tests/test_dind_imageforge.rpr
-~~~
+See `docs/INTEGRATION_MATRIX.md` and `docs/PRODUCTION_ACCEPTANCE.md` for integration maturity and release gates.

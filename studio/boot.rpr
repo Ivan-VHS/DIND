@@ -26,10 +26,10 @@ export craft startup_report() {
 }
 
 export craft application_identity() {
-    yield ["DIND", "Digital Image & Narrative Director", "1.1.0", "Reaper", "CINEMATIC NOIR"]
+    yield ["DIND", "Digital Image & Narrative Director", "5.1.0", "Reaper", "CINEMATIC NOIR"]
 }
 
 export craft startup_valid() {
     make report := startup_report()
-    yield size(application_identity()) == 5 and layout.workspace_valid() and screens.studio_application_valid() and report[4] == report[5] and report[6] == 11 and report[7] == "host-adapter-required"
+    yield size(application_identity()) == 5 and layout.workspace_valid() and screens.studio_application_valid() and report[4] == report[5] and report[6] == 9 and report[7] == "host-adapter-required"
 }

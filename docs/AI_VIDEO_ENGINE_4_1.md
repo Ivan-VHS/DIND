@@ -30,7 +30,7 @@ This is a Reaper orchestration and contract layer, not a bundled model or infere
 
 Actual generation requires a trusted DIND Host adapter with explicit user-approved capabilities for storyboard planning, input upload, provider submission, polling, output retrieval/cancellation, media probing, timeline assembly, and encoding. A `PLAN_READY` or `HOST_ACTION_REQUIRED` result is not a generated video. The host must return a provenance-bearing result manifest and pass media/quality validation before DIND imports it as completed media.
 
-Audio remains in the existing DIND audio plan / VentuSample integration path; this add-on does not duplicate audio DSP.
+Audio generation, playback and DSP are outside DIND and belong to VentuSample. DIND accepts an external stem manifest as data only; no DIND audio plan or audio-processing module is shipped.
 
 ## Runtime verification
 

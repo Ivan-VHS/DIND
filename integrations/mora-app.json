@@ -2,27 +2,31 @@
   "schema_version": 1,
   "id": "dind",
   "name": "DIND",
-  "summary": "Video and animation studio",
-  "description": "Local-first timeline editor and production workspace for Duck/Mora.",
-  "category": "video",
+  "summary": "Reaper-native video and animation studio",
+  "description": "Reaper-native production workspace for Duck/Mora. All executable application and domain logic is authored in .rpr; model inference, GPU rendering and media encoding require an explicitly approved host.",
+  "category": "desktop",
   "accent": "#FFD600",
   "capabilities": [
-    "Video timeline",
-    "Frame-based animation",
-    "Media ingest",
-    "Project interchange",
-    "Preview export"
+    "Reaper-only application core",
+    "Director-led story and shot planning",
+    "Locked character and world bibles",
+    "Keyframe and controlled-motion planning",
+    "Temporal identity and anatomy QC",
+    "VFX, compositing and color finishing",
+    "Picture master and visual QC",
+    "External VentuSample WAV stem references"
   ],
   "entrypoint": {
-    "kind": "python",
-    "path": "tools/launch.py",
+    "kind": "native",
+    "path": "DIND.rpr",
     "platforms": [
       "windows",
       "linux",
       "macos"
     ],
     "requires": [
-      "Python 3.10+"
+      "Reaper runtime",
+      "Permissioned DIND Host Adapter for inference/render/encode"
     ]
   },
   "integration": {
@@ -31,7 +35,7 @@
       "dark",
       "light"
     ],
-    "window_mode": "shell",
+    "window_mode": "separate-native-window",
     "local_only": true
   }
 }

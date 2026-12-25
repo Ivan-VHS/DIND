@@ -33,6 +33,7 @@ make scene := {
     "dramatic_beat": "The courier notices a distant signal and stops.",
     "location": "rain-soaked old city street",
     "time_of_day": "night",
+    "mood": "noir suspense",
     "dialogue": "No dialogue; reserve space for ADR.",
     "foley": "Wet footsteps and coat movement.",
     "ambience": "Rain and distant traffic.",
