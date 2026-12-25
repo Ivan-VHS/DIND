@@ -7,9 +7,6 @@ export craft dind_project_path_valid(path) {
     when not core["dind_text_valid"](path, 1, 2048) {
         yield false
     }
-    when contains(path, "\\") or contains(path, "\u0000") {
-        yield false
-    }
     when not ends_with(lower(path), ".dind") {
         yield false
     }
