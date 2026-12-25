@@ -1,0 +1,35 @@
+name: Reaper Production Contracts
+
+on:
+  push:
+    branches: [main, "feat/**", "integration/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-source:
+    name: Reaper source validation and anime MP4 contract tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout DIND
+        uses: actions/checkout@v4
+      - name: Set up Python for the Reaper reference runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install canonical Reaper runtime
+        run: python -m pip install "git+https://github.com/Ivan-VHS/Reaper.git"
+      - name: Check DIND Reaper entry points
+        run: |
+          python -m reaper --check main.rpr
+          python -m reaper --check src/dind_main.rpr
+          python -m reaper --check src/ai_video_v4/dind_main.rpr
+          python -m reaper --check examples/anime_short.rpr
+          python -m reaper --check tests/test_reaper_only_mp4.rpr
+      - name: Run Reaper production contracts
+        run: |
+          python -m reaper tests/test_reaper_only_mp4.rpr
+          python -m reaper tests/test_prompt_to_video.rpr

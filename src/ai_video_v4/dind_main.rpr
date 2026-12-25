@@ -1,0 +1,416 @@
+# DIND AI Video Studio v4.2.
+# Reaper owns every application-level plan, validation rule and production job.
+# Provider inference and native media execution remain explicit host capabilities.
+
+import "../../integrations/peer_fabric.rpr" as peer_fabric
+
+export craft studio_version() {
+    yield "DIND AI Video Studio 4.2.0 — Reaper Production"
+}
+
+export craft studio_capabilities() {
+    yield [
+        "prompt-to-storyboard-work-order",
+        "canonical-character-and-style-bibles",
+        "scene-and-shot-continuity",
+        "reference-conditioned-keyframe-production",
+        "pose-and-motion-guide-import",
+        "chunked-image-to-video-production",
+        "temporal-QC-and-bounded-repair",
+        "layered-anime-compositing",
+        "ACES-working-space-and-display-transform",
+        "VentuSample-WAV-stem-exchange",
+        "H264-AAC-MP4-mastering",
+        "checksum-probe-and-decode-verification",
+        "Kaskad-computational-evidence",
+        "SAM-release-evidence-gate",
+        "Reaper-only-application-logic"
+    ]
+}
+
+export craft project_valid(project) {
+    when project["schema"] != "dind.project.v1" { yield false }
+    when kind(project["project_id"]) != "text" or size(trim(project["project_id"])) == 0 { yield false }
+    when kind(project["request_id"]) != "text" or size(trim(project["request_id"])) == 0 { yield false }
+    when kind(project["title"]) != "text" or size(trim(project["title"])) == 0 { yield false }
+    when kind(project["style_id"]) != "text" or size(trim(project["style_id"])) == 0 { yield false }
+    when kind(project["fps_num"]) != "number" or project["fps_num"] < 1 or project["fps_num"] > 120 or project["fps_num"] % 1 != 0 { yield false }
+    when kind(project["fps_den"]) != "number" or project["fps_den"] < 1 or project["fps_den"] > 1001 or project["fps_den"] % 1 != 0 { yield false }
+    when kind(project["width"]) != "number" or project["width"] < 320 or project["width"] > 7680 or project["width"] % 2 != 0 { yield false }
+    when kind(project["height"]) != "number" or project["height"] < 240 or project["height"] > 4320 or project["height"] % 2 != 0 { yield false }
+    when kind(project["duration_frames"]) != "number" or project["duration_frames"] < 1 or project["duration_frames"] > 86400 or project["duration_frames"] % 1 != 0 { yield false }
+    when kind(project["seed"]) != "number" or project["seed"] < 0 or project["seed"] > 4294967295 or project["seed"] % 1 != 0 { yield false }
+    when project["audio_mode"] != "none" and project["audio_mode"] != "voiceover" and project["audio_mode"] != "music" and project["audio_mode"] != "full" { yield false }
+    yield true
+}
+
+export craft build_prompt_to_storyboard_action(project, prompt_text, negative_prompt, duration_seconds, shot_count_hint, reference_assets) {
+    when not project_valid(project) { yield ["error", "DIND-AI-0101", "Project profile is invalid.", []] }
+    when kind(prompt_text) != "text" or size(trim(prompt_text)) == 0 or size(prompt_text) > 12000 { yield ["error", "DIND-AI-0102", "A non-empty creative prompt up to 12000 characters is required.", []] }
+    when kind(negative_prompt) != "text" or size(negative_prompt) > 6000 { yield ["error", "DIND-AI-0103", "Negative prompt must be text up to 6000 characters.", []] }
+    when kind(duration_seconds) != "number" or duration_seconds < 1 or duration_seconds > 300 or duration_seconds % 1 != 0 { yield ["error", "DIND-AI-0104", "Duration must be an integer in 1..300 seconds.", []] }
+    when kind(shot_count_hint) != "number" or shot_count_hint < 1 or shot_count_hint > 64 or shot_count_hint % 1 != 0 { yield ["error", "DIND-AI-0105", "Shot count hint must be an integer in 1..64.", []] }
+    when kind(reference_assets) != "list" or len(reference_assets) > 128 { yield ["error", "DIND-AI-0106", "Reference assets must be a bounded list of at most 128 IDs.", []] }
+    make duration_numerator := duration_seconds * project["fps_num"]
+    when duration_numerator % project["fps_den"] != 0 { yield ["error", "DIND-AI-0107", "Duration does not resolve to an integral frame count.", []] }
+    make duration_frames := duration_numerator / project["fps_den"]
+    when duration_frames > 86400 { yield ["error", "DIND-AI-0108", "Duration exceeds the supported frame budget.", []] }
+    yield ["ok", {
+        "schema":"dind.ai_storyboard_request.v1",
+        "project_id":project["project_id"],
+        "request_id":project["request_id"],
+        "prompt":trim(prompt_text),
+        "negative_prompt":trim(negative_prompt),
+        "style_id":project["style_id"],
+        "duration_seconds":duration_seconds,
+        "duration_frames":duration_frames,
+        "fps_num":project["fps_num"],
+        "fps_den":project["fps_den"],
+        "width":project["width"],
+        "height":project["height"],
+        "shot_count_hint":shot_count_hint,
+        "seed":project["seed"],
+        "reference_assets":reference_assets,
+        "required_outputs":[
+            "canonical-style-bible",
+            "revision-locked-character-bible",
+            "character-turnarounds-and-expression-sheets",
+            "environment-and-lighting-bible",
+            "scene-beats-and-shot-list",
+            "per-shot-keyframe-prompts",
+            "camera-and-motion-instructions",
+            "continuity-ids-and-reference-links",
+            "negative-constraints-and-QC-targets"
+        ],
+        "continuity_policy":"lock-character-identity-costume-silhouette-palette-and-screen-direction",
+        "storyboard_policy":"every-shot-has-frame-range-camera-motion-and-at-least-two-keyframe-prompts",
+        "source_language":"Reaper",
+        "inference_state":"qualified-provider-and-host-required",
+        "plan_is_not_execution":true
+    }]
+}
+
+export craft character_valid(character) {
+    when size(character["character_id"]) == 0 or size(character["revision"]) == 0 { yield false }
+    when size(character["canonical_prompt"]) == 0 or size(character["palette_id"]) == 0 { yield false }
+    when kind(character["signature_features"]) != "list" or len(character["signature_features"]) == 0 { yield false }
+    when kind(character["reference_asset_ids"]) != "list" { yield false }
+    yield true
+}
+
+export craft environment_valid(environment) {
+    when size(environment["location_id"]) == 0 or size(environment["canonical_prompt"]) == 0 { yield false }
+    when size(environment["palette_id"]) == 0 or size(environment["lighting_prompt"]) == 0 { yield false }
+    yield true
+}
+
+export craft scene_valid(scene) {
+    when size(scene["scene_id"]) == 0 or size(scene["title"]) == 0 or size(scene["synopsis"]) == 0 { yield false }
+    when size(scene["location_id"]) == 0 { yield false }
+    when kind(scene["shot_ids"]) != "list" or len(scene["shot_ids"]) == 0 { yield false }
+    yield true
+}
+
+export craft scene_exists(scenes, scene_id) {
+    vary found := false
+    each scene in scenes {
+        when scene["scene_id"] == scene_id { change found := true }
+    }
+    yield found
+}
+
+export craft character_exists(characters, character_id) {
+    vary found := false
+    each character in characters {
+        when character["character_id"] == character_id { change found := true }
+    }
+    yield found
+}
+
+export craft shot_valid(project, shot) {
+    when size(shot["shot_id"]) == 0 or size(shot["scene_id"]) == 0 { yield false }
+    when kind(shot["start_frame"]) != "number" or shot["start_frame"] < 0 or shot["start_frame"] % 1 != 0 { yield false }
+    when kind(shot["end_frame"]) != "number" or shot["end_frame"] <= shot["start_frame"] or shot["end_frame"] > project["duration_frames"] { yield false }
+    when size(shot["prompt"]) == 0 or size(shot["negative_prompt"]) == 0 { yield false }
+    when size(shot["camera"]) == 0 or size(shot["motion"]) == 0 or size(shot["continuity_id"]) == 0 { yield false }
+    when kind(shot["seed"]) != "number" or shot["seed"] < 0 or shot["seed"] > 4294967295 or shot["seed"] % 1 != 0 { yield false }
+    when kind(shot["keyframe_prompts"]) != "list" or len(shot["keyframe_prompts"]) < 2 or len(shot["keyframe_prompts"]) > 32 { yield false }
+    when kind(shot["character_ids"]) != "list" or len(shot["character_ids"]) == 0 { yield false }
+    when kind(shot["reference_ids"]) != "list" { yield false }
+    each keyframe_prompt in shot["keyframe_prompts"] {
+        when kind(keyframe_prompt) != "text" or size(trim(keyframe_prompt)) == 0 { yield false }
+    }
+    yield true
+}
+
+export craft validate_storyboard_result(project, storyboard_result) {
+    when not project_valid(project) { yield [false, "DIND-AI-0201", "Project profile is invalid."] }
+    when storyboard_result["schema"] != "dind.ai_storyboard_result.v1" { yield [false, "DIND-AI-0202", "Storyboard schema is not supported."] }
+    when storyboard_result["project_id"] != project["project_id"] { yield [false, "DIND-AI-0203", "Storyboard belongs to a different project."] }
+    when storyboard_result["duration_frames"] != project["duration_frames"] { yield [false, "DIND-AI-0204", "Storyboard duration does not match the project."] }
+    when kind(storyboard_result["character_bible"]) != "list" or len(storyboard_result["character_bible"]) == 0 or len(storyboard_result["character_bible"]) > 64 { yield [false, "DIND-AI-0205", "A bounded canonical character bible is required."] }
+    when kind(storyboard_result["environment_bible"]) != "list" or len(storyboard_result["environment_bible"]) == 0 or len(storyboard_result["environment_bible"]) > 128 { yield [false, "DIND-AI-0206", "A bounded environment bible is required."] }
+    when kind(storyboard_result["scene_bible"]) != "list" or len(storyboard_result["scene_bible"]) == 0 or len(storyboard_result["scene_bible"]) > 100 { yield [false, "DIND-AI-0207", "A bounded scene bible is required."] }
+    when kind(storyboard_result["shots"]) != "list" or len(storyboard_result["shots"]) == 0 or len(storyboard_result["shots"]) > 256 { yield [false, "DIND-AI-0208", "A bounded, non-empty shot list is required."] }
+    each character in storyboard_result["character_bible"] {
+        when not character_valid(character) { yield [false, "DIND-AI-0209", "Character bible entry is incomplete."] }
+    }
+    each environment in storyboard_result["environment_bible"] {
+        when not environment_valid(environment) { yield [false, "DIND-AI-0210", "Environment bible entry is incomplete."] }
+    }
+    each scene in storyboard_result["scene_bible"] {
+        when not scene_valid(scene) { yield [false, "DIND-AI-0211", "Scene bible entry is incomplete."] }
+    }
+    each shot in storyboard_result["shots"] {
+        when not shot_valid(project, shot) { yield [false, "DIND-AI-0212", "Shot is incomplete or outside the project timebase."] }
+        when not scene_exists(storyboard_result["scene_bible"], shot["scene_id"]) { yield [false, "DIND-AI-0213", "Shot references an unknown scene."] }
+        each character_id in shot["character_ids"] {
+            when not character_exists(storyboard_result["character_bible"], character_id) { yield [false, "DIND-AI-0214", "Shot references an unknown canonical character."] }
+        }
+    }
+    each index in range(1, len(storyboard_result["shots"])) {
+        when storyboard_result["shots"][index - 1]["start_frame"] >= storyboard_result["shots"][index]["start_frame"] { yield [false, "DIND-AI-0215", "Shot order must be strictly increasing."] }
+        when storyboard_result["shots"][index - 1]["end_frame"] > storyboard_result["shots"][index]["start_frame"] { yield [false, "DIND-AI-0216", "Shot intervals must not overlap."] }
+    }
+    yield [true, "OK", "Storyboard, character bible, scene bible and continuity references are valid."]
+}
+
+export craft descriptor_valid(descriptor) {
+    when size(descriptor["provider_id"]) == 0 or size(descriptor["revision"]) == 0 { yield false }
+    when descriptor["state"] != "qualified" { yield false }
+    when kind(descriptor["capabilities"]) != "list" or len(descriptor["capabilities"]) == 0 { yield false }
+    yield true
+}
+
+export craft descriptor_has(descriptor, capability_name) {
+    when not descriptor_valid(descriptor) { yield false }
+    vary found := false
+    each capability in descriptor["capabilities"] {
+        when capability == capability_name { change found := true }
+    }
+    yield found
+}
+
+export craft provider_set_valid(project, provider_settings) {
+    when provider_settings["schema"] != "dind.production-provider-set.v1" { yield [false, "DIND-AI-0301", "Provider set schema is invalid."] }
+    when not descriptor_valid(provider_settings["host"]) or not descriptor_has(provider_settings["host"], "host.preflight") or not descriptor_has(provider_settings["host"], "host.secure_secret_store") or not descriptor_has(provider_settings["host"], "host.sandbox_decode") or not descriptor_has(provider_settings["host"], "host.idempotent_jobs") {
+        yield [false, "DIND-AI-0302", "Qualified host adapter with secure secrets, sandbox decode and idempotent jobs is required."]
+    }
+    when not descriptor_valid(provider_settings["planner"]) or not descriptor_has(provider_settings["planner"], "storyboard.decompose_prompt") or not descriptor_has(provider_settings["planner"], "storyboard.character_bible") {
+        yield [false, "DIND-AI-0303", "A qualified semantic storyboard planner is required."]
+    }
+    when not descriptor_valid(provider_settings["video"]) or not descriptor_has(provider_settings["video"], "video.keyframe_generation") or not descriptor_has(provider_settings["video"], "video.image_to_video") or not descriptor_has(provider_settings["video"], "video.temporal_analysis") or not descriptor_has(provider_settings["video"], "video.temporal_repair") {
+        yield [false, "DIND-AI-0304", "Qualified video provider must support keyframes, image-to-video, temporal analysis and repair."]
+    }
+    when not descriptor_valid(provider_settings["renderer"]) or not descriptor_has(provider_settings["renderer"], "render.composite") or not descriptor_has(provider_settings["renderer"], "render.aces_transform") or not descriptor_has(provider_settings["renderer"], "render.timeline_assembly") or not descriptor_has(provider_settings["renderer"], "video.encode_mp4") or not descriptor_has(provider_settings["renderer"], "video.mp4_probe") or not descriptor_has(provider_settings["renderer"], "video.decode_check") or not descriptor_has(provider_settings["renderer"], "artifact.sha256") {
+        yield [false, "DIND-AI-0305", "Qualified render host must composite, grade, assemble, encode and verify an MP4 master."]
+    }
+    when project["audio_mode"] != "none" and (not descriptor_valid(provider_settings["audio"]) or not descriptor_has(provider_settings["audio"], "audio.generate_stems") or not descriptor_has(provider_settings["audio"], "audio.wav_export") or not descriptor_has(provider_settings["audio"], "audio.provenance_manifest")) {
+        yield [false, "DIND-AI-0306", "Audio is enabled but a qualified VentuSample WAV exchange adapter is unavailable."]
+    }
+    yield [true, "OK", "All required provider and host descriptors are qualified."]
+}
+
+export craft workflow_valid(project, workflow_template) {
+    when workflow_template["schema"] != "dind.production-workflow.v1" { yield false }
+    when workflow_template["audio_mode"] != project["audio_mode"] { yield false }
+    when kind(workflow_template["max_repair_passes"]) != "number" or workflow_template["max_repair_passes"] < 0 or workflow_template["max_repair_passes"] > 2 or workflow_template["max_repair_passes"] % 1 != 0 { yield false }
+    when workflow_template["delivery_codec"] != "h264-aac-mp4" { yield false }
+    when kind(workflow_template["use_potreby_motion"]) != "boolean" or kind(workflow_template["collect_host_profile"]) != "boolean" or kind(workflow_template["collect_device_snapshot"]) != "boolean" or kind(workflow_template["sam_release_gate"]) != "boolean" { yield false }
+    yield true
+}
+
+export craft make_production_job(project, suffix, operation, owner, provider_id, model_id, dependencies, capabilities, inputs, outputs, optional, skip_policy) {
+    make job_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::" ++ suffix
+    yield {
+        "schema":"dind.job.v1",
+        "job_id":job_id,
+        "idempotency_key":job_id ++ "::" ++ operation,
+        "operation":operation,
+        "owner":owner,
+        "provider_id":provider_id,
+        "model_id":model_id,
+        "inputs":inputs,
+        "outputs":outputs,
+        "priority":50,
+        "state":"queued",
+        "attempt":0,
+        "max_attempts":3,
+        "depends_on_job_ids":dependencies,
+        "required_capabilities":capabilities,
+        "optional":optional,
+        "skip_policy":skip_policy,
+        "source_language":"Reaper",
+        "source_extension":".rpr"
+    }
+}
+
+export craft prepare_video_generation(project, storyboard_result, provider_settings, workflow_template) {
+    make storyboard_check := validate_storyboard_result(project, storyboard_result)
+    when not storyboard_check[0] { yield ["error", storyboard_check[1], storyboard_check[2], []] }
+    make provider_check := provider_set_valid(project, provider_settings)
+    when not provider_check[0] { yield ["error", provider_check[1], provider_check[2], []] }
+    when not workflow_valid(project, workflow_template) { yield ["error", "DIND-AI-0401", "Production workflow template is invalid or mismatched.", []] }
+
+    make preflight_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::preflight"
+    make keyframes_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::keyframes"
+    make motion_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::motion-guides"
+    make chunks_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::shot-chunks"
+    make temporal_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::temporal-qc"
+    make repair_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::temporal-repair"
+    make recheck_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::temporal-recheck"
+    make composite_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::composite"
+    make grade_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::grade"
+    make audio_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::audio"
+    make assemble_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::assemble"
+    make encode_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::encode-mp4"
+    make verify_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::verify-mp4"
+    make evidence_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::kaskad-evidence"
+
+    vary jobs := []
+    change jobs := push(jobs, make_production_job(project, "preflight", "host.validate_request", "DAK Host", provider_settings["host"]["provider_id"], provider_settings["host"]["revision"], [], ["host.preflight", "host.secure_secret_store", "host.sandbox_decode"], {"project":project,"output_root_policy":"project-root-only","resource_budget":"bounded"}, {"preflight":"dind.preflight-report.v1"}, false, "fail-closed"))
+    change jobs := push(jobs, make_production_job(project, "host-profile", "host.import_pytyliki_profile", "Pytyliki", "pytyliki", "pytyliki.report.v1", [preflight_id], ["host.profile-read"], {"read_only":true}, {"host_profile":"dind.host-profile.v1"}, not workflow_template["collect_host_profile"], "skip-if-not-installed"))
+    change jobs := push(jobs, make_production_job(project, "device-snapshot", "host.import_oplage_snapshot", "OPlague", "oplage", "oplage.device-snapshot.v1", [preflight_id], ["host.device-snapshot-read"], {"read_only":true,"no_driver_mutation":true}, {"device_snapshot":"dind.device-snapshot.v1"}, not workflow_template["collect_device_snapshot"], "skip-if-not-installed"))
+    change jobs := push(jobs, make_production_job(project, "keyframes", "image.generate_reference_and_keyframe_sheets", "Video Provider", provider_settings["video"]["provider_id"], provider_settings["video"]["revision"], [preflight_id], ["video.keyframe_generation"], {"storyboard":storyboard_result,"character_design_lock":true,"style_lock":true,"environment_lock":true}, {"reference_sheets":"dind.reference-sheets.v1","keyframes":"dind.keyframes.v1"}, false, "fail-closed"))
+    change jobs := push(jobs, make_production_job(project, "motion-guides", "animation.import_potreby_motion_guides", "Potreby", "potreby", "potreby.fighter-motion-library.v1", [preflight_id], ["motion.pose-clip-import","motion.pose-validation"], {"source_ids_preserved":true,"raster_frames_not_implied":true,"use_only_compatible_clips":true}, {"motion_guides":"dind.motion-guides.v1"}, not workflow_template["use_potreby_motion"], "skip-if-no-compatible-clip"))
+    change jobs := push(jobs, make_production_job(project, "shot-chunks", "video.generate_reference_conditioned_shot_chunks", "Video Provider", provider_settings["video"]["provider_id"], provider_settings["video"]["revision"], [keyframes_id,motion_id], ["video.image_to_video"], {"shots":storyboard_result["shots"],"identity_lock":true,"chunk_boundary_handoff":"previous-final-frame","seed_policy":"stable-per-shot"}, {"shot_chunks":"dind.shot-chunks.v1"}, false, "fail-closed"))
+    change jobs := push(jobs, make_production_job(project, "temporal-qc", "video.temporal_analysis", "Video Provider", provider_settings["video"]["provider_id"], provider_settings["video"]["revision"], [chunks_id], ["video.temporal_analysis"], {"identity":true,"anatomy":true,"palette":true,"flicker":true,"camera_axis":true,"missing_frames":true}, {"temporal_report":"dind.temporal-report.v1"}, false, "fail-closed"))
+    change jobs := push(jobs, make_production_job(project, "temporal-repair", "video.temporal_repair", "Video Provider", provider_settings["video"]["provider_id"], provider_settings["video"]["revision"], [temporal_id], ["video.temporal_repair"], {"max_repair_passes":workflow_template["max_repair_passes"],"repair_only_flagged_ranges":true,"preserve_canonical_references":true}, {"repaired_chunks":"dind.shot-chunks.v1"}, workflow_template["max_repair_passes"] == 0, "skip-if-zero-budget-or-no-findings"))
+    change jobs := push(jobs, make_production_job(project, "temporal-recheck", "video.temporal_analysis_after_repair", "Video Provider", provider_settings["video"]["provider_id"], provider_settings["video"]["revision"], [repair_id], ["video.temporal_analysis"], {"mandatory_after_repair":true,"same_qc_thresholds":true}, {"final_temporal_report":"dind.temporal-report.v1"}, false, "fail-closed"))
+    change jobs := push(jobs, make_production_job(project, "composite", "render.composite_anime_layers", "DAK", provider_settings["renderer"]["provider_id"], provider_settings["renderer"]["revision"], [recheck_id], ["render.composite"], {"passes":["line-art","base-color","shadow","highlight","depth","motion-vectors","atmosphere","particles"],"alpha_policy":"premultiplied-linear"}, {"composite_sequence":"dind.composite-sequence.v1"}, false, "fail-closed"))
+    change jobs := push(jobs, make_production_job(project, "grade", "render.aces_grade_to_delivery", "DAK", provider_settings["renderer"]["provider_id"], provider_settings["renderer"]["revision"], [composite_id], ["render.aces_transform"], {"working_space":"ACEScg","look_space":"ACEScct","output_transform":"Rec.709","tone_mapping":"declared-and-versioned"}, {"graded_sequence":"dind.graded-sequence.v1"}, false, "fail-closed"))
+    change jobs := push(jobs, make_production_job(project, "audio", "audio.generate_and_mix_wav_stems", "VentuSample", provider_settings["audio"]["provider_id"], provider_settings["audio"]["revision"], [preflight_id], ["audio.generate_stems","audio.wav_export","audio.provenance_manifest"], {"audio_mode":workflow_template["audio_mode"],"sample_rate_hz":48000,"sample_format":"pcm_s24le","channels":2,"stem_manifest_required":true}, {"audio_stems":"dind.audio-stems.v1"}, workflow_template["audio_mode"] == "none", "skip-if-audio-disabled"))
+    change jobs := push(jobs, make_production_job(project, "assemble", "render.assemble_picture_and_audio_timeline", "DAK", provider_settings["renderer"]["provider_id"], provider_settings["renderer"]["revision"], [grade_id,audio_id], ["render.timeline_assembly"], {"fps_num":project["fps_num"],"fps_den":project["fps_den"],"duration_frames":project["duration_frames"],"audio_sample_rate_hz":48000,"sync_policy":"integer-frame-and-sample-clock"}, {"master_timeline":"dind.master-timeline.v1"}, false, "fail-closed"))
+    vary audio_codec := "aac"
+    when workflow_template["audio_mode"] == "none" { change audio_codec := "none" }
+    change jobs := push(jobs, make_production_job(project, "encode-mp4", "video.encode_h264_aac_mp4", "DAK Host Media", provider_settings["renderer"]["provider_id"], provider_settings["renderer"]["revision"], [assemble_id], ["video.encode_mp4"], {"container":"mp4","video_codec":"h264","audio_codec":audio_codec,"pixel_format":"yuv420p","fast_start":true,"constant_frame_rate":true,"width":project["width"],"height":project["height"],"fps_num":project["fps_num"],"fps_den":project["fps_den"]}, {"master":"video/mp4"}, false, "fail-closed"))
+    change jobs := push(jobs, make_production_job(project, "verify-mp4", "render.probe_decode_hash_and_validate_mp4", "DAK Host Media", provider_settings["renderer"]["provider_id"], provider_settings["renderer"]["revision"], [encode_id], ["video.mp4_probe","video.decode_check","artifact.sha256"], {"container":"mp4","expected_frames":project["duration_frames"],"expected_audio_mode":workflow_template["audio_mode"],"verify_streams":true,"verify_duration":true,"decode_entire_file":true,"sha256_required":true}, {"master_report":"dind.mp4-master-report.v1"}, false, "fail-closed"))
+    change jobs := push(jobs, make_production_job(project, "kaskad-evidence", "evidence.record_computational_envelope", "Kaskad", "kaskad", "kaskad.computational-evidence-envelope.v1", [verify_id], ["quality.computational-evidence"], {"record_inputs":true,"record_precision":true,"record_source_revision":true,"visual_quality_is_separate":true}, {"evidence":"kaskad.computational-evidence-envelope.v1"}, true, "skip-if-evidence-adapter-not-installed"))
+    change jobs := push(jobs, make_production_job(project, "sam-release-gate", "release.evaluate_master_evidence", "SAM", "sam", "sam.merge-gate.v1", [evidence_id], ["release.policy-gate"], {"require_verified_mp4":true,"require_checksums":true,"never_bypass_branch_protection":true}, {"release_receipt":"sam.release-receipt.v1"}, not workflow_template["sam_release_gate"], "skip-unless-release-requested"))
+
+    make delivery := prepare_delivery_plan(project, workflow_template["delivery_codec"])
+    when not delivery[0] { yield ["error", "DIND-AI-0402", "Delivery profile could not be prepared.", delivery] }
+    yield ["ok", {
+        "schema":"dind.production-plan.v1",
+        "plan_id":project["project_id"] ++ "::" ++ project["request_id"] ++ "::production",
+        "project_id":project["project_id"],
+        "request_id":project["request_id"],
+        "source_language":"Reaper",
+        "source_extension":".rpr",
+        "provider_set_schema":provider_settings["schema"],
+        "peer_contracts":peer_fabric.production_peer_catalog(),
+        "delivery":delivery[1],
+        "quality_policy":{
+            "minimum_identity_consistency":0.985,
+            "minimum_anatomy_integrity":0.970,
+            "minimum_palette_consistency":0.970,
+            "maximum_temporal_flicker":0.030,
+            "missing_frames_allowed":0,
+            "duplicate_frames_allowed":0,
+            "mandatory_recheck_after_repair":true,
+            "maximum_repair_passes":workflow_template["max_repair_passes"]
+        },
+        "jobs":jobs,
+        "job_count":len(jobs),
+        "plan_is_not_execution":true,
+        "execution_state":"awaiting-qualified-host-dispatch",
+        "completion_rule":"verified-mp4-master-report-and-sha256-required"
+    }]
+}
+
+export craft prepare_video_from_storyboard_result(project, storyboard_result, provider_settings, workflow_template) {
+    yield prepare_video_generation(project, storyboard_result, provider_settings, workflow_template)
+}
+
+export craft make_advanced_dispatch_manifest(plan) {
+    when plan["schema"] != "dind.production-plan.v1" or plan["plan_is_not_execution"] != true {
+        yield ["error", "DIND-AI-0501", "Only a validated production plan can become a dispatch manifest.", []]
+    }
+    yield ["ok", {
+        "schema":"dind.host_dispatch.v1",
+        "plan_id":plan["plan_id"],
+        "project_id":plan["project_id"],
+        "request_id":plan["request_id"],
+        "source_language":"Reaper",
+        "jobs":plan["jobs"],
+        "job_count":plan["job_count"],
+        "dependency_policy":"do_not_run_before_dependencies_complete",
+        "idempotency_policy":"stable-project-request-stage-operation-key",
+        "credential_policy":"host-secret-store-only",
+        "filesystem_policy":"project-root-only",
+        "sandbox_policy":"decode-untrusted-media-in-sandbox",
+        "completion_rule":plan["completion_rule"],
+        "plan_is_not_execution":true
+    }]
+}
+
+export craft provider_contract(provider_id) {
+    when provider_id == "dind-host" {
+        yield {"schema":"dind.host-adapter-contract.v1","abi":"dind_host_submit_json/dind_host_poll_json","required":["host.preflight","host.secure_secret_store","host.sandbox_decode","host.idempotent_jobs"],"permissions":["explicit-native-ffi-consent","project-root-only"],"completion":"verified-output-assets-and-provenance"}
+    }
+    when provider_id == "dak" {
+        yield {"schema":"dak.gpu-runtime.v1","abi_version":1,"required":["capabilities_verified","backend_adapter","resource-lifetime","command-submission","fence-validation"],"not_implied":["video-decoder","video-encoder","diffusion-inference","hardware-ray-tracing"]}
+    }
+    when provider_id == "ventusample" {
+        yield {"schema":"dind.ventusample-audio-exchange.v1","exchange":"WAV-and-provenance-manifest","sample_rate_hz":[48000,96000],"sample_formats":["pcm_s24le","float32"],"audio_engine_owner":"VentuSample"}
+    }
+    yield {"schema":"dind.external-provider-contract.v1","provider_id":provider_id,"transport":"host-managed","credentials":"OS-secret-store-reference-only","required":["qualified-model-revision","declared-capabilities","job-idempotency","output-checksum"]}
+}
+
+export craft prepare_edit_plan(project, shots) {
+    when not project_valid(project) or kind(shots) != "list" or len(shots) == 0 { yield ["error", "DIND-AI-0601", "Project or shot list is invalid."] }
+    vary clips := []
+    each shot in shots {
+        when not shot_valid(project, shot) { yield ["error", "DIND-AI-0602", "Edit plan contains an invalid shot."] }
+        change clips := push(clips, {"clip_id":"clip-" ++ shot["shot_id"],"shot_id":shot["shot_id"],"track_id":"picture-main","start_frame":shot["start_frame"],"end_frame":shot["end_frame"],"source_in_frame":0,"continuity_id":shot["continuity_id"],"transition_out":"cut","timebase":[project["fps_num"],project["fps_den"]]})
+    }
+    yield ["ok", {"schema":"dind.edit-plan.v1","project_id":project["project_id"],"fps_num":project["fps_num"],"fps_den":project["fps_den"],"duration_frames":project["duration_frames"],"clips":clips,"audio_sync":"sample-clock-mapped-to-rational-frame-timebase"}]
+}
+
+export craft prepare_delivery_plan(project, codec_id) {
+    when not project_valid(project) { yield [false, "DIND-AI-0701", "Project profile is invalid."] }
+    when codec_id != "h264-aac-mp4" { yield [false, "DIND-AI-0702", "Only the H.264/AAC MP4 delivery profile is defined."] }
+    vary audio_codec := "aac"
+    when project["audio_mode"] == "none" { change audio_codec := "none" }
+    yield [true, {"schema":"dind.delivery-profile.v1","container":"mp4","video_codec":"h264","audio_codec":audio_codec,"pixel_format":"yuv420p","width":project["width"],"height":project["height"],"fps_num":project["fps_num"],"fps_den":project["fps_den"],"duration_frames":project["duration_frames"],"color_working_space":"ACEScg","display_transform":"Rec.709","fast_start":true,"constant_frame_rate":true,"full_file_decode_required":true,"sha256_required":true}]
+}
+
+export craft prepare_composite_plan(shot) {
+    when size(shot["shot_id"]) == 0 or size(shot["continuity_id"]) == 0 { yield [false, "DIND-AI-0801", "Shot identity and continuity ID are required."] }
+    yield [true, {"schema":"dind.anime-composite-plan.v1","shot_id":shot["shot_id"],"working_space":"linear-ACEScg","alpha_mode":"premultiplied","passes":["clean-line-art","flat-base-color","shadow-cel","highlight-cel","depth","motion-vectors","atmosphere","particles"],"operations":["edge-preserving-matte","layer-order-validation","motion-aware-blend","grain-control"],"preserve":["character-silhouette","facial-features","costume-design","screen-direction"]}]
+}
+
+export craft prepare_anime_keying_plan(shot) {
+    when size(shot["shot_id"]) == 0 or size(shot["continuity_id"]) == 0 { yield [false, "DIND-AI-0901", "Shot identity and continuity ID are required."] }
+    yield [true, {"schema":"dind.anime-keying-plan.v1","shot_id":shot["shot_id"],"method":"semantic-layer-matte","mattes":["line-art","flat-color","shadow","highlight","character","background","effects"],"edge_policy":"preserve-fine-lines-and-alpha","temporal_stability":true}]
+}
+
+export craft validate_temporal_output(expected, report) {
+    when report["schema"] != "dind.temporal-report.v1" { yield [false, "DIND-AI-1001", "Temporal report schema is invalid."] }
+    when report["shot_id"] != expected["shot_id"] { yield [false, "DIND-AI-1002", "Temporal report belongs to another shot."] }
+    when report["frames_expected"] != expected["frame_count"] or report["frames_received"] != expected["frame_count"] { yield [false, "DIND-AI-1003", "Frame count does not match the requested shot."] }
+    when report["missing_frames"] != 0 or report["duplicate_frames"] != 0 { yield [false, "DIND-AI-1004", "Missing or duplicate frames remain."] }
+    when report["identity_consistency"] < 0.985 { yield [false, "DIND-AI-1005", "Character identity consistency is below threshold."] }
+    when report["anatomy_integrity"] < 0.970 { yield [false, "DIND-AI-1006", "Anatomy integrity is below threshold."] }
+    when report["palette_consistency"] < 0.970 { yield [false, "DIND-AI-1007", "Palette consistency is below threshold."] }
+    when report["temporal_flicker"] > 0.030 { yield [false, "DIND-AI-1008", "Temporal flicker exceeds threshold."] }
+    when report["camera_axis_breaks"] > 0 { yield [false, "DIND-AI-1009", "Camera-axis continuity violation was detected."] }
+    yield [true, "OK", "Temporal output passes identity, anatomy, palette, frame and camera gates."]
+}
+
+export craft validate_rendered_clip(expected, result) {
+    when result["schema"] != "dind.mp4-master-report.v1" { yield [false, "DIND-AI-1101", "MP4 master report schema is invalid."] }
+    when result["container"] != "mp4" or result["video_codec"] != "h264" { yield [false, "DIND-AI-1102", "Master must be an H.264 MP4 file."] }
+    when result["width"] != expected["width"] or result["height"] != expected["height"] { yield [false, "DIND-AI-1103", "Master dimensions do not match."] }
+    when result["fps_num"] != expected["fps_num"] or result["fps_den"] != expected["fps_den"] { yield [false, "DIND-AI-1104", "Master frame rate does not match."] }
+    when result["frame_count"] != expected["duration_frames"] { yield [false, "DIND-AI-1105", "Master frame count does not match."] }
+    when expected["audio_mode"] != "none" and result["audio_codec"] != "aac" { yield [false, "DIND-AI-1106", "Audio-enabled master must contain AAC audio."] }
+    when result["probe_pass"] != true or result["decode_pass"] != true { yield [false, "DIND-AI-1107", "MP4 probe and full-file decode checks must pass."] }
+    when size(result["artifact_uri"]) == 0 or size(result["sha256"]) != 64 { yield [false, "DIND-AI-1108", "Artifact URI and SHA-256 digest are required."] }
+    when result["state"] != "completed" { yield [false, "DIND-AI-1109", "A non-completed host job cannot be imported as the final master."] }
+    yield [true, "OK", "Verified H.264 MP4 master matches the project contract."]
+}
+
+export craft advanced_dispatch_state() {
+    yield ["qualified-host-required", "DIND uses Reaper for application logic. A real video inference provider, qualified DAK backend, VentuSample adapter, sandboxed media host and verified credentials are prerequisites for dispatch."]
+}

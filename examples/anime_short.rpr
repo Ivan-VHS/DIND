@@ -1,18 +1,41 @@
-# Example project structure for a short anime sequence.
-import "../project/project.rpr" as project
-import "../project/scene.rpr" as scene
-import "../project/shot.rpr" as shot
+# DIND short anime production example.
+# This creates a storyboard work order. It does not claim to render MP4 by itself.
 
-make opening_shot := ["shot-opening", "Establishing shot", "sequence-main", 0, 72]
-make closeup_shot := ["shot-closeup", "Character close-up", "sequence-main", 72, 144]
-make scene_main := ["scene-main", "Dawn over the city", [opening_shot, closeup_shot]]
-make short_project := project.project_create("anime-short-001", "The First Light", 24, 1, 1920, 1080)
-make completed_project := [
-    short_project[0], short_project[1], short_project[2],
-    short_project[3], short_project[4], short_project[5],
-    short_project[6], [scene_main]
-]
-assert(shot.shot_valid(opening_shot), "opening shot is valid")
-assert(scene.scene_valid(scene_main), "main scene is valid")
-assert(project.project_valid(completed_project), "anime short project is valid")
-emit "Anime short example: " ++ text(completed_project[2])
+import "../src/ai_video_v4/dind_main.rpr" as studio
+
+make project := {
+    "schema":"dind.project.v1",
+    "project_id":"first-anime-short",
+    "request_id":"first-anime-short-001",
+    "title":"The Last Signal",
+    "style_id":"anime-cel-cinema",
+    "fps_num":24,
+    "fps_den":1,
+    "width":1920,
+    "height":1080,
+    "duration_frames":288,
+    "audio_mode":"full",
+    "seed":20261225
+}
+
+make request := studio.build_prompt_to_storyboard_action(
+    project,
+    "A lone courier crosses a storm-lit neo-Tokyo rooftop, finds a blue signal in the clouds, and leaps toward it. Preserve one canonical character design and a coherent three-shot camera language.",
+    "Character identity drift, costume changes, deformed hands, extra limbs, unstable camera axis, flicker, duplicate frames, text artifacts.",
+    12,
+    3,
+    []
+)
+
+when request[0] != "ok" {
+    emit "Storyboard request rejected: " ++ request[1]
+} otherwise {
+    emit "DIND STORYBOARD REQUEST READY"
+    emit "Project: " ++ project["project_id"]
+    emit "Target: 1920x1080 / 24 fps / 12 seconds"
+    emit "Frames: " ++ text(request[1]["duration_frames"])
+    emit "Engine: " ++ studio.studio_version()
+    emit "Source language: Reaper"
+    emit "Next step: submit the work order to a qualified DIND Host Adapter."
+    emit "No MP4 is claimed until the final master report and SHA-256 pass."
+}
