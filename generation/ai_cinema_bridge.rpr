@@ -222,7 +222,7 @@ export craft build_single_frame_request(project_id, sequence_id, video_brief, sh
         yield ["ERR", "DIND-AI-BRIDGE-0052", "Reference asset list is invalid."]
     }
     make final_prompt := video_brief[2] ++ "\nSHOT: " ++ shot[1] ++ "\nFRAME " ++ text(frame_number) ++ ": " ++ prompt_text ++ "\nCONTINUITY: " ++ shot[7]
-    make seed := shot[10]
+    vary seed := shot[10]
     when seed == 0 { change seed := video_brief[14] }
     yield ai["build_image_request"](
         "dind-" ++ video_brief[1] ++ "-" ++ shot[0] ++ "-frame-" ++ text(frame_number),
