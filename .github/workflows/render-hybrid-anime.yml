@@ -24,6 +24,7 @@ jobs:
     env:
       DIND_HYBRID_CONFIG: /etc/dind/hybrid.local.json
       DIND_HYBRID_PROJECT_ROOT: /var/lib/dind/projects/hybrid-anime
+      COMFYUI_MODELS_ROOT: /opt/ComfyUI/models
 
     steps:
       - name: Checkout DIND
@@ -64,6 +65,12 @@ jobs:
           set -euo pipefail
           test -r "$DIND_HYBRID_CONFIG"
           test -d "$DIND_HYBRID_PROJECT_ROOT"
+          python tools/dind_hybrid_gpu_preflight.py \
+            --registry config/hybrid_model_registry.v1.json \
+            --profile first_film_anime \
+            --config "$DIND_HYBRID_CONFIG" \
+            --comfy-url http://127.0.0.1:8188 \
+            --report "$RUNNER_TEMP/dind-hybrid-gpu-preflight.json"
           python tools/dind_hybrid_pipeline.py \
             --manifest "$RUNNER_TEMP/hybrid_request.json" \
             --config "$DIND_HYBRID_CONFIG" \

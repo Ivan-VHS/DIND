@@ -1,0 +1,84 @@
+{
+  "schema": "dind.hybrid_model_registry.v1",
+  "updated": "2026-12-25",
+  "default_profile": "first_film_anime",
+  "models": {
+    "anima_base_v1": {
+      "role": "anime_character_sheet_and_concept_t2i",
+      "repository": "circlestone-labs/Anima",
+      "license": "circlestone-labs-non-commercial-license",
+      "commercial_use": false,
+      "files": [
+        "diffusion_models/anima-base-v1.0.safetensors",
+        "text_encoders/qwen_3_06b_base.safetensors",
+        "vae/qwen_image_vae.safetensors"
+      ],
+      "source": "https://docs.comfy.org/tutorials/image/anima/anima"
+    },
+    "qwen_edit_2511_int8": {
+      "role": "reference_conditioned_keyframe_editing",
+      "repository": "Comfy-Org/Qwen-Image-Edit",
+      "license": "Apache-2.0",
+      "commercial_use": true,
+      "files": [
+        "diffusion_models/qwen_image_edit_2511_int8_convrot.safetensors",
+        "text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
+        "vae/qwen_image_vae.safetensors"
+      ],
+      "source": "https://docs.comfy.org/tutorials/image/qwen/qwen-image-edit-2511"
+    },
+    "wan22_i2v_a14b": {
+      "role": "image_to_video_and_first_last_frame_video",
+      "repository": "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "license": "Apache-2.0",
+      "commercial_use": true,
+      "files": [
+        "diffusion_models/wan2.2_i2v_high_noise_14B_fp16.safetensors",
+        "diffusion_models/wan2.2_i2v_low_noise_14B_fp16.safetensors",
+        "text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+        "vae/wan_2.1_vae.safetensors"
+      ],
+      "source": "https://docs.comfy.org/tutorials/video/wan/wan2_2"
+    },
+    "wan22_ti2v_5b_fallback": {
+      "role": "lower_memory_text_image_to_video_fallback",
+      "repository": "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "license": "Apache-2.0",
+      "commercial_use": true,
+      "files": [
+        "diffusion_models/wan2.2_ti2v_5B_fp16.safetensors",
+        "text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+        "vae/wan2.2_vae.safetensors"
+      ],
+      "source": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
+      "limitations": [
+        "Use an exported TI2V/I2V workflow; do not assume the 5B graph accepts both first and last frame conditioning.",
+        "The Reaper-authored end keyframe remains a review target unless the workflow explicitly consumes it."
+      ]
+    }
+  },
+  "profiles": {
+    "first_film_anime": {
+      "description": "Reference-anchored anime short film profile.",
+      "required_models": [
+        "anima_base_v1",
+        "qwen_edit_2511_int8",
+        "wan22_i2v_a14b"
+      ],
+      "optional_models": [
+        "wan22_ti2v_5b_fallback"
+      ],
+      "required_operations": [
+        "character_sheet",
+        "keyframe",
+        "video_i2v",
+        "animation"
+      ],
+      "required_audio": "audio/short_anime_premix.wav",
+      "recommended_vram_gib": 48,
+      "vram_note": "Engineering target only, not a vendor minimum. Validate a low-resolution smoke render before committing to a long run.",
+      "license_gate": "Anima is non-commercial. Do not publish a monetized/commercial version made with Anima unless separate commercial rights are obtained or the image-base model is replaced.",
+      "animation_note": "The animation API graph must actually consume first/last and any configured anticipation/peak/recovery conditioning inputs; a generic Wan I2V graph is not a substitute."
+    }
+  }
+}

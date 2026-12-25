@@ -13,6 +13,7 @@ export craft hybrid_anime_request() {
             "height": 720,
             "seed": 241225,
             "color_space": "Rec.709",
+            "hdr": false,
             "visual_bible": "premium hand-drawn cinematic anime, precise clean linework, nuanced cel shading, painted rainy old-city backgrounds, controlled perspective, midnight-blue shadows, restrained cyan accents, warm amber practical light, soft film grain, coherent 35mm anime-cinema optics"
         },
         "negative_prompt": "face morphing, identity drift, changed haircut, changed costume, flicker, temporal drift, duplicate limbs, extra fingers, missing fingers, broken anatomy, warped hands, floating horizon, lighting jumps, plastic CGI gloss, low resolution, compression artifacts, text, subtitles, logos, watermark",
