@@ -86,6 +86,7 @@ make provider := {
     "credential_ref": "keychain://test/provider",
     "max_frames_per_job": 24,
     "capabilities": [
+        "host.preflight",
         "image.keyframe_generation",
         "animation.frame_generation",
         "video.temporal_analysis",
@@ -99,8 +100,8 @@ make providers := [provider]
 assert(cinema.cinema_engine_version() == "DIND Cinema Production Engine 1.0.0", "cinema engine version mismatch")
 assert(cinema.cinema_project_valid(project), "valid project profile rejected")
 assert(cinema.cinema_provider_profile_valid(provider), "qualified provider profile rejected")
-assert(cinema.cinema_resolve_provider(providers, "video.image_to_video")[0] == "OK", "qualified video provider was not resolved")
-assert(cinema.cinema_resolve_provider([], "video.image_to_video")[0] == "BLOCKED", "missing provider was not blocked")
+assert(cinema.cinema_resolve_provider(providers, "animation.frame_generation")[0] == "OK", "qualified video provider was not resolved")
+assert(cinema.cinema_resolve_provider([], "animation.frame_generation")[0] == "BLOCKED", "missing provider was not blocked")
 
 make exposure := cinema.cinema_build_exposure_sheet(5, "on_twos")
 assert(exposure[0] == "OK", "on-twos exposure sheet rejected")
@@ -124,11 +125,13 @@ make plan := cinema.cinema_compile_sequence(project, "sequence-main", shots, pro
 assert(plan[0] == "PLAN_READY", "cinema sequence compiler failed")
 assert(plan[1]["application_logic_language"] == "Reaper", "application logic must remain Reaper-native")
 assert(plan[1]["sequence"]["frame_count"] == 96, "compiled sequence duration mismatch")
-assert(plan[1]["job_count"] == 16, "two-shot work-order count mismatch")
+assert(plan[1]["job_count"] == 17, "two-shot work-order count mismatch")
 assert(plan[1]["blocked_job_count"] == 0, "qualified fixture provider and approval should resolve the plan")
 assert(plan[1]["execution_status"] == "NOT_SUBMITTED", "planning must not claim inference was submitted")
 assert(plan[1]["plan_is_not_execution"], "manifest must identify itself as a plan")
-assert(plan[1]["jobs"][4]["depends_on_job_ids"][3] == plan[1]["jobs"][3]["job_id"], "second animation chunk must depend on the first chunk")
+assert(plan[1]["jobs"][0]["operation"] == "host.preflight", "sequence must start with host preflight")
+assert(plan[1]["jobs"][5]["depends_on_job_ids"][3] == plan[1]["jobs"][4]["job_id"], "second animation chunk must depend on the first chunk")
+assert(plan[1]["jobs"][4]["depends_on_job_ids"][4] == plan[1]["jobs"][0]["job_id"], "animation must depend on host preflight")
 assert(plan[1]["jobs"][14]["operation"] == "delivery.encode_master", "penultimate work order must encode the movie master")
 assert(plan[1]["jobs"][15]["operation"] == "delivery.validate_master", "final work order must validate the master")
 make dispatch := cinema.cinema_make_dispatch_manifest(plan)
