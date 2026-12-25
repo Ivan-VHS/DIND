@@ -89,6 +89,11 @@ make shot := ["dind.shot.v1", "shot.001", "scene.001", 0, 96, "key-animation", "
 assert(animation["dind_shot_valid"](shot, sequence), "valid shot record must pass")
 make panel := ["dind.storyboard-panel.v1", "panel.001", "shot.001", 24, "Character enters frame", "wide", "slow-push-in", 1]
 assert(animation["dind_storyboard_panel_valid"](panel, [shot], sequence), "storyboard panel inside its shot must pass")
+make panels := [panel]
+assert(animation["dind_storyboard_panels_valid"](panels, [shot], sequence), "storyboard panel collection must validate")
+assert(not animation["dind_storyboard_panels_valid"]([panel, panel], [shot], sequence), "duplicate storyboard panel IDs must be rejected")
+make story_project := [project[0], project[1], project[2], project[3], project[4], project[5], project[6], [shot], panels, project[9], project[10], project[11], project[12]]
+assert(dind["dind_project_valid"](story_project), "storyboard panels must be included in the project contract")
 
 make comp_nodes := [
     ["dind.comp-node.v1", "source", "source", true],
@@ -123,7 +128,7 @@ assert(not stale_job[0], "stale job revision must be rejected")
 make running_job := pipeline["dind_job_transition"](ready_job[1], "running", 1, 10, "")
 assert(running_job[0], "ready job may start with the current revision")
 
-make render_profile := project[11]
+make render_profile := project[12]
 assert(pipeline["dind_render_profile_valid"](render_profile), "starter master profile must validate")
 assert(pipeline["dind_render_admission"](render_profile, true, true, true) == "dispatch-render-job", "render dispatch contract must accept a fully available and confirmed host")
 assert(pipeline["dind_render_admission"](render_profile, false, false, true) == "deny-frame-renderer-unavailable", "render must fail closed without a frame renderer")
