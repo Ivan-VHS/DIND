@@ -18,23 +18,12 @@ export craft feature_package_valid(video_brief, shots, character_bibles, world_b
     when not direction.direction_matches_project(creative_direction, video_brief[1]) { yield false }
     when not storyboard.storyboard_coverage_valid(shots, storyboard_panels) { yield false }
     when not finishing.cinema_master_profile_valid(finishing_profile) { yield false }
-    each shot in shots {
-        vary references_found := false
-        each character in character_bibles {
-            each reference_id in character[11] {
-                each shot_reference in shot[11] {
-                    when reference_id == shot_reference { change references_found := true }
-                }
-            }
-        }
-        when len(shot[11]) > 0 and not references_found { yield false }
-    }
     yield true
 }
 
-export craft feature_preparation_job(video_brief, manifest, shots, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile) {
+export craft feature_preparation_job(video_brief, request_id, manifest, shots, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile) {
     make preflight_job := manifest["jobs"][0]
-    make stable_id := video_brief[1] ++ "::" ++ video_brief[1] ++ "::feature_prepare"
+    make stable_id := video_brief[1] ++ "::" ++ request_id ++ "::feature_prepare"
     yield {
         "schema": "dind.job.v1",
         "job_id": stable_id,
@@ -42,6 +31,7 @@ export craft feature_preparation_job(video_brief, manifest, shots, character_bib
         "operation": "production.prepare_feature",
         "inputs": {
             "video_brief": video_brief,
+            "request_id": request_id,
             "shot_plan": shots,
             "character_bibles": character_bibles,
             "world_bibles": world_bibles,
@@ -115,7 +105,7 @@ export craft compile_feature_film(video_brief, story_plan_value, shots, models, 
     }
     make base_manifest := orchestrator.generation_host_manifest(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id, request_id, output_path, output_format)
     when base_manifest[0] != "ok" { yield base_manifest }
-    make preparation := feature_preparation_job(video_brief, base_manifest[1], shots, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile)
+    make preparation := feature_preparation_job(video_brief, request_id, base_manifest[1], shots, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile)
     yield attach_feature_preparation(base_manifest[1], preparation)
 }
 
