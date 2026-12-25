@@ -1,9 +1,9 @@
-# DIND AI Production Studio 5.0.0
+# DIND AI Production Studio 5.1.0
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
 
 export craft studio_version() {
-    yield "5.0.0"
+    yield "5.1.0"
 }
 
 export craft studio_capabilities() {
@@ -17,7 +17,11 @@ export craft studio_capabilities() {
         "vfx_cgi_aov_compositing",
         "motivated_lighting_and_color_grade",
         "dialogue_foley_ambience_music",
-        "final_sound_mix_picture_encode_mux_and_master_qc"
+        "final_sound_mix_picture_encode_mux_and_master_qc",
+        "federated_subsystem_routing",
+        "host_adapter_dispatch_manifest",
+        "artifact_receipt_validation",
+        "mp4_master_qc_gate"
     ]
 }
 
@@ -211,6 +215,7 @@ export craft build_motion_and_inbetween_plan(project, shot, provider) {
                 "payload": {
                     "from_keyframe": left,
                     "to_keyframe": right,
+                    "depends_on_job_keys": [project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":key:" ++ str(left["frame"]), project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":key:" ++ str(right["frame"])],
                     "motion_spec": shot["motion"],
                     "preserve_identity": true,
                     "preserve_line_art": project["kind"] == "anime",
@@ -250,12 +255,17 @@ export craft build_video_chunks(project, shot, character_locks, provider, workfl
         make start_frame := index * chunk_size
         make end_frame := min(start_frame + chunk_size, frame_count)
         vary depends_on := -1
-        when index > 0 { change depends_on := index - 1 }
+        vary depends_on_job_key := ""
+        when index > 0 {
+            change depends_on := index - 1
+            change depends_on_job_key := project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":video:" ++ str(index - 1)
+        }
         change chunks := push(chunks, {
             "chunk_index": index,
             "start_frame": start_frame,
             "end_frame_exclusive": end_frame,
             "depends_on_chunk": depends_on,
+            "depends_on_job_key": depends_on_job_key,
             "job": {
                 "schema": "dind.job.v1",
                 "job_type": "video.generate_shot_chunk",
@@ -293,7 +303,7 @@ export craft build_consistency_gate(project, shot, character_locks) {
         "shot_id": shot["shot_id"],
         "character_locks": character_locks,
         "checks": ["face_identity", "body_proportions", "costume", "palette", "silhouette", "signature_props", "hands", "limb_count", "joint_limits", "camera_axis", "screen_direction", "background_geometry", "flicker", "missing_frames", "lighting_continuity"],
-        "thresholds": {"identity_similarity_min": 0.92, "palette_similarity_min": 0.94, "flicker_score_max": 0.08, "missing_frames_max": 0, "critical_anatomy_errors_max": 0},
+        "thresholds": {"identity_similarity_min": 0.92, "palette_similarity_min": 0.94, "flicker_score_max": 0.08, "missing_frames_max": 0, "critical_anatomy_errors_max": 0, "camera_axis_breaks_max": 0},
         "sampling": "all_frames_plus_neighbor_pairs_and_chunk_boundaries",
         "repair_iterations_max": 2,
         "job": {
@@ -432,7 +442,7 @@ export craft build_master_plan(project, scenes, audio, delivery, shot_count) {
             "schema": "dind.job.v1",
             "job_type": "video.encode_picture_master",
             "job_key": project["project_id"] ++ ":picture_master",
-            "payload": {"codec": delivery["codec"], "width": project["width"], "height": project["height"], "fps": project["fps"], "color_space": project["color_space"]},
+            "payload": {"codec": delivery["codec"], "container": delivery["container"], "delivery_profile": delivery, "width": project["width"], "height": project["height"], "fps": project["fps"], "color_space": project["color_space"]},
             "requires_capability": "media.encode",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -441,7 +451,7 @@ export craft build_master_plan(project, scenes, audio, delivery, shot_count) {
             "schema": "dind.job.v1",
             "job_type": "media.mux_picture_and_sound",
             "job_key": project["project_id"] ++ ":mux",
-            "payload": {"sync": "project_timecode", "container": delivery["container"]},
+            "payload": {"sync": "project_timecode", "container": delivery["container"], "depends_on_job_keys": [project["project_id"] ++ ":picture_master", project["project_id"] ++ ":mix_master"]},
             "requires_capability": "media.mux",
             "requires_user_approval": true,
             "execution_status": "WAITING_FOR_PICTURE_AND_SOUND_MASTERS"
@@ -515,6 +525,6 @@ export craft build_director_production_plan(request) {
         "master": build_master_plan(project, scenes, audio, delivery, length(shots)),
         "approval_gates": ["storyboard", "character_bible", "keyframes", "motion_preview", "vfx", "color", "sound_mix", "master_qc"],
         "execution_status": "PLAN_READY_NOT_SUBMITTED",
-        "execution_boundary": "Reaper creates deterministic work orders. A trusted DIND Host Adapter performs inference, media processing, VFX/compositing, audio DSP and encoding, then returns verifiable artifacts and QC evidence."
+        "execution_boundary": "Reaper owns application logic and builds deterministic dind.job.v1 work orders. A trusted DIND Host Adapter performs approved inference, media processing, VFX/compositing, audio DSP, encoding and muxing; DAK/Pytyliki/VentuSample/Potreby/Kungen/Kaskad/OPlague/SAM remain separately owned subsystems behind explicit, maturity-labelled adapters and evidence contracts."
     }]
 }
