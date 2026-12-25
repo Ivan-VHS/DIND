@@ -132,3 +132,28 @@ make bad_tensor_action := neural["prepare_tensor_action"](
     [1, 64]
 )
 assert(bad_tensor_action[0] == "ERR", "Attention must reject an incomplete operand list.")
+
+
+make expected_tensor := {
+    "request_id": tensor_request["request_id"],
+    "operation": "attention_f32",
+    "input_sha256": tensor_request["input_sha256"],
+    "output_ref": "artifact://attention-output"
+}
+make tensor_result := {
+    "schema": "dind.neural-tensor-result.v1",
+    "request_id": tensor_request["request_id"],
+    "operation": "attention_f32",
+    "input_sha256": tensor_request["input_sha256"],
+    "output_ref": "artifact://attention-output",
+    "output_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "status": "complete",
+    "evidence_refs": ["evidence://dak-neuro-runtime/001"]
+}
+make tensor_result_report := neural["validate_tensor_result"](expected_tensor, tensor_result)
+assert(tensor_result_report[0] == "OK", "Provenance-bearing DAK tensor result must pass.")
+
+make mismatched_tensor_result := tensor_result
+change mismatched_tensor_result["output_ref"] := "artifact://unexpected-output"
+make mismatched_tensor_report := neural["validate_tensor_result"](expected_tensor, mismatched_tensor_result)
+assert(mismatched_tensor_report[0] == "ERR", "Tensor output identity mismatch must be rejected.")
