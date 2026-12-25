@@ -1,0 +1,31 @@
+name: DIND Reaper conformance
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out DIND
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the pinned Reaper runtime
+        run: python -m pip install "git+https://github.com/Ivan-VHS/Reaper.git@f19b0b267caee97ea3704f104cefd89ba66979a9"
+      - name: Run DIND .rpr conformance
+        run: python -m reaper tests/dind_conformance.rpr
+      - name: Check source files
+        run: |
+          test -s DIND.rpr
+          test -s src/dind_app.rpr
+          test -s src/dind_core.rpr

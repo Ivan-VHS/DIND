@@ -1,0 +1,5 @@
+# DIND — Digital Image & Narrative Director
+# Entry point. All application and domain logic lives in Reaper .rpr modules.
+import "src/dind_app.rpr" as app
+
+app["dind_run"]()

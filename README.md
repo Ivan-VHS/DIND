@@ -1,40 +1,67 @@
 # DIND — Digital Image & Narrative Director
 
-DIND is an integrated video-editing, animation and production workspace. It is designed as a modular studio with a lightweight editor surface, versioned project contracts and explicit adapters to the Ivan-VHS repository ecosystem.
+**DIND** is a Reaper .rpr-authored production workspace for animation, video and post-production projects.
 
-**Current implementation status:** foundation and browser editor preview. The repository does not yet contain a production 8K renderer, GPU path tracer, ACES pipeline, full VFX compositor or native codec engine. Those capabilities are gated behind measurable native backends and acceptance tests; the interface never presents an unavailable capability as completed.
+The application logic is written in .rpr. Reaper is the language runtime; there is no Python, JavaScript, C, C++ or Rust application implementation in this repository.
 
-## Product direction
+## Run
 
-- Non-linear timeline with video, image, audio and animation lanes.
-- Frame-based timebase, clip trims, keyframes and project interchange.
-- Local media import, project save/load and preview export.
-- Contract-driven integrations for Duck/Mora, Reaper, Pytyliki, VentuSample, OPlague, Kaskad, Potreby, SAM and Kungen.
-- Native render-engine roadmap for deterministic frame evaluation, compositing, colour management and export.
-
-## Run the current preview
-
-Requires Python 3.10+.
+Requirements: Python 3.10+ and the Reaper language runtime.
 
 ~~~sh
-python tools/launch.py
+python -m reaper DIND.rpr
 ~~~
 
-The launcher serves the local application and opens it in a browser. No network service is required.
+Create a project, choose an exact frame rate and resolution, then use the command prompt:
 
-## Integration rule
+- scene, shot — scene and shot breakdown.
+- track, asset, clip — multitrack timeline metadata and media references.
+- task, task-status — department workflow and state transitions.
+- review, review-status — revision review and approval.
+- check, show, summary — project validation and production overview.
+- render-plan — deterministic half-open frame-range chunk planning.
+- delivery — project delivery manifest.
+- save, help, quit — session commands.
 
-DIND consumes versioned public contracts and artifacts. It does not import private implementation files from peer repositories or duplicate their domain engines. See [the integration matrix](docs/INTEGRATION_MATRIX.md) and [architecture](ARCHITECTURE.md).
+Project files are versioned JSON data written by the Reaper host's explicit write_json service. Timeline positions are integer frame indices. Frame-rate declarations are rational (including 24000/1001, 30000/1001 and 60000/1001).
 
-## Repository
+## Implemented in this repository
 
-- `app/` — browser editor surface.
-- `contracts/` — DIND-owned versioned project and media contracts.
-- `integrations/` — peer adapters and external contract references.
-- `tools/` — local launcher and validators.
-- `tests/` — offline contract and timebase tests.
-- `docs/` — architecture, boundaries and production acceptance gates.
+- Versioned project, scene, shot, track, clip and asset records.
+- Rational frame-rate validation, frame/timecode conversion and rate rescaling.
+- Multitrack clip metadata with source in-points, half-open frame ranges and layer order.
+- Department tasks with validated transitions and event/revision increments.
+- Shot readiness gates, approval records and structural project validation.
+- Deterministic render chunk manifests and project delivery manifests.
+- An explicit capability catalogue that distinguishes implementation from host/backend requirements.
 
-## Design
+## Not represented as completed
 
-The interface follows Duck/Mora's black, white and signal-yellow palette, with restrained motion, clear controls and reduced visual noise.
+The .rpr application currently provides a local command-driven project and pipeline manager, **not** a finished nonlinear video editor or a pixel renderer. The following require separately implemented and qualified host backends and are reported as unavailable/backend-required:
+
+- Native desktop windows, tablet input, drawing surface, light table and real-time media playback.
+- Video/audio decoding, editing preview, audio DSP, dubbing, foley and final mixing.
+- Frame drawing, tween generation, 2D/3D rigs, modeling, simulation, motion capture and virtual production.
+- Node-based VFX, chroma key, tracking, rotoscoping, optical flow and frame interpolation.
+- Executed ACES/HDR transforms, LUT processing, GPU path tracing and 8K image rendering.
+- ProRes/DNxHR encoding, final audio/video master export, cloud rendering and render-farm execution.
+
+A selected profile such as master_8k is a delivery target declaration; it does not create an 8K master. A render job is persisted with blocked_backend until a real renderer/encoder adapter exists. Likewise, acescg and hdr10 are project metadata labels until a conformant color-management engine is connected.
+
+## Verification
+
+~~~sh
+python -m reaper tests/dind_conformance.rpr
+~~~
+
+The conformance program verifies project construction, frame arithmetic, scene/shot linkage, track and asset references, legal task transitions, shot readiness, review approval, render chunk boundaries and truthful backend status.
+
+## Repository layout
+
+- DIND.rpr — executable application entry point.
+- src/dind_app.rpr — interactive command workflow.
+- src/dind_core.rpr — project model, timeline contracts and production gates.
+- tests/dind_conformance.rpr — executable conformance fixture.
+- .github/workflows/dind-rpr.yml — Reaper runtime conformance check.
+
+The product is intentionally explicit about maturity: project/pipeline management is implemented; creative rendering and media I/O are gated by real backend evidence.
