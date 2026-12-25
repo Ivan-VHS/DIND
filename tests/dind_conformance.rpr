@@ -6,6 +6,13 @@ import "../src/animation.rpr" as animation
 import "../src/pipeline.rpr" as pipeline
 import "../src/delivery.rpr" as delivery
 import "../src/dind.rpr" as dind
+import "../src/project_io.rpr" as project_io
+import "../src/camera.rpr" as camera
+import "../src/compositing.rpr" as composite
+import "../src/color.rpr" as color
+import "../src/render.rpr" as render
+import "../src/studio.rpr" as studio
+import "../src/app.rpr" as app
 import "../src/app.rpr" as app
 
 make project_record := project["dind_project_create"](
@@ -95,6 +102,90 @@ make delivery_plan_result := delivery["dind_delivery_plan"](
 make delivery_plan := get(delivery_plan_result, "data", [])
 assert(get(delivery_plan, "encoded", true) == false,
     "planning must never report encoded output")
+
+make lens := camera["dind_lens_profile"]("Helios-44-2")
+assert(lens[0] == true, "Helios-44-2 optical descriptor must be present")
+assert(camera["dind_lens_profile"]("Industar-61 L/Z")[0] == true,
+    "Industar-61 L/Z optical descriptor must be present")
+
+make camera_record := core["dind_map_with"]([
+    ["lens", "Helios-44-2"],
+    ["focal_length_mm", 58],
+    ["f_stop", 2],
+    ["focus_distance_m", 3],
+    ["sensor_width_mm", 36],
+    ["sensor_height_mm", 24],
+    ["focus_mode", "manual"]
+])
+assert(camera["dind_camera_valid"](camera_record) == true,
+    "virtual camera optical descriptor must validate")
+
+make source_node := composite["dind_composite_node"]("source", "footage", [])
+make transform_node := composite["dind_composite_node"]("transform", "transform", ["source"])
+make output_node := composite["dind_composite_node"]("output", "output", ["transform"])
+assert(composite["dind_composite_graph_validate"]([
+    source_node[1], transform_node[1], output_node[1]
+])[0] == true, "valid compositor graph must pass")
+make cycle_left := composite["dind_composite_node"]("left", "transform", ["right"])
+make cycle_right := composite["dind_composite_node"]("right", "transform", ["left"])
+assert(composite["dind_composite_graph_validate"]([
+    cycle_left[1], cycle_right[1]
+])[0] == false, "compositor graph cycle must fail closed")
+
+make grade := color["dind_grade_create"](0.3, 1.12, 1.04, 4, -1)
+assert(grade[0] == true and color["dind_grade_valid"](grade[1]) == true,
+    "grade parameters must validate")
+assert(color["dind_mastering_valid"]("rec2020_pq", 10, true) == true,
+    "HDR10 master profile must pass validation")
+assert(color["dind_mastering_valid"]("rec2020_pq", 8, true) == false,
+    "HDR mastering must reject insufficient bit depth")
+
+assert(project_io["dind_project_path_valid"]("films/feature.dind") == true,
+    "native DIND project extension must validate")
+assert(project_io["dind_project_path_valid"]("films/feature.json") == false,
+    "non-project extension must be rejected")
+
+make render_request := core["dind_map_with"]([
+    ["start_frame", 0],
+    ["end_frame", 240],
+    ["codec", "prores_4444"],
+    ["output_uri", "renders/feature.mov"],
+    ["bit_depth", 16],
+    ["hdr_enabled", false]
+])
+make render_plan_result := render["dind_render_plan"](project_record, render_request, map_new())
+make render_plan := get(render_plan_result, "data", map_new())
+assert(get(render_plan, "execution_allowed", true) == false,
+    "render planner must not claim a disconnected backend")
+assert(get(render_plan, "executed", true) == false,
+    "render planner must not claim frames were rendered")
+
+assert(studio["dind_studio_scene_valid"]() == true,
+    "local DIND semantic workspace must validate without a Reaper repo-relative import")
+make studio_info_request := core["dind_map_with"]([["action", "studio.info"]])
+make studio_info_result := app["dind_run"](studio_info_request)
+assert(get(studio_info_result, "status", "") == "ok",
+    "studio.info command must return the implementation report")
+make pipeline_request := core["dind_map_with"]([["action", "pipeline.default"]])
+assert(get(app["dind_run"](pipeline_request), "status", "") == "ok",
+    "application dispatcher must expose the production pipeline")
+
+make pose := core["dind_map_with"]([
+    ["character_id", "hero-a"],
+    ["design_revision", "v1"],
+    ["frame", 24],
+    ["joints", [["pelvis", 0], ["spine", 4], ["elbow_l", 90], ["knee_l", 100]]]
+])
+assert(animation["dind_pose_valid"](pose) == true,
+    "character pose joint channels must pass anatomical bounds")
+assert(animation["dind_pose_valid"](core["dind_map_with"]([
+    ["character_id", "hero-a"],
+    ["design_revision", "v1"],
+    ["frame", 24],
+    ["joints", [["elbow_l", 190]]]
+])) == false, "joint range outside the anatomy contract must be rejected")
+assert(animation["dind_inbetween_plan"](0, 10, 2)[1] == [2, 4, 6, 8],
+    "exposure planner must generate frame positions without claiming drawings")
 
 make build_info := dind["dind_build_info"]()
 make capability_matrix := dind["dind_capability_matrix"]()
