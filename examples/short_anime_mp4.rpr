@@ -13,7 +13,8 @@ make project := {
     "fps": 24,
     "width": 1920,
     "height": 1080,
-    "color_space": "ACEScg"
+    "color_space": "ACEScg",
+    "hdr": false
 }
 
 make character := {
@@ -59,6 +60,7 @@ make scene_two := {
 }
 
 make shot_one := {
+    "id": "shot_001_notice_the_light",
     "shot_id": "shot_001_notice_the_light",
     "scene_id": "rain_street",
     "duration_seconds": 3,
@@ -106,6 +108,7 @@ make shot_one := {
 }
 
 make shot_two := {
+    "id": "shot_002_follow_the_crane",
     "shot_id": "shot_002_follow_the_crane",
     "scene_id": "lantern_bridge",
     "duration_seconds": 3,
