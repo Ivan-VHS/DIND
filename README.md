@@ -84,3 +84,15 @@ source map, examples, test entry point and execution boundaries. The engine
 plans and validates jobs; actual inference, media transfer, compositing and
 encoding remain responsibilities of an explicitly configured and approved
 DIND Host Adapter.
+
+
+## Local AI image generation
+
+DIND uses Reaper ImageForge as its local image-generation provider for style frames, character and environment concepts, props, and approved still-image references. Start the provider from the Reaper repository with:
+
+~~~sh
+python -m pip install -e '.[imageforge]'
+reaper-imageforge serve --host 127.0.0.1 --port 8765
+~~~
+
+DIND owns the creative context and review workflow; Reaper owns model loading and inference. The service does not bundle foundation-model weights. Generated stills are candidate assets, not finished animated shots. See [ImageForge integration v1](docs/IMAGEFORGE_INTEGRATION_V1.md).
