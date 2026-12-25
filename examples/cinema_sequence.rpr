@@ -1,0 +1,67 @@
+# DIND cinema sequence example.
+# This compiles a Reaper-native production plan. No model is assumed to be installed.
+
+import "../cinema/engine.rpr" as cinema
+
+make project := {
+    "project_id": "anime-short-001",
+    "output_path": "deliveries/anime-short-001.mp4",
+    "title": "Signal Before Dawn",
+    "kind": "anime",
+    "style_id": "anime",
+    "global_look": "hand-drawn cinematic anime, rain-lit megacity, charcoal and amber",
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "duration_seconds": 4,
+    "color_space": "ACEScg",
+    "hdr": false,
+    "seed": 4107
+}
+
+make shot := {
+    "id": "shot-001",
+    "prompt": "A rooftop courier notices a distant amber signal over a flooded megacity",
+    "duration_seconds": 4,
+    "style_id": "anime",
+    "seed": 4107,
+    "camera_id": "slow_dolly_in",
+    "lighting": "blue-hour fill, practical cyan signs, amber signal rim",
+    "composition": "wide establishing master into a controlled medium close-up",
+    "motion": "rain travels consistently, coat and scarf respond to rooftop wind, the courier turns once",
+    "lens_profile": "spherical_35mm",
+    "negative_prompt": "no identity drift, no costume changes, no flicker, no extra limbs",
+    "character_lock": "courier-v1",
+    "reference_images": ["asset://courier-model-sheet", "asset://megacity-rooftop"],
+    "guidance": 6.5,
+    "keyframes": [[0, "rooftop_establish"], [48, "signal_notice"], [95, "head_turn_hold"]],
+    "inbetween_mode": "reference_conditioned_temporal_generation",
+    "timing_curve": "smoothstep",
+    "exposure_mode": "on_twos",
+    "model_id": "select-in-provider-host",
+    "sampler": "provider_default",
+    "steps": 28,
+    "denoise": 0.75,
+    "simulate_cloth": true,
+    "simulate_hair": true,
+    "simulate_particles": true,
+    "simulate_fluid": false,
+    "simulate_destruction": false
+}
+
+make plan := cinema.cinema_compile_sequence(
+    project,
+    "sequence-main",
+    [shot],
+    [],
+    "",
+    "h264",
+    24
+)
+
+assert(plan[0] == "PLAN_READY", "the project brief must compile into an inspectable production plan")
+emit cinema.cinema_engine_version()
+emit "Production plan: " ++ plan[1]["plan_id"]
+emit "Required work orders: " ++ str(plan[1]["job_count"])
+emit "Blocked until providers and approval are configured: " ++ str(plan[1]["blocked_job_count"])
+emit "Execution status: " ++ plan[1]["execution_status"]
