@@ -117,6 +117,85 @@ export craft route_project_shots(project_id, sequence_id, video_brief, shots, pr
     yield ["OK", ["dind.ai.routed-shot-package.v1", project_id, sequence_id, routed, "job-creation-ready-host-execution-required"]]
 }
 
+
+export craft build_audio_generation_requests(project_id, sequence_id, video_brief, audio_plan, shots, priority, budget_seconds) {
+    when kind(project_id) != "text" or size(trim(project_id)) == 0 or kind(sequence_id) != "text" or size(trim(sequence_id)) == 0 {
+        yield ["ERR", "DIND-AI-BRIDGE-0060", "Project and sequence identifiers are required for audio generation."]
+    }
+    when not brief["video_brief_valid"](video_brief) or not audio["audio_plan_valid"](video_brief, audio_plan) or not director["shot_plan_valid"](video_brief, shots) {
+        yield ["ERR", "DIND-AI-BRIDGE-0061", "Audio generation inputs do not match the DIND project."]
+    }
+    vary requests := []
+    when audio_plan[1] {
+        make voice_request := ai["build_audio_request"](
+            "dind-" ++ project_id ++ "-" ++ sequence_id ++ "-voice",
+            project_id,
+            sequence_id,
+            "audio-voiceover",
+            "voice_generation",
+            "Create a performed narration or dialogue track that follows this film brief. " ++ video_brief[2],
+            "",
+            [],
+            "WAV",
+            priority,
+            budget_seconds
+        )
+        when voice_request[0] != "OK" { yield voice_request }
+        change requests := push(requests, voice_request[1])
+    }
+    when audio_plan[2] {
+        make music_request := ai["build_audio_request"](
+            "dind-" ++ project_id ++ "-" ++ sequence_id ++ "-music",
+            project_id,
+            sequence_id,
+            "audio-score",
+            "music_generation",
+            "Create an original cinematic score for this film brief. " ++ video_brief[2] ++ " Content profile: " ++ video_brief[4],
+            "",
+            [],
+            "WAV",
+            priority,
+            budget_seconds
+        )
+        when music_request[0] != "OK" { yield music_request }
+        change requests := push(requests, music_request[1])
+    }
+    when audio_plan[3] {
+        make foley_prompt := "Create synchronized Foley and environmental sound effects for the following ordered shots: "
+        each shot in shots {
+            change foley_prompt := foley_prompt ++ shot[1] ++ "; action: " ++ shot[4] ++ "; "
+        }
+        make foley_request := ai["build_audio_request"](
+            "dind-" ++ project_id ++ "-" ++ sequence_id ++ "-foley",
+            project_id,
+            sequence_id,
+            "audio-foley",
+            "foley_generation",
+            foley_prompt,
+            "",
+            [],
+            "WAV",
+            priority,
+            budget_seconds
+        )
+        when foley_request[0] != "OK" { yield foley_request }
+        change requests := push(requests, foley_request[1])
+    }
+    yield ["OK", ["dind.ai.audio-request-package.v1", project_id, sequence_id, requests, audio_plan[4], audio_plan[5], audio_plan[6]]]
+}
+
+export craft route_project_audio(project_id, sequence_id, video_brief, shots, audio_plan, provider_registry, allow_remote, priority, budget_seconds) {
+    make package := build_audio_generation_requests(project_id, sequence_id, video_brief, audio_plan, shots, priority, budget_seconds)
+    when package[0] != "OK" { yield package }
+    vary routed := []
+    each request in package[1][3] {
+        make route := ai["route_request"](request, provider_registry, allow_remote)
+        when route[0] != "OK" { yield ["ERR", "DIND-AI-BRIDGE-0062", route[1], route[2]] }
+        change routed := push(routed, [request, route[1], route[2]])
+    }
+    yield ["OK", ["dind.ai.routed-audio-package.v1", project_id, sequence_id, routed, package[1][4], package[1][5], package[1][6]]]
+}
+
 export craft project_generation_preflight(project_id, sequence_id, video_brief, shots, models, providers, audio_plan, preferred_model_id, provider_registry, allow_remote, priority, budget_seconds) {
     make source_check := validate_source_project(video_brief, shots, audio_plan)
     when source_check[0] != "OK" { yield source_check }
@@ -124,7 +203,9 @@ export craft project_generation_preflight(project_id, sequence_id, video_brief, 
     when original_preflight[0] != "ok" { yield ["ERR", "DIND-AI-BRIDGE-0040", original_preflight] }
     make routed_package := route_project_shots(project_id, sequence_id, video_brief, shots, provider_registry, allow_remote, priority, budget_seconds)
     when routed_package[0] != "OK" { yield routed_package }
-    yield ["OK", ["dind.ai.project-generation-plan.v1", video_brief[1], original_preflight[1], routed_package[1], "plan-ready-backend-required"]]
+    make routed_audio := route_project_audio(project_id, sequence_id, video_brief, shots, audio_plan, provider_registry, allow_remote, priority, budget_seconds)
+    when routed_audio[0] != "OK" { yield routed_audio }
+    yield ["OK", ["dind.ai.project-generation-plan.v1", project_id, sequence_id, original_preflight[1], routed_package[1], routed_audio[1], "plan-ready-backend-required"]]
 }
 
 export craft build_single_frame_request(project_id, sequence_id, video_brief, shot, frame_number, prompt_text, reference_ids, priority, budget_seconds) {
