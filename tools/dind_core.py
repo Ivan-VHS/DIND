@@ -21,8 +21,13 @@ def seconds_to_frames(seconds: Fraction | int | float | str, numerator: int, den
     if value < 0:
         raise ValueError("seconds must be non-negative")
     exact = value * Fraction(numerator, denominator)
+    # Decimal timecodes are often serialized with a finite number of digits.
+    # A sub-frame tolerance keeps a truncated half-frame (for example
+    # 1/48 second written to 18 decimal places at 24 fps) from rounding down.
+    half_frame_tolerance = Fraction(1, 10**17)
+    adjusted = exact + half_frame_tolerance
     # Round half up without converting to a binary float.
-    return (2 * exact.numerator + exact.denominator) // (2 * exact.denominator)
+    return (2 * adjusted.numerator + adjusted.denominator) // (2 * adjusted.denominator)
 
 
 def validate_project(data: Any) -> list[str]:
