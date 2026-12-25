@@ -2,6 +2,7 @@
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
 import "ai_image_v1/dind_imageforge.rpr" as imageforge
+import "ai_video_v4/dind_main.rpr" as video_engine
 
 export craft studio_version() {
     yield "5.1.0"
@@ -25,7 +26,9 @@ export craft studio_capabilities() {
         "federated_subsystem_routing",
         "host_adapter_dispatch_manifest",
         "artifact_receipt_validation",
-        "mp4_master_qc_gate"
+        "mp4_master_qc_gate",
+        "nle_timeline_assembly",
+        "h264_aac_delivery_plan"
     ]
 }
 
@@ -476,7 +479,7 @@ export craft build_scene_sound_jobs(project, scene, audio) {
     ]
 }
 
-export craft build_master_plan(project, scenes, audio, delivery, shot_plans) {
+export craft build_master_plan(project, scenes, audio, delivery, shot_plans, nle_timeline, delivery_plan) {
     vary ordered_shots := []
     vary picture_dependency_keys := []
     each shot_plan in shot_plans {
@@ -518,6 +521,9 @@ export craft build_master_plan(project, scenes, audio, delivery, shot_plans) {
             "job_key": project["project_id"] ++ ":picture_assembly",
             "payload": {
                 "timeline_schema": "dind.nle_timeline.v1",
+                "timeline": nle_timeline["clip_placements"],
+                "nle_timeline": nle_timeline,
+                "delivery_plan": delivery_plan,
                 "ordered_shots": ordered_shots,
                 "shot_count": length(shot_plans),
                 "depends_on_job_keys": picture_dependency_keys,
@@ -545,7 +551,7 @@ export craft build_master_plan(project, scenes, audio, delivery, shot_plans) {
             "job_type": "video.encode_picture_master",
             "provider_id": "dind.host.media.v1",
             "job_key": project["project_id"] ++ ":picture_master",
-            "payload": {"codec": delivery["codec"], "container": delivery["container"], "delivery_profile": delivery, "width": project["width"], "height": project["height"], "fps": project["fps"], "color_space": project["color_space"], "depends_on_job_keys": [project["project_id"] ++ ":picture_assembly"]},
+            "payload": {"codec": delivery["codec"], "container": delivery["container"], "delivery_profile": delivery, "delivery_plan": delivery_plan, "width": project["width"], "height": project["height"], "fps": project["fps"], "color_space": project["color_space"], "depends_on_job_keys": [project["project_id"] ++ ":picture_assembly"]},
             "requires_capability": "media.encode",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -585,6 +591,8 @@ export craft build_director_production_plan(request) {
     make storyboard_result := build_storyboard(project, scenes, shots, director)
     when storyboard_result[0] != "OK" { yield storyboard_result }
 
+    make nle_timeline := video_engine["prepare_edit_plan"](project, shots)
+    make delivery_plan := video_engine["prepare_delivery_plan"](project, delivery["codec"])
     vary shot_plans := []
     each shot in shots {
         vary shot_locks := []
@@ -623,10 +631,12 @@ export craft build_director_production_plan(request) {
         "project": project,
         "director": director,
         "storyboard": storyboard_result[1],
+        "nle_timeline": nle_timeline,
+        "delivery_plan": delivery_plan,
         "character_bible": bible,
         "shot_plans": shot_plans,
         "scene_sound_plans": sound_plans,
-        "master": build_master_plan(project, scenes, audio, delivery, shot_plans),
+        "master": build_master_plan(project, scenes, audio, delivery, shot_plans, nle_timeline, delivery_plan),
         "approval_gates": ["storyboard", "character_bible", "keyframes", "motion_preview", "vfx", "color", "sound_mix", "master_qc"],
         "execution_status": "PLAN_READY_NOT_SUBMITTED",
         "execution_boundary": "Reaper owns application logic and builds deterministic dind.job.v1 work orders. A trusted DIND Host Adapter performs approved inference, media processing, VFX/compositing, audio DSP, encoding and muxing; DAK/Pytyliki/VentuSample/Potreby/Kungen/Kaskad/OPlague/SAM remain separately owned subsystems behind explicit, maturity-labelled adapters and evidence contracts."
