@@ -41,10 +41,26 @@ export craft validate_hybrid_request(request) {
         when len(character["invariants"]) == 0 {
             yield ["ERR", "DIND-HYBRID-008: character invariants cannot be empty"]
         }
+        when len(character["name"]) == 0 or len(character["face"]) == 0 or len(character["body"]) == 0 or len(character["silhouette"]) == 0 or len(character["costume"]) == 0 or len(character["palette"]) == 0 {
+            yield ["ERR", "DIND-HYBRID-022: character identity lock requires name, face, body, silhouette, costume and palette"]
+        }
+        when character["seed"] < 0 or len(character["revision"]) == 0 {
+            yield ["ERR", "DIND-HYBRID-023: character revision and deterministic non-negative seed are required"]
+        }
     }
     each shot in request["shots"] {
         when len(shot["id"]) == 0 or len(shot["character_ids"]) == 0 {
             yield ["ERR", "DIND-HYBRID-009: every shot needs an id and at least one character"]
+        }
+        when len(shot["character_ids"]) != 1 {
+            yield ["ERR", "DIND-HYBRID-024: v1 host conditioning supports one canonical character reference per shot"]
+        }
+        when shot["seed"] < 0 or len(shot["prompt"]) < 3 or len(shot["scene_prompt"]) == 0 or len(shot["camera_prompt"]) == 0 or len(shot["lighting_prompt"]) == 0 or len(shot["motion_prompt"]) == 0 {
+            yield ["ERR", "DIND-HYBRID-025: shot seed and all four production prompt layers are required"]
+        }
+        make referenced_character := find_character(request["characters"], shot["character_ids"][0])
+        when referenced_character == nothing {
+            yield ["ERR", "DIND-HYBRID-026: shot references an unknown canonical character id"]
         }
         when shot["render_mode"] != "cinema_video" and shot["render_mode"] != "handdrawn_keyframes" {
             yield ["ERR", "DIND-HYBRID-010: unsupported hybrid render mode"]
@@ -68,6 +84,7 @@ export craft validate_hybrid_request(request) {
             yield ["ERR", "DIND-HYBRID-016: last keyframe must match the final frame"]
         }
         vary prior_frame := -1
+        vary prior_keyframe_ids := []
         each keyframe in shot["keyframes"] {
             when keyframe["frame"] <= prior_frame {
                 yield ["ERR", "DIND-HYBRID-017: keyframes must be strictly ordered"]
@@ -75,8 +92,18 @@ export craft validate_hybrid_request(request) {
             when keyframe["frame"] < 0 or keyframe["frame"] >= shot["duration_frames"] {
                 yield ["ERR", "DIND-HYBRID-018: keyframe is outside the shot frame range"]
             }
+            when contains(prior_keyframe_ids, keyframe["id"]) {
+                yield ["ERR", "DIND-HYBRID-027: keyframe ids must be unique within a shot"]
+            }
+            when len(keyframe["prompt"]) < 3 {
+                yield ["ERR", "DIND-HYBRID-028: every keyframe requires a concrete pose/action prompt"]
+            }
             change prior_frame := keyframe["frame"]
+            change prior_keyframe_ids := push(prior_keyframe_ids, keyframe["id"])
         }
+    }
+    when len(request["audio"]["tracks"]) == 0 {
+        yield ["ERR", "DIND-HYBRID-029: a mastered VentuSample audio input is required"]
     }
     yield ["OK", {
         "schema": "dind.hybrid_validation.v1",
