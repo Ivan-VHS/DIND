@@ -90,7 +90,7 @@ export craft run_generation_smoke() {
         "api-key",
         "keychain://dind/providers/provider-test",
         "qualified",
-        ["video.text_to_video", "audio.generation"]
+        ["video.text_to_video", "video.storyboard_planning", "audio.generation"]
     ]
     make models := [model]
     make providers := [provider_manifest]
@@ -104,6 +104,10 @@ export craft run_generation_smoke() {
     make integrated_manifest := orchestrator.generation_host_manifest(video_brief, story_plan, shots, models, providers, audio_plan, "", "job-integrated-005", "deliveries/integrated.mp4", "mp4")
     assert(integrated_manifest[0] == "ok", "public Reaper orchestrator must compile the complete host dispatch manifest")
     assert(integrated_manifest[1]["schema"] == "dind.host_dispatch.v1", "public generation entrypoint must return the host dispatch schema")
+
+    make automatic_manifest := orchestrator.generation_host_manifest(video_brief, [], [], models, providers, audio_plan, "", "job-auto-006", "deliveries/automatic.mp4", "mp4")
+    assert(automatic_manifest[0] == "ok", "public Reaper entrypoint must allow automatic scene planning from one prompt")
+    assert(automatic_manifest[1]["jobs"][1]["required_capabilities"][1] == "video.storyboard_planning", "automatic storyboard stage must be an explicit host capability")
 
     make host_job := host_bridge.host_job_manifest(video_brief, shots, model, audio_plan, "job-test-002", "deliveries/job-test-002.mp4", "mp4")
     assert(host_job[0] == "ok", "validated Reaper generation package must compile into a host dispatch manifest")
