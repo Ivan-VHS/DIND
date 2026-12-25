@@ -30,7 +30,7 @@
 # integrations/  versioned boundaries to the Ivan-VHS project family
 # tests/         executable Reaper assertions
 # examples/      native .rpr production examples
-# docs/          Reaper-native product and production vision
+# docs/          Reaper-native product vision, production pipeline and roadmap
 #
 # VISUAL DIRECTION — CINEMATIC NOIR
 # Deep black surfaces, crisp white content, restrained gray metadata and one
@@ -52,6 +52,10 @@
 # Reaper modules implement domain contracts, semantic screens and deterministic
 # validation. Native viewer, frame rasterizer, GPU compositor, codecs, audio
 # device, AI inference and production renderer require separate qualified hosts.
+#
+# DOCUMENTATION
+# docs/production_vision.rpr — product vision, visual direction and pipeline.
+# docs/roadmap.rpr — milestones and acceptance gates.
 #
 # ENTRY
 # main.rpr
