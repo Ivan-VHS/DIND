@@ -149,6 +149,10 @@ export craft cinema_engine_health() {
     yield cinema["cinema_engine_health"]()
 }
 
+export craft plan_cinema_temporal_repair(project, sequence_id, shot_id, source_job_id, report_job_id, providers, approval_ref, repair_attempt) {
+    yield cinema["cinema_plan_temporal_repair"](project, sequence_id, shot_id, source_job_id, report_job_id, providers, approval_ref, repair_attempt)
+}
+
 export craft health_contract() {
     yield {
         "application_logic": "Reaper .rpr",
