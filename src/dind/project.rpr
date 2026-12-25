@@ -1,0 +1,83 @@
+# DIND project contract v1.
+# All coordinates are integer frames. Color-space labels are metadata only:
+# an actual transform requires a qualified color-management host.
+
+export make DIND_PROJECT_SCHEMA := "dind.project.v1"
+export make DIND_PROJECT_VERSION := 1
+
+export craft dind_integer_between(value, minimum, maximum) {
+    when kind(value) != "number" { yield false }
+    when value != value { yield false }
+    when value % 1 != 0 { yield false }
+    yield value >= minimum and value <= maximum
+}
+
+export craft dind_text_valid(value) {
+    when kind(value) != "text" { yield false }
+    yield size(trim(value)) > 0
+}
+
+export craft dind_frame_rate_supported(numerator, denominator) {
+    when numerator == 24000 and denominator == 1001 { yield true }
+    when numerator == 24 and denominator == 1 { yield true }
+    when numerator == 25 and denominator == 1 { yield true }
+    when numerator == 30000 and denominator == 1001 { yield true }
+    when numerator == 30 and denominator == 1 { yield true }
+    when numerator == 48 and denominator == 1 { yield true }
+    when numerator == 50 and denominator == 1 { yield true }
+    when numerator == 60000 and denominator == 1001 { yield true }
+    when numerator == 60 and denominator == 1 { yield true }
+    when numerator == 120 and denominator == 1 { yield true }
+    yield false
+}
+
+export craft dind_color_space_valid(value) {
+    when kind(value) != "text" { yield false }
+    yield contains(["rec709", "display-p3", "linear-srgb", "acescg"], value)
+}
+
+export craft dind_sample_rate_valid(value) {
+    yield value == 44100 or value == 48000 or value == 88200 or value == 96000 or value == 192000
+}
+
+# [schema, version, id, title, width, height, fps_num, fps_den,
+#  working_space, delivery_space, audio_sample_rate, audio_channels, revision]
+export craft dind_project_default() {
+    yield [
+        DIND_PROJECT_SCHEMA, DIND_PROJECT_VERSION,
+        "dind-project-001", "Untitled Project",
+        1920, 1080, 24, 1,
+        "linear-srgb", "rec709",
+        48000, 2, 1
+    ]
+}
+
+export craft dind_project_valid(project) {
+    when kind(project) != "list" or size(project) != 13 { yield false }
+    when project[0] != DIND_PROJECT_SCHEMA or project[1] != DIND_PROJECT_VERSION { yield false }
+    when not dind_text_valid(project[2]) or not dind_text_valid(project[3]) { yield false }
+    when not dind_integer_between(project[4], 64, 16384) { yield false }
+    when not dind_integer_between(project[5], 64, 16384) { yield false }
+    when not dind_frame_rate_supported(project[6], project[7]) { yield false }
+    when not dind_color_space_valid(project[8]) or not dind_color_space_valid(project[9]) { yield false }
+    when not dind_sample_rate_valid(project[10]) { yield false }
+    when not dind_integer_between(project[11], 1, 32) { yield false }
+    when not dind_integer_between(project[12], 1, 2147483647) { yield false }
+    yield true
+}
+
+export craft dind_project_summary(project) {
+    when not dind_project_valid(project) {
+        yield ["ERR", "invalid-project-contract"]
+    }
+    yield [
+        "OK",
+        project[2],
+        project[3],
+        text(project[4]) ++ "x" ++ text(project[5]),
+        text(project[6]) ++ "/" ++ text(project[7]) ++ " fps",
+        project[8],
+        project[9],
+        project[12]
+    ]
+}
