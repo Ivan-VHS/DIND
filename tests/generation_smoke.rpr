@@ -1,5 +1,6 @@
 import "../generation/brief.rpr" as brief
 import "../generation/director.rpr" as director
+import "../generation/story_plan.rpr" as story
 import "../generation/prompt.rpr" as prompt
 import "../generation/model_router.rpr" as router
 import "../generation/audio_plan.rpr" as audio
@@ -46,6 +47,18 @@ export craft run_generation_smoke() {
     assert(director.shot_spec_valid(shot), "valid shot specification must pass")
     assert(director.shot_plan_valid(video_brief, shots), "ordered shot plan must pass")
 
+    make scene := [
+        "scene-test-001",
+        "Night City Flight",
+        "The pilot crosses the neon skyline during a storm.",
+        0,
+        240,
+        ["shot-test-001"]
+    ]
+    make story_plan := ["dind.story-plan.v1", video_brief[1], [scene]]
+    assert(story.scene_spec_valid(scene), "valid scene specification must pass")
+    assert(story.story_plan_valid(video_brief, story_plan, shots), "story plan must account for every shot exactly once")
+
     make compiled := director.compile_shot_prompt(video_brief, shot)
     assert(compiled[0] == "ok", "shot prompt must compile")
     assert(prompt.prompt_valid(compiled[1]), "compiled prompt packet must pass the existing prompt contract")
@@ -83,7 +96,7 @@ export craft run_generation_smoke() {
     assert(provider.provider_manifest_valid(provider_manifest), "credential-reference provider manifest must pass")
     assert(provider.provider_is_qualified(providers, "provider-test"), "qualified provider must be recognized")
 
-    make preflight := orchestrator.generation_preflight(video_brief, shots, models, providers, audio_plan, "")
+    make preflight := orchestrator.generation_preflight(video_brief, story_plan, shots, models, providers, audio_plan, "")
     assert(preflight[0] == "ok", "complete prompt-to-video preflight must pass")
     assert(preflight[1][0] == "plan-ready-backend-required", "preflight must not misrepresent model inference as built-in")
 
