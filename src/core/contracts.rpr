@@ -23,6 +23,15 @@ export craft dind_identifier(value, maximum) {
     yield true
 }
 
+export craft dind_relative_path(value, maximum) {
+    when not dind_text(value, maximum) { yield false }
+    when starts_with(value, "/") or starts_with(value, "\\") { yield false }
+    when contains(value, "\\") or contains(value, ":") or contains(value, "//") { yield false }
+    when value == "." or value == ".." or starts_with(value, "./") or starts_with(value, "../") { yield false }
+    when contains(value, "/./") or contains(value, "/../") or ends_with(value, "/.") or ends_with(value, "/..") or ends_with(value, "/") { yield false }
+    yield true
+}
+
 export craft dind_unique_text_list(values, maximum_count, maximum_length) {
     when kind(values) != "list" or size(values) > maximum_count { yield false }
     each value in values {
