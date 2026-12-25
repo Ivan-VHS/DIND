@@ -20,6 +20,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Reassemble and install host adapter sources
+        run: python tools/assemble_source_bundle.py --extract
       - name: Compile Python tools
         run: python -m compileall -q tools tests
       - name: Run unit tests
