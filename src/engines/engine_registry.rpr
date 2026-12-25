@@ -1,4 +1,6 @@
-# DIND multimedia engine registry. Status describes verified source scope, not host availability.
+# DIND multimedia engine registry. Status labels describe source scope, not host availability.
+import "../core/contracts.rpr" as core
+
 export make DIND_ENGINE_REGISTRY_SCHEMA := "dind.engine-registry.v1"
 
 export craft dind_engine_registry() {
@@ -16,19 +18,14 @@ export craft dind_engine_registry() {
 }
 
 export craft dind_engine_registry_valid() {
-    make registry := dind_engine_registry()
     vary identifiers := []
-    each engine in registry {
+    each engine in dind_engine_registry() {
         when kind(engine) != "list" or size(engine) != 4 { yield false }
-        when not core_engine_identifier_valid(engine[0]) { yield false }
+        when not core["dind_identifier"](engine[0], 96) { yield false }
         when kind(engine[1]) != "text" or kind(engine[2]) != "text" or kind(engine[3]) != "text" { yield false }
         change identifiers := push(identifiers, engine[0])
     }
     yield size(unique(identifiers)) == size(identifiers)
-}
-
-craft core_engine_identifier_valid(value) {
-    yield kind(value) == "text" and size(value) > 0 and not contains(value, "/") and not contains(value, "\\")
 }
 
 export craft dind_engine_status(engine_id) {
