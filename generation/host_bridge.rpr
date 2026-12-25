@@ -12,6 +12,8 @@ export craft host_mode(mode) {
     when mode == "text-to-video" or mode == "script-to-video" { yield "text_to_video" }
     when mode == "image-to-video" or mode == "reference-guided" { yield "image_to_video" }
     when mode == "video-to-video" { yield "video_to_video" }
+    when mode == "frame-animation" { yield "frame_animation" }
+    when mode == "keyframe-animation" { yield "keyframe_animation" }
     yield ""
 }
 
@@ -53,11 +55,14 @@ export craft host_shot_record(shot) {
 }
 
 export craft host_video_request(video_brief, shots, model, audio_plan, request_id, output_path, output_format) {
-    when not brief.video_brief_valid(video_brief) or not director.shot_plan_valid(video_brief, shots) {
-        yield ["error", "DIND-HOST-0101", "Video brief or shot plan is invalid.", []]
+    when not brief.video_brief_valid(video_brief) or kind(shots) != "list" {
+        yield ["error", "DIND-HOST-0101", "Video brief or shot list is invalid.", []]
     }
-    when not router.model_descriptor_valid(model) or model[8] != "qualified" {
-        yield ["error", "DIND-HOST-0102", "A qualified model descriptor is required.", []]
+    when len(shots) > 0 and not director.shot_plan_valid(video_brief, shots) {
+        yield ["error", "DIND-HOST-0108", "A supplied shot plan is invalid or out of range.", []]
+    }
+    when not router.model_descriptor_valid(model) or not router.model_compatible(model, video_brief) {
+        yield ["error", "DIND-HOST-0102", "A qualified model descriptor compatible with this mode and delivery profile is required.", []]
     }
     when not audio.audio_plan_valid(video_brief, audio_plan) {
         yield ["error", "DIND-HOST-0103", "Audio and subtitle plan is invalid.", []]
@@ -73,7 +78,13 @@ export craft host_video_request(video_brief, shots, model, audio_plan, request_i
     make audio_mode := host_audio_mode(video_brief[13])
     when size(audio_mode) == 0 { yield ["error", "DIND-HOST-0107", "The host video registry does not support this audio mode.", [video_brief[13]]] }
     make shot_records := shots :: map(host_shot_record)
-    make first_shot := shots[0]
+    vary camera_prompt := "Camera direction follows the creative prompt."
+    vary motion_prompt := "Motion direction follows the creative prompt."
+    when len(shots) > 0 {
+        make first_shot := shots[0]
+        change camera_prompt := first_shot[8]
+        change motion_prompt := first_shot[9]
+    }
     make request := {
         "schema": "dind.video_request.v1",
         "project_id": video_brief[1],
@@ -91,13 +102,13 @@ export craft host_video_request(video_brief, shots, model, audio_plan, request_i
         "fps_den": video_brief[8],
         "duration_frames": video_brief[6],
         "seed": video_brief[14],
-        "auto_storyboard": false,
+        "auto_storyboard": len(shots) == 0 and (mode == "text_to_video"),
         "shot_plan": shot_records,
         "references": video_brief[15],
-        "camera_prompt": first_shot[8],
+        "camera_prompt": camera_prompt,
         "lens_profile": "auto",
         "lighting_prompt": "",
-        "motion_prompt": first_shot[9],
+        "motion_prompt": motion_prompt,
         "color_prompt": "",
         "mood": "",
         "audio_mode": audio_mode,
