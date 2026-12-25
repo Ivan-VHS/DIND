@@ -15,11 +15,13 @@ export craft cinema_engine_version() {
 export craft cinema_required_capabilities() {
     yield [
         "host.preflight",
-        "image.keyframe_generation",
+        "animation.keyframe_generation",
         "animation.frame_generation",
         "video.sequence_assembly",
         "video.temporal_analysis",
         "compositing.graph",
+        "vfx.render_graph",
+        "color.aces_transform",
         "render.timeline",
         "render.master_qc"
     ]
@@ -28,10 +30,12 @@ export craft cinema_required_capabilities() {
 export craft cinema_pipeline_stages() {
     yield [
         ["creative_direction", "DIND_INPUT", "validated_storyboard_and_shot_plan"],
-        ["canonical_keyframes", "image.keyframe_generation", "approved_frame_assets"],
+        ["canonical_keyframes", "animation.keyframe_generation", "approved_frame_assets"],
         ["frame_animation", "animation.frame_generation", "frame_complete_shot_chunks"],
+        ["shot_assembly", "video.sequence_assembly", "ordered_complete_shot_frames"],
         ["temporal_quality", "video.temporal_analysis", "identity_anatomy_and_flicker_evidence"],
-        ["shot_compositing", "compositing.graph", "graded_composite_shots"],
+        ["shot_vfx", "vfx.render_graph", "layered_effects_and_aovs"],
+        ["color_transform", "color.aces_transform", "graded_scene_linear_frames"],
         ["sequence_assembly", "video.sequence_assembly", "ordered_sequence_video"],
         ["master_delivery", "render.timeline", "verified_movie_master"],
         ["master_quality", "render.master_qc", "decode_metadata_and_master_integrity_evidence"]
@@ -209,7 +213,7 @@ export craft cinema_build_work_order(project, scope_id, operation, discriminator
         "credential_ref": credential_ref,
         "model_hint": "auto",
         "inputs": payload,
-        "outputs": [{"role": operation, "schema": "dind.media-artifact.v1"}],
+        "outputs": {"role": operation, "schema": "dind.media-artifact.v1"},
         "priority": 50,
         "seed": project["seed"],
         "fps": project["fps"],
@@ -230,19 +234,23 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
     make scope_id := sequence_id ++ "::" ++ shot["id"]
     make frame_plan := cinema_build_frame_plan(project, shot)
     when frame_plan[0] != "OK" { yield frame_plan }
-    make image_provider := cinema_resolve_provider(providers, "image.keyframe_generation")
+    make image_provider := cinema_resolve_provider(providers, "animation.keyframe_generation")
     make motion_provider := cinema_resolve_provider(providers, "animation.frame_generation")
     when motion_provider[0] == "OK" and max_frames_per_job > motion_provider[1]["max_frames_per_job"] {
         yield ["ERR", "DIND-CINEMA-0103", "requested chunk size exceeds the qualified animation provider limit"]
     }
     make qc_provider := cinema_resolve_provider(providers, "video.temporal_analysis")
-    make composite_provider := cinema_resolve_provider(providers, "compositing.graph")
+    vary vfx_provider := cinema_resolve_provider(providers, "vfx.render_graph")
+    when vfx_provider[0] == "OK" and not contains(vfx_provider[1]["capabilities"], "compositing.graph") {
+        change vfx_provider := ["BLOCKED", "vfx.render_graph", "provider must also declare compositing.graph"]
+    }
+    make color_provider := cinema_resolve_provider(providers, "color.aces_transform")
 
     vary jobs := []
     vary keyframe_job_ids := []
     each keyframe in shot["keyframes"] {
         make discriminator := str(keyframe[0])
-        make job_id := project["project_id"] ++ "::" ++ scope_id ++ "::image.generate_keyframe::" ++ discriminator
+        make job_id := project["project_id"] ++ "::" ++ scope_id ++ "::animation.generate_keyframes::" ++ discriminator
         make keyframe_payload := {
             "project_id": project["project_id"],
             "sequence_id": sequence_id,
@@ -257,9 +265,10 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "output_role": "approved_genga_keyframe"
         }
         make keyframe_job := cinema_build_work_order(
-            project, scope_id, "image.keyframe_generation", discriminator,
-            "image.keyframe_generation", image_provider, approval_ref, [], keyframe_payload
+            project, scope_id, "animation.generate_keyframes", discriminator,
+            "animation.keyframe_generation", image_provider, approval_ref, [], keyframe_payload
         )
+        change keyframe_job["outputs"] := {"media_type": "image", "container": "png", "role": "approved_genga_keyframe", "require_metadata": true}
         change jobs := push(jobs, keyframe_job)
         change keyframe_job_ids := push(keyframe_job_ids, job_id)
     }
@@ -271,7 +280,7 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
         make discriminator := str(chunk["chunk_index"])
         make chunk_dependencies := keyframe_job_ids
         when chunk["depends_on_chunk_index"] >= 0 {
-            make previous_chunk_id := project["project_id"] ++ "::" ++ scope_id ++ "::animation.generate_frame_chunk::" ++ str(chunk["depends_on_chunk_index"])
+            make previous_chunk_id := project["project_id"] ++ "::" ++ scope_id ++ "::animation.generate_frame_sequence::" ++ str(chunk["depends_on_chunk_index"])
             change chunk_dependencies := push(chunk_dependencies, previous_chunk_id)
         }
         make chunk_payload := {
@@ -298,15 +307,32 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             project, scope_id, "animation.generate_frame_sequence", discriminator,
             "animation.frame_generation", motion_provider, approval_ref, chunk_dependencies, chunk_payload
         )
+        change chunk_job["outputs"] := {"media_type": "video", "container": "provider_intermediate", "require_frame_manifest": true}
         change jobs := push(jobs, chunk_job)
         change chunk_job_ids := push(chunk_job_ids, chunk_job["job_id"])
     }
 
+    make shot_assembly_job := cinema_build_work_order(
+        project, scope_id, "video.assemble_sequence", "shot",
+        "video.sequence_assembly", cinema_resolve_provider(providers, "video.sequence_assembly"), approval_ref, chunk_job_ids,
+        {
+            "sequence_id": sequence_id,
+            "shot_id": shot["id"],
+            "chunk_job_ids": chunk_job_ids,
+            "frame_count": frame_plan[1]["frame_count"],
+            "fps": project["fps"],
+            "assembly_policy": "chunk_index_order_resolve_overlap"
+        }
+    )
+    change shot_assembly_job["outputs"] := {"media_type": "video", "container": "intermediate_lossless", "frame_count": frame_plan[1]["frame_count"]}
+    change jobs := push(jobs, shot_assembly_job)
+
     make qc_job := cinema_build_work_order(
-        project, scope_id, "video.temporal_analysis", "final",
-        "vision.temporal_qc", qc_provider, approval_ref, chunk_job_ids,
+        project, scope_id, "video.temporal_consistency", "final",
+        "video.temporal_analysis", qc_provider, approval_ref, [shot_assembly_job["job_id"]],
         {
             "shot_id": shot["id"],
+            "video_from_job": shot_assembly_job["job_id"],
             "expected_frame_count": frame_plan[1]["frame_count"],
             "identity_lock": shot["character_lock"],
             "checks": ["identity", "anatomy", "flicker", "motion", "camera", "style", "environment"],
@@ -314,29 +340,55 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "preserve_original_source": true
         }
     )
+    change qc_job["outputs"] := {"report": "dind.temporal_report.v1", "include_frame_metrics": true}
     change jobs := push(jobs, qc_job)
 
-    make composite_job := cinema_build_work_order(
-        project, scope_id, "compositing.graph", "final",
-        "compositing.graph", composite_provider, approval_ref, [qc_job["job_id"]],
+    make vfx_job := cinema_build_work_order(
+        project, scope_id, "compositing.render_graph", "final",
+        "vfx.render_graph", vfx_provider, approval_ref, [shot_assembly_job["job_id"], qc_job["job_id"]],
         {
             "shot_id": shot["id"],
-            "source_chunks": chunk_job_ids,
+            "video_from_job": shot_assembly_job["job_id"],
             "qc_gate": "temporal_qc_must_be_accept",
-            "preserve_source_layers": true,
-            "color_space": project["color_space"],
-            "grade_policy": "project_finishing_profile"
+            "graph_policy": "resolve_project_and_shot_vfx_graphs",
+            "pass_through_if_no_effects": true,
+            "working_space": "scene_linear",
+            "preserve_alpha": true,
+            "required_aovs": ["beauty", "emission", "depth", "motion_vector", "cryptomatte"]
         }
     )
-    change jobs := push(jobs, composite_job)
+    change vfx_job["required_capabilities"] := ["compositing.graph", "vfx.render_graph"]
+    change vfx_job["outputs"] := {"media_type": "image_sequence", "container": "exr", "require_graph_digest": true, "preserve_alpha": true}
+    change jobs := push(jobs, vfx_job)
+
+    make color_job := cinema_build_work_order(
+        project, scope_id, "color.transform_sequence", "final",
+        "color.aces_transform", color_provider, approval_ref, [vfx_job["job_id"]],
+        {
+            "shot_id": shot["id"],
+            "sequence_from_job": vfx_job["job_id"],
+            "working_space": "acescg",
+            "output_space": project["color_space"],
+            "ocio_policy": "resolve_project_ocio_config",
+            "grade_policy": "project_finishing_profile",
+            "preserve_highlights": true,
+            "preserve_alpha": true,
+            "record_transform_provenance": true
+        }
+    )
+    change color_job["outputs"] := {"media_type": "image_sequence", "container": "exr", "require_color_metadata": true, "require_transform_provenance": true}
+    change jobs := push(jobs, color_job)
 
     yield ["OK", {
         "jobs": jobs,
         "frame_plan": frame_plan[1],
         "keyframe_job_ids": keyframe_job_ids,
         "chunk_job_ids": chunk_job_ids,
+        "shot_assembly_job_id": shot_assembly_job["job_id"],
         "quality_job_id": qc_job["job_id"],
-        "final_shot_job_id": composite_job["job_id"]
+        "vfx_job_id": vfx_job["job_id"],
+        "color_job_id": color_job["job_id"],
+        "final_shot_job_id": color_job["job_id"]
     }]
 }
 
@@ -359,7 +411,7 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
     vary shot_terminal_ids := []
     make preflight_provider := cinema_resolve_provider(providers, "host.preflight")
     make preflight_job := cinema_build_work_order(
-        project, sequence_id, "host.preflight", "sequence",
+        project, sequence_id, "host.validate_request", "sequence",
         "host.preflight", preflight_provider, approval_ref, [],
         {
             "sequence_id": sequence_id,
