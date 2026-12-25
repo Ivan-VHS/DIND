@@ -1,40 +1,35 @@
 # DIND — Digital Image & Narrative Director
 
-DIND is an integrated video-editing, animation and production workspace. It is designed as a modular studio with a lightweight editor surface, versioned project contracts and explicit adapters to the Ivan-VHS repository ecosystem.
+DIND is a Reaper-native production workspace for animation, editing and post-production. All product policy and application logic in this repository is authored in Reaper source files with the .rpr extension. There is no JavaScript, Python, C or C++ application implementation in DIND.
 
-**Current implementation status:** foundation and browser editor preview. The repository does not yet contain a production 8K renderer, GPU path tracer, ACES pipeline, full VFX compositor or native codec engine. Those capabilities are gated behind measurable native backends and acceptance tests; the interface never presents an unavailable capability as completed.
+## Current source
+
+- src/core.rpr — shared validation and result contracts.
+- src/project.rpr — project, scene, track and asset records.
+- src/timeline.rpr — frame-based time, clips, keyframes and timeline validation.
+- src/animation.rpr — exposure sheets, inbetween scheduling, onion-skin and pose contracts.
+- src/pipeline.rpr — production stages, evidence and approval gates.
+- src/delivery.rpr — mastering profiles and export admission.
+- src/dind.rpr — application facade and capability/departments catalogue.
+- ui/workspace.rpr — Reaper UI Builder design model.
+- tests/dind_conformance.rpr — executable contract regression checks.
+
+## Verify
+
+From a checkout with the Reaper reference runtime installed:
+
+    python -m reaper --check src/dind.rpr
+    python -m reaper --check ui/workspace.rpr
+    python -m reaper tests/dind_conformance.rpr
+
+The Python command above launches the Reaper reference runtime; it is not DIND application source code.
+
+## Capability truth
+
+The current implementation is a Reaper application core and contract layer, not yet a production film renderer. Project and scene records, timeline validation, numeric keyframe evaluation, exposure-sheet checks, pipeline gates and delivery-profile validation are represented in .rpr source.
+
+The following require separately implemented and verified host backends: durable media I/O, native window/input/playback, drawing and rigging tools, GPU compositing, CGI/path tracing, fluid/cloth/particle simulation, ACES transforms and monitoring, audio/DSP/recording, codec encoding/muxing, render-farm workers and cloud storage. A valid profile is not an encoded video; an approved pipeline stage is not proof of visual quality.
 
 ## Product direction
 
-- Non-linear timeline with video, image, audio and animation lanes.
-- Frame-based timebase, clip trims, keyframes and project interchange.
-- Local media import, project save/load and preview export.
-- Contract-driven integrations for Duck/Mora, Reaper, Pytyliki, VentuSample, OPlague, Kaskad, Potreby, SAM and Kungen.
-- Native render-engine roadmap for deterministic frame evaluation, compositing, colour management and export.
-
-## Run the current preview
-
-Requires Python 3.10+.
-
-~~~sh
-python tools/launch.py
-~~~
-
-The launcher serves the local application and opens it in a browser. No network service is required.
-
-## Integration rule
-
-DIND consumes versioned public contracts and artifacts. It does not import private implementation files from peer repositories or duplicate their domain engines. See [the integration matrix](docs/INTEGRATION_MATRIX.md) and [architecture](ARCHITECTURE.md).
-
-## Repository
-
-- `app/` — browser editor surface.
-- `contracts/` — DIND-owned versioned project and media contracts.
-- `integrations/` — peer adapters and external contract references.
-- `tools/` — local launcher and validators.
-- `tests/` — offline contract and timebase tests.
-- `docs/` — architecture, boundaries and production acceptance gates.
-
-## Design
-
-The interface follows Duck/Mora's black, white and signal-yellow palette, with restrained motion, clear controls and reduced visual noise.
+One project graph is intended to connect storyboard, layout, animation, editorial, VFX, sound, grading and mastering. DIND uses versioned contracts at external boundaries and does not duplicate the audio engine or operating-system services owned elsewhere in the Ivan-VHS ecosystem.
