@@ -1,40 +1,51 @@
 # DIND — Digital Image & Narrative Director
 
-DIND is an integrated video-editing, animation and production workspace. It is designed as a modular studio with a lightweight editor surface, versioned project contracts and explicit adapters to the Ivan-VHS repository ecosystem.
+DIND is a Reaper-first studio core for film, anime, animation and post-production workflows. The application logic in this repository is authored in Reaper .rpr only. No JavaScript, Python, HTML, CSS or native source is used as DIND application code in this increment.
 
-**Current implementation status:** foundation and browser editor preview. The repository does not yet contain a production 8K renderer, GPU path tracer, ACES pipeline, full VFX compositor or native codec engine. Those capabilities are gated behind measurable native backends and acceptance tests; the interface never presents an unavailable capability as completed.
+## What is implemented in Reaper
 
-## Product direction
+- Versioned project manifest and media-asset contracts.
+- Rational frame-rate arithmetic, including fractional rates such as 24000/1001.
+- Multitrack timeline validation, clip source ranges, asset references and overlap checks.
+- Exposure-sheet validation and ordered scalar/vector keyframe tracks.
+- A compositing graph contract with deterministic topological ordering and cycle-safe edge rules.
+- Export-profile validation for common ProRes, DNxHR, H.264/H.265 and image-sequence targets.
+- Render preflight that checks explicitly supplied host capabilities and requires confirmation.
+- Production task-state transitions and a delivery QC checklist.
+- A single Reaper entry point at DIND.rpr and a source-level conformance fixture.
 
-- Non-linear timeline with video, image, audio and animation lanes.
-- Frame-based timebase, clip trims, keyframes and project interchange.
-- Local media import, project save/load and preview export.
-- Contract-driven integrations for Duck/Mora, Reaper, Pytyliki, VentuSample, OPlague, Kaskad, Potreby, SAM and Kungen.
-- Native render-engine roadmap for deterministic frame evaluation, compositing, colour management and export.
+## Run
 
-## Run the current preview
-
-Requires Python 3.10+.
+Install or check out Reaper, then from the DIND repository root:
 
 ~~~sh
-python tools/launch.py
+python -m reaper --check DIND.rpr
+python -m reaper --check src/dind/studio.rpr
+python -m reaper tests/dind_studio_v1.rpr
+python -m reaper examples/film_pipeline.rpr
 ~~~
 
-The launcher serves the local application and opens it in a browser. No network service is required.
+The conformance fixture is intentionally a .rpr program. Its assertions use the Reaper reference runtime.
 
-## Integration rule
+## Architecture
 
-DIND consumes versioned public contracts and artifacts. It does not import private implementation files from peer repositories or duplicate their domain engines. See [the integration matrix](docs/INTEGRATION_MATRIX.md) and [architecture](ARCHITECTURE.md).
+- DIND.rpr — application entry point.
+- src/dind/core.rpr — bounded shared validation.
+- src/dind/timebase.rpr — exact rational frame arithmetic.
+- src/dind/project.rpr — projects, assets, tracks and clips.
+- src/dind/animation.rpr — exposure sheets and keyframes.
+- src/dind/compositor.rpr — compositing DAG contracts.
+- src/dind/render.rpr — export profile and render preflight.
+- src/dind/pipeline.rpr — task lifecycle and delivery gate.
+- src/dind/studio.rpr — public application facade.
+- tests/ and examples/ — Reaper-native verification and sample flow.
 
-## Repository
+## Honest capability boundary
 
-- `app/` — browser editor surface.
-- `contracts/` — DIND-owned versioned project and media contracts.
-- `integrations/` — peer adapters and external contract references.
-- `tools/` — local launcher and validators.
-- `tests/` — offline contract and timebase tests.
-- `docs/` — architecture, boundaries and production acceptance gates.
+This increment is a real Reaper source-level studio core, not yet a complete interactive video editor or a Hollywood render engine. .rpr currently supplies the project and policy layer here; actual media decoding/encoding, filesystem import/export, waveform and frame preview, display/input, audio DSP, GPU rendering, ACES transforms, optical flow, tracking, keying, rotoscoping, path tracing, simulation and native window presentation require host services that this repository does not yet contain.
 
-## Design
+The render module deliberately returns a validated plan with executed=false. It never reports that a file was rendered merely because a codec profile passed validation. See docs/PRODUCTION_GATES.md for the remaining release gates.
 
-The interface follows Duck/Mora's black, white and signal-yellow palette, with restrained motion, clear controls and reduced visual noise.
+## License
+
+Apache-2.0. See LICENSE.

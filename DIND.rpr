@@ -1,0 +1,5 @@
+# DIND application entry point.
+import "src/dind/studio.rpr" as studio
+
+make descriptor := studio["studio_descriptor"]()
+emit descriptor
