@@ -1,0 +1,144 @@
+{
+  "schema": "dind.visual-capability-map.v1",
+  "version": 1,
+  "capabilities": [
+    {
+      "id": "reaper.generative-studios",
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_paths": [
+        "applications/generative/workbench.rpr",
+        "reaper/generative/glyphloom.rpr",
+        "reaper/generative/markforge.rpr",
+        "reaper/generative/surfacecraft.rpr",
+        "reaper/generative/diagramica.rpr",
+        "reaper/generative/kinetica.rpr"
+      ],
+      "status": "implemented_procedural_generators_in_peer_repository",
+      "engines": [
+        {
+          "id": "glyphloom",
+          "role": "glyph geometry, bitmap-to-SVG and typography metrics"
+        },
+        {
+          "id": "markforge",
+          "role": "icons, identicons, heraldic/vector marks and symbols"
+        },
+        {
+          "id": "surfacecraft",
+          "role": "seeded noise, vector tiles, halftone, heightmaps and material contracts"
+        },
+        {
+          "id": "diagramica",
+          "role": "graphs, chart geometry, timeline and layout primitives"
+        },
+        {
+          "id": "kinetica",
+          "role": "motion plans, particles, parametric mesh and shader templates"
+        }
+      ],
+      "dind_adapter": "reaper_module_host_adapter_required",
+      "evidence_note": "Procedural/vector generation, not a learned diffusion image or video model. The workbench is a backend conformance fixture, not a complete GUI suite."
+    },
+    {
+      "id": "potreby.sprite-animation",
+      "source_repository": "Ivan-VHS/Potreby",
+      "source_paths": [
+        "02-Current-Source/v0.4.0/source/fighter_animation.cpp",
+        "02-Current-Source/v0.4.0/source/fighter_sprite_atlas_x11.cpp",
+        "src/animation-player.js",
+        "sprite-atlas-manifest.v1.json",
+        "projects/potreby/integration/potreby_dak_animation_bridge.cpp"
+      ],
+      "status": "animation_runtime_source_with_concept_atlas_gap",
+      "capabilities": [
+        "sprite_animation",
+        "atlas_assembly",
+        "animation_group_catalog",
+        "frame_bridge"
+      ],
+      "dind_adapter": "frame_metadata_and_host_adapter_required",
+      "evidence_note": "Selected atlas manifest says frame rectangles, timings and hitboxes are not defined and marks the atlas concept-reference-only. Do not treat these sheets as production animation clips."
+    },
+    {
+      "id": "dak.graphics-runtime",
+      "source_repository": "Ivan-VHS/DAK",
+      "source_paths": [
+        "native/graphics/gpu_runtime.c",
+        "DAK/graphics/compositor.rpr",
+        "native/image_layout/layout.c",
+        "include/dak/game/render_graph.h"
+      ],
+      "status": "native_graphics_primitives_and_compositor_contract",
+      "capabilities": [
+        "gpu_runtime_primitives",
+        "framebuffer_compositor_contract",
+        "image_layout",
+        "render_graph_types"
+      ],
+      "dind_adapter": "native_renderer_adapter_and_device_qualification_required",
+      "evidence_note": "The .rpr compositor selects a declared backend; it does not itself submit GPU commands or provide an ACES/VFX-grade rendering pipeline."
+    },
+    {
+      "id": "dak.kavun-vision-search",
+      "source_repository": "Ivan-VHS/DAK",
+      "source_paths": [
+        "native/kavun/vision_search.c",
+        "include/dak/kavun/vision_search.h",
+        "docs/KAVUN_VISION_SEARCH_V1.md"
+      ],
+      "status": "privacy_aware_search_planner",
+      "capabilities": [
+        "reverse_image_search_plan",
+        "candidate_validation",
+        "source_url_validation"
+      ],
+      "dind_adapter": "explicit_user_consent_and_host_adapter_required",
+      "evidence_note": "This is a visual-search utility, not an image-generation model. Original-photo upload is not implicit; the search plan can use a derived preview only when permission is supplied."
+    },
+    {
+      "id": "sam.native-frame-contract",
+      "source_repository": "Ivan-VHS/SAM",
+      "source_paths": [
+        "Ecosystem.Contracts/FrameContracts.cs",
+        "Ecosystem.Contracts/NativeFrameInputV1.cs",
+        "Ecosystem.Contracts/native/ecosystem_frame_input_v1.h"
+      ],
+      "status": "versioned_frame_input_abi",
+      "capabilities": [
+        "frame_input_events",
+        "native_abi_v1"
+      ],
+      "dind_adapter": "event_adapter_required",
+      "evidence_note": "This ABI carries input events; it is not a renderer, frame codec or image model."
+    },
+    {
+      "id": "kungen.visual-assets",
+      "source_repository": "Ivan-VHS/Kungen",
+      "source_paths": [
+        "docs/assets/editorial/",
+        "docs/assets/visual-atlas/",
+        "docs/assets/illustrations/"
+      ],
+      "status": "design_asset_library",
+      "capabilities": [
+        "editorial_svg",
+        "visual_identity",
+        "video_cover_templates",
+        "diagrams"
+      ],
+      "dind_adapter": "asset_import_only",
+      "evidence_note": "Reusable source assets and templates; no native image/video codec or generative model."
+    }
+  ],
+  "learned_image_model": {
+    "status": "not_found_in_inspected_repositories",
+    "dind_action": "do_not_offer_ai_image_generation_as_available",
+    "required_before_enablement": [
+      "model checkpoint",
+      "runtime/backend",
+      "licence and dataset provenance",
+      "verified artifact hash",
+      "image-specific acceptance tests"
+    ]
+  }
+}\n

@@ -1,0 +1,244 @@
+{
+  "schema": "dind.neural-integration-registry.v1",
+  "version": 1,
+  "owner": "Ivan-VHS/DIND",
+  "defaults": {
+    "execution_mode": "local_offline",
+    "external_data_transfer": "deny_by_default",
+    "remote_provider": "disabled_until_explicit_configuration",
+    "telemetry": "disabled",
+    "model_weights_required_for_learned_inference": true,
+    "human_approval_required_for_training_and_external_export": true
+  },
+  "model_artifact_requirements": [
+    "model_id and immutable version",
+    "format and relative artifact path",
+    "SHA-256 digest verified by the trusted loader",
+    "licence and dataset provenance",
+    "resource limits and supported modalities",
+    "checkpoint/tokenizer compatibility where applicable"
+  ],
+  "entries": [
+    {
+      "id": "reaper.dense-mlp.v1",
+      "name": "Reaper Neural Systems",
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_paths": [
+        "stdlib/neural_systems.rpr",
+        "examples/neural_systems.rpr"
+      ],
+      "modality": [
+        "tabular",
+        "feature_vector"
+      ],
+      "capabilities": [
+        "bounded_dense_inference",
+        "bounded_sgd_step",
+        "bounded_batch_training",
+        "deterministic_contract_validation"
+      ],
+      "implementation_status": "implemented_bounded_reference_runtime",
+      "model_weights_in_repository": false,
+      "runtime": "Reaper reference runtime",
+      "dind_binding": "host_adapter_required",
+      "notes": "Executable dense-network functions exist; examples use synthetic fixture weights. No pretrained checkpoint is supplied."
+    },
+    {
+      "id": "reaper.rvoid-transformer.v1",
+      "name": "RVoid Transformer",
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_paths": [
+        "reaper/rvoid/model.py",
+        "reaper/rvoid/generation.py",
+        "reaper/rvoid/tokenizer.py",
+        "reaper/rvoid/checkpoint.py",
+        "reaper/rvoid/train.py",
+        "domains/rvoid/stdlib/rvoid_model.rpr"
+      ],
+      "modality": [
+        "text",
+        "code"
+      ],
+      "capabilities": [
+        "decoder_only_transformer",
+        "local_autoregressive_generation",
+        "byte_bpe_tokenizer",
+        "verified_local_checkpoint",
+        "local_training_pipeline"
+      ],
+      "implementation_status": "runtime_available_optional_dependency",
+      "runtime": "Python host runtime with optional PyTorch/NumPy dependencies",
+      "model_weights_in_repository": false,
+      "checkpoint_loading": "local_checkpoint_only",
+      "dind_binding": "host_adapter_and_checkpoint_required",
+      "notes": "RVoid has executable local Transformer source. No pretrained checkpoint is bundled in GitHub; the Reaper .rpr descriptor is architecture/admission policy, not the tensor runtime."
+    },
+    {
+      "id": "pytyliki.neuro-suite.v1",
+      "name": "Pytyliki Neuro Suite",
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_paths": [
+        "src/neuro_suite.h",
+        "src/neuro_suite.c",
+        "contracts/neuro-suite.v1.json",
+        "schemas/neuro-suite.v1.schema.json"
+      ],
+      "modality": [
+        "feature_vector",
+        "tabular"
+      ],
+      "capabilities": [
+        "native_c11_dense_models",
+        "inference",
+        "bounded_training",
+        "batch_inference",
+        "federation_contracts",
+        "privacy_policy"
+      ],
+      "implementation_status": "native_c11_engine_source_available",
+      "runtime": "Native C11",
+      "model_weights_in_repository": false,
+      "dind_binding": "native_abi_adapter_required",
+      "notes": "Six domain frameworks are declared by the API: Sokk, Above AL, Jumpju, Diogo, Ghostery and SELITOL. No pretrained model artifacts were found."
+    },
+    {
+      "id": "sam.neuro-bundle.v1",
+      "name": "SAM Neuro Bundle",
+      "source_repository": "Ivan-VHS/SAM",
+      "source_paths": [
+        "neuro/UPSTREAM_MANIFEST.json",
+        "neuro/native/neuro_suite.c",
+        "neuro/reaper/stdlib/neural_systems.rpr",
+        "neuro/kontexa/"
+      ],
+      "modality": [
+        "text",
+        "feature_vector",
+        "document"
+      ],
+      "capabilities": [
+        "upstream_neural_bundle",
+        "resource_safety",
+        "memory_arena",
+        "kontexa_provider_adapter"
+      ],
+      "implementation_status": "aggregated_sources_and_adapters",
+      "model_weights_in_repository": false,
+      "dind_binding": "versioned_peer_adapters_required",
+      "notes": "SAM records upstream Pytyliki and Reaper sources with digests/licence metadata. Mirrored modules are not separate trained models."
+    },
+    {
+      "id": "sam.kontexa-provider.v1",
+      "name": "Kontexa",
+      "source_repository": "Ivan-VHS/SAM",
+      "source_paths": [
+        "neuro/kontexa/engine.py",
+        "neuro/kontexa/cognition.py",
+        "neuro/kontexa/provider.py"
+      ],
+      "modality": [
+        "text",
+        "document"
+      ],
+      "capabilities": [
+        "structural_shielding",
+        "semantic_chunking",
+        "translation_quality_checks",
+        "openai_compatible_provider_adapter"
+      ],
+      "implementation_status": "provider_adapter_source_available",
+      "model_weights_in_repository": false,
+      "provider_policy": "explicit_endpoint_configuration_required",
+      "dind_binding": "provider_adapter_and_user_configuration_required",
+      "notes": "No model is bundled. The provider adapter allows HTTPS or explicitly configured loopback HTTP; it must not silently transmit DIND media or prompts."
+    },
+    {
+      "id": "dak.neural-primitives.v1",
+      "name": "DAK Neuro Runtime Primitives",
+      "source_repository": "Ivan-VHS/DAK",
+      "source_paths": [
+        "native/reaper/src/neuro_runtime.c",
+        "native/reaper/include/dak/reaper/neuro_runtime.h",
+        "DAK/ai/neural_service.rpr",
+        "docs/DAK_NEURO_RUNTIME_V1.md"
+      ],
+      "modality": [
+        "feature_vector",
+        "tensor"
+      ],
+      "capabilities": [
+        "f32_matmul",
+        "stable_softmax",
+        "layer_norm",
+        "scaled_dot_product_attention",
+        "conv1d",
+        "max_pool1d",
+        "bounded_request_admission"
+      ],
+      "implementation_status": "bounded_host_side_primitives",
+      "model_weights_in_repository": false,
+      "runtime": "Native C11 host-side library and Reaper policy source",
+      "dind_binding": "native_adapter_required",
+      "notes": "No model loader, transformer graph scheduler, GPU/CUDA/TPU/NPU backend or distributed trainer is included. DAK's neural contract itself marks end-to-end inference/training disabled."
+    },
+    {
+      "id": "dak.neural-profile-catalog.v1",
+      "name": "DAK Neural System Profile Catalogue",
+      "source_repository": "Ivan-VHS/DAK",
+      "source_paths": [
+        "neural-system-catalog.v1.json",
+        "neural-system-contract.v1.json"
+      ],
+      "modality": [],
+      "capabilities": [
+        "twenty_profile_taxonomy",
+        "cross_repository_contract_vocabulary"
+      ],
+      "implementation_status": "catalog_and_policy_only",
+      "model_weights_in_repository": false,
+      "dind_binding": "metadata_only",
+      "notes": "The 20 profiles classify neural-system types; they are not 20 separately implemented neural networks."
+    },
+    {
+      "id": "ventusample.neural-music-interface.v1",
+      "name": "VentuSample Neural Music Backend Contract",
+      "source_repository": "Ivan-VHS/VentuSample",
+      "source_paths": [
+        "engines/Ventu.MusicEngine/Model/NeuralModelContract.cs",
+        "integrations/reaper/neural_audio_contract.rpr",
+        "config/generation-provider-policy.v1.json"
+      ],
+      "modality": [
+        "audio"
+      ],
+      "capabilities": [
+        "onnx_manifest_validation_interface",
+        "offline_audio_worker_policy"
+      ],
+      "implementation_status": "contract_and_backend_interface_only",
+      "model_weights_in_repository": false,
+      "dind_binding": "no_neural_music_backend_bound",
+      "notes": "VentuSample's current MusicEngine is procedural. Remote model generation is disabled by its local-only provider policy; no neural audio weights were found."
+    },
+    {
+      "id": "oplague.neural-device-policy.v1",
+      "name": "OPlague Neural Device Policy",
+      "source_repository": "Ivan-VHS/OPlague",
+      "source_paths": [
+        "integrations/reaper/neural_driver_policy.rpr",
+        "neural-system-contract.v1.json"
+      ],
+      "modality": [
+        "device_evidence"
+      ],
+      "capabilities": [
+        "read_only_device_evidence",
+        "driver_policy"
+      ],
+      "implementation_status": "policy_reference_not_model",
+      "model_weights_in_repository": false,
+      "dind_binding": "read_only_metadata_adapter_only",
+      "notes": "Device/security policy is not a generative model or an inference engine."
+    }
+  ]
+}\n

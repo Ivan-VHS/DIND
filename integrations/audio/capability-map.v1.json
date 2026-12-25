@@ -1,0 +1,204 @@
+{
+  "schema": "dind.audio-capability-map.v1",
+  "version": 1,
+  "primary_domain_owner": "Ivan-VHS/VentuSample",
+  "system_device_boundary_owner": "Ivan-VHS/DAK",
+  "execution_policy": {
+    "generation": "offline_worker",
+    "source_media": "read_only_until_explicit_export",
+    "overwrite_existing_outputs": false,
+    "model_inference_realtime_callback": "denied",
+    "external_provider": "disabled_by_default"
+  },
+  "capabilities": [
+    {
+      "id": "ventusample.audio-suite",
+      "source_repository": "Ivan-VHS/VentuSample",
+      "source_paths": [
+        "docs/AUDIO_SUITE.md",
+        "src/audio_suite.cpp",
+        "src/audio_workstation.cpp"
+      ],
+      "capability": "66_effect_offline_dsp_rack",
+      "status": "implemented_in_peer_repository",
+      "modes": [
+        "offline_processing",
+        "serial_effect_chain",
+        "non_destructive_wav_export"
+      ],
+      "formats": [
+        "PCM16",
+        "PCM24",
+        "Float32",
+        "WAV"
+      ],
+      "dind_adapter": "required",
+      "evidence_note": "Deterministic offline effects; source is not copied into DIND."
+    },
+    {
+      "id": "ventusample.music-engine",
+      "source_repository": "Ivan-VHS/VentuSample",
+      "source_paths": [
+        "engines/Ventu.MusicEngine/Engine/MusicGenerationEngine.cs",
+        "engines/Ventu.MusicEngine/Audio/",
+        "engines/Ventu.MusicEngine/Export/"
+      ],
+      "capability": "procedural_music_composition_and_render",
+      "status": "implemented_procedural_backend_in_peer_repository",
+      "modes": [
+        "offline_composition",
+        "wav_master",
+        "wav_stems",
+        "midi_export"
+      ],
+      "formats": [
+        "WAV",
+        "MIDI"
+      ],
+      "dind_adapter": "required",
+      "evidence_note": "Seed-reproducible procedural composition/DSP. Not pretrained neural music generation."
+    },
+    {
+      "id": "ventusample.sample-intelligence",
+      "source_repository": "Ivan-VHS/VentuSample",
+      "source_paths": [
+        "docs/SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md",
+        "src/sample_workbench.cpp",
+        "src/sound_completion.cpp"
+      ],
+      "capability": "sample_analysis_chopping_and_mpc_workbench",
+      "status": "implemented_in_peer_repository",
+      "modes": [
+        "read_only_wav_analysis",
+        "transient_grid_micro_asymmetric_chops",
+        "non_destructive_chop_render"
+      ],
+      "formats": [
+        "PCM16",
+        "PCM24",
+        "Float32",
+        "WAV"
+      ],
+      "dind_adapter": "required",
+      "evidence_note": "Peak/RMS/crest and selected band diagnostics are advisory; no licence or copyright status is inferred."
+    },
+    {
+      "id": "ventusample.audio-workstation",
+      "source_repository": "Ivan-VHS/VentuSample",
+      "source_paths": [
+        "integrations/reaper/unified_audio_workstation.rpr",
+        "integrations/reaper/audio_orchestrator.rpr",
+        "src/audio_workstation.cpp"
+      ],
+      "capability": "audio_session_and_render_orchestration",
+      "status": "peer_contract_and_runtime_source_available",
+      "modes": [
+        "session",
+        "arrangement",
+        "offline_render",
+        "audio_shell"
+      ],
+      "formats": [
+        "WAV",
+        "MIDI"
+      ],
+      "dind_adapter": "required"
+    },
+    {
+      "id": "ventusample.neural-audio-contract",
+      "source_repository": "Ivan-VHS/VentuSample",
+      "source_paths": [
+        "integrations/reaper/neural_audio_contract.rpr",
+        "engines/Ventu.MusicEngine/Model/NeuralModelContract.cs"
+      ],
+      "capability": "neural_model_manifest_and_offline_worker_contract",
+      "status": "contract_only_no_model_weights",
+      "modes": [
+        "offline_inference_admission"
+      ],
+      "formats": [
+        "ONNX"
+      ],
+      "dind_adapter": "not_runnable_until_model_and_backend_exist",
+      "evidence_note": "No pretrained ONNX music model found; remote providers and fallback are disabled by default."
+    },
+    {
+      "id": "dak.system-audio-abi",
+      "source_repository": "Ivan-VHS/DAK",
+      "source_paths": [
+        "kernel/include/duckos/audio.h",
+        "kernel/src/audio.c",
+        "docs/AUDIO_SUBSYSTEM.md"
+      ],
+      "capability": "pcm_device_abi_and_audio_device_registry",
+      "status": "system_contract_with_driver_gap",
+      "modes": [
+        "pcm_submission_contract"
+      ],
+      "formats": [
+        "U8",
+        "S16LE",
+        "S24LE",
+        "S32LE",
+        "F32LE"
+      ],
+      "dind_adapter": "application_host_adapter_required",
+      "evidence_note": "Concrete HDA, AC97 and USB Audio drivers were not present in the documented subsystem."
+    },
+    {
+      "id": "reaper.genreflow",
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_paths": [
+        "domains/genreflow/",
+        "ecosystem/ventusample.rpr"
+      ],
+      "capability": "audio_and_midi_metadata_contracts",
+      "status": "contract_and_reference_runtime",
+      "modes": [
+        "tempo_map_validation",
+        "midi_admission",
+        "session_metadata"
+      ],
+      "formats": [
+        "MIDI metadata"
+      ],
+      "dind_adapter": "dind_project_adapter_required",
+      "evidence_note": "Policy and planning functions do not replace audio DSP, device playback or file decoding."
+    },
+    {
+      "id": "potreby.impact-audio-bridge",
+      "source_repository": "Ivan-VHS/Potreby",
+      "source_paths": [
+        "VentuSample/src/impact_signal_bus.cpp",
+        "VentuSample/src/impact_signal_bus.hpp",
+        "VentuSample/tests/test_impact_signal_bus.cpp"
+      ],
+      "capability": "gameplay_impact_signal_to_audio_event_bridge",
+      "status": "native_bridge_source_available",
+      "modes": [
+        "event_handoff"
+      ],
+      "formats": [
+        "versioned event records"
+      ],
+      "dind_adapter": "optional_for_cinematic_sound_design"
+    },
+    {
+      "id": "kaskad.audio-research",
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_paths": [
+        "docs/VYUNENKO_AUDIO_CATALOGUE.md",
+        "docs/VYUNENKO_AUDIO_MATHEMATICS.md",
+        "docs/VYUNENKO_K3_AUDIO_BRIDGE.md"
+      ],
+      "capability": "audio_mathematics_and_provenance_reference",
+      "status": "research_reference_only",
+      "modes": [
+        "documentation",
+        "analysis_reference"
+      ],
+      "formats": [],
+      "dind_adapter": "not_a_runtime"
+    }
+  ]
+}\n
