@@ -257,3 +257,115 @@ export craft dind_generation_plan(job, granted_capabilities, confirmed) {
     when confirmed != true { yield ["AWAITING_CONFIRMATION", [], plan] }
     yield ["READY_TO_SUBMIT", [], plan]
 }
+
+export craft dind_generation_quality_report_valid(report, expected_frames) {
+    when kind(report) != "map" or size(report) != 9 { yield false }
+    when not ("schema" in report) or report.schema != "dind.generation-quality.v1" { yield false }
+    when not ("version" in report) or report.version != 1 { yield false }
+    when not ("frame_count" in report) or not core["dind_integer"](report.frame_count, 1, 10000000) or report.frame_count != expected_frames { yield false }
+    when not core["dind_number"](report.character_identity_score, 0, 1) { yield false }
+    when not core["dind_number"](report.silhouette_stability_score, 0, 1) { yield false }
+    when not core["dind_number"](report.pose_consistency_score, 0, 1) { yield false }
+    when not core["dind_number"](report.flicker_score, 0, 1) { yield false }
+    when not core["dind_number"](report.window_seam_score, 0, 1) { yield false }
+    when not core["dind_number"](report.reference_similarity_score, 0, 1) { yield false }
+    yield true
+}
+
+export craft dind_generation_quality_policy_valid(policy) {
+    when kind(policy) != "map" or size(policy) != 8 { yield false }
+    when not ("schema" in policy) or policy.schema != "dind.generation-quality-policy.v1" { yield false }
+    when not ("version" in policy) or policy.version != 1 { yield false }
+    when not core["dind_number"](policy.min_character_identity_score, 0, 1) { yield false }
+    when not core["dind_number"](policy.min_silhouette_stability_score, 0, 1) { yield false }
+    when not core["dind_number"](policy.min_pose_consistency_score, 0, 1) { yield false }
+    when not core["dind_number"](policy.max_flicker_score, 0, 1) { yield false }
+    when not core["dind_number"](policy.max_window_seam_score, 0, 1) { yield false }
+    when not core["dind_number"](policy.min_reference_similarity_score, 0, 1) { yield false }
+    yield true
+}
+
+export craft dind_generation_quality_gate(report, policy, expected_frames) {
+    when not dind_generation_quality_report_valid(report, expected_frames) {
+        yield ["ERR", "DIND-GEN-006", "generation quality report is invalid or incomplete"]
+    }
+    when not dind_generation_quality_policy_valid(policy) {
+        yield ["ERR", "DIND-GEN-007", "generation quality policy is invalid"]
+    }
+    vary blockers := []
+    when report.character_identity_score < policy.min_character_identity_score {
+        change blockers := push(blockers, "character_identity_score")
+    }
+    when report.silhouette_stability_score < policy.min_silhouette_stability_score {
+        change blockers := push(blockers, "silhouette_stability_score")
+    }
+    when report.pose_consistency_score < policy.min_pose_consistency_score {
+        change blockers := push(blockers, "pose_consistency_score")
+    }
+    when report.flicker_score > policy.max_flicker_score {
+        change blockers := push(blockers, "flicker_score")
+    }
+    when report.window_seam_score > policy.max_window_seam_score {
+        change blockers := push(blockers, "window_seam_score")
+    }
+    when report.reference_similarity_score < policy.min_reference_similarity_score {
+        change blockers := push(blockers, "reference_similarity_score")
+    }
+    when size(blockers) > 0 { yield ["BLOCKED", blockers] }
+    yield ["PASS", []]
+}
+
+export craft dind_generation_execution_result(plan, host_result, policy) {
+    when kind(plan) != "map" or plan.schema != "dind.generation-plan.v1" or plan.state != "plan-only" {
+        yield ["ERR", "DIND-GEN-008", "generation plan is invalid or already transitioned"]
+    }
+    when kind(host_result) != "map" or not ("state" in host_result) or not ("job_id" in host_result) {
+        yield ["ERR", "DIND-GEN-009", "generation host result is malformed"]
+    }
+    when host_result.job_id != plan.job_id {
+        yield ["ERR", "DIND-GEN-010", "generation host result belongs to a different job"]
+    }
+    when host_result.state == "failed" or host_result.state == "cancelled" {
+        yield ["OK", {
+            "job_id": plan.job_id,
+            "status": host_result.state,
+            "metadata_complete": false,
+            "quality_gate": "not-run"
+        }]
+    }
+    when host_result.state != "completed" {
+        yield ["ERR", "DIND-GEN-011", "generation host state must be completed, failed or cancelled"]
+    }
+    when not ("frame_sequence_uri" in host_result) or not core["dind_relative_path"](host_result.frame_sequence_uri, 4096) {
+        yield ["ERR", "DIND-GEN-012", "completed generation is missing a safe frame-sequence path"]
+    }
+    when not ("manifest_uri" in host_result) or not core["dind_relative_path"](host_result.manifest_uri, 4096) {
+        yield ["ERR", "DIND-GEN-013", "completed generation is missing a safe manifest path"]
+    }
+    when not core["dind_integer"](host_result.produced_frame_count, 1, 10000000) or host_result.produced_frame_count != plan.frame_count {
+        yield ["ERR", "DIND-GEN-014", "generation frame count does not match the requested shot range"]
+    }
+    when host_result.fps_num != plan.fps_num or host_result.fps_den != plan.fps_den {
+        yield ["ERR", "DIND-GEN-015", "generation host returned a different frame rate"]
+    }
+    when host_result.width != plan.width or host_result.height != plan.height {
+        yield ["ERR", "DIND-GEN-016", "generation host returned different frame dimensions"]
+    }
+    when not ("quality_report" in host_result) {
+        yield ["ERR", "DIND-GEN-017", "completed generation requires a temporal quality report"]
+    }
+    make quality_result := dind_generation_quality_gate(host_result.quality_report, policy, plan.frame_count)
+    when quality_result[0] == "ERR" { yield quality_result }
+    vary status := "completed_quality_pass"
+    when quality_result[0] == "BLOCKED" { change status := "completed_quality_blocked" }
+    yield ["OK", {
+        "job_id": plan.job_id,
+        "status": status,
+        "frame_sequence_uri": host_result.frame_sequence_uri,
+        "manifest_uri": host_result.manifest_uri,
+        "produced_frame_count": host_result.produced_frame_count,
+        "metadata_complete": true,
+        "quality_gate": quality_result[0],
+        "quality_blockers": quality_result[1]
+    }]
+}
