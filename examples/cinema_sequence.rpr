@@ -5,6 +5,7 @@ import "../cinema/engine.rpr" as cinema
 
 make project := {
     "project_id": "anime-short-001",
+    "output_path": "deliveries/anime-short-001.mp4",
     "title": "Signal Before Dawn",
     "kind": "anime",
     "style_id": "anime",
