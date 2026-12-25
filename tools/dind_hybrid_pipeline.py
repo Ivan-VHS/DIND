@@ -11,6 +11,7 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -151,6 +152,8 @@ def validate_manifest(manifest: dict[str, Any]) -> None:
     for job in identity_jobs:
         require_text(job.get("provider_prompt"), "identity_stage.jobs[].provider_prompt")
         require_text(job.get("provider_negative_prompt"), "identity_stage.jobs[].provider_negative_prompt")
+        if int(job.get("provider_seed", -1)) < 0:
+            raise PipelineError("Reaper identity job must contain a deterministic non-negative seed")
 
     shot_cards = plan.get("shot_cards", [])
     cards_by_id = {card.get("shot_id"): card for card in shot_cards}
@@ -170,11 +173,13 @@ def validate_manifest(manifest: dict[str, Any]) -> None:
         keyframe_jobs = card.get("keyframe_jobs", [])
         jobs_by_id = {item.get("keyframe_id"): item for item in keyframe_jobs}
         source_ids = {item.get("id") for item in shot["keyframes"]}
-        if set(jobs_by_id) != source_ids:
+        if set(jobs_by_id) != source_ids or len(jobs_by_id) != len(shot["keyframes"]):
             raise PipelineError(f"{shot['id']}: Reaper keyframe jobs do not cover the complete keyframe schedule")
         for item in jobs_by_id.values():
             require_text(item.get("provider_prompt"), f"{shot['id']}.keyframe_jobs[].provider_prompt")
             require_text(item.get("provider_negative_prompt"), f"{shot['id']}.keyframe_jobs[].provider_negative_prompt")
+            if int(item.get("provider_seed", -1)) < 0:
+                raise PipelineError(f"{shot['id']}: Reaper keyframe job must contain a deterministic seed")
 
     audio_plan = plan.get("audio_plan", {})
     if audio_plan.get("owner") != "VentuSample" or not isinstance(audio_plan.get("tracks"), list):
@@ -431,7 +436,7 @@ def prepare_character_anchors(
         context = {
             "prompt": reaper_job["provider_prompt"],
             "negative_prompt": reaper_job["provider_negative_prompt"],
-            "seed": int(character.get("seed", manifest["project"].get("seed", 1))),
+            "seed": int(reaper_job["provider_seed"]),
             "width": size[0],
             "height": size[1],
             "fps": fps,
@@ -464,7 +469,7 @@ def prepare_shot_keyframes(
         context = {
             "prompt": reaper_job["provider_prompt"],
             "negative_prompt": reaper_job["provider_negative_prompt"],
-            "seed": int(shot.get("seed", manifest["project"].get("seed", 1))) + index,
+            "seed": int(reaper_job["provider_seed"]),
             "width": size[0],
             "height": size[1],
             "fps": fps,
@@ -499,7 +504,7 @@ def generate_shot_media(
         "width": size[0],
         "height": size[1],
         "fps": 12 if shot["render_mode"] == "handdrawn_keyframes" else fps,
-        "frame_count": max(2, round(int(shot["duration_frames"]) * (12 / fps))) if shot["render_mode"] == "handdrawn_keyframes" else int(shot["duration_frames"]),
+        "frame_count": max(2, math.ceil(int(shot["duration_frames"]) * (12 / fps))) if shot["render_mode"] == "handdrawn_keyframes" else int(shot["duration_frames"]),
         "reference_image": str(anchor),
         "first_frame": str(keyframes["first"]),
         "last_frame": str(keyframes["last"]),
