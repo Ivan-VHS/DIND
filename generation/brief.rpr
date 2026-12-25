@@ -1,7 +1,7 @@
 import "../core/limits.rpr" as limits
 import "../timeline/timebase.rpr" as timebase
 
-# Video brief v1:
+# Video brief v2:
 # [schema, id, prompt, negative, content_profile, input_mode, duration_frames,
 #  fps_num, fps_den, width, height, aspect_ratio, quality, audio_mode, seed, references].
 

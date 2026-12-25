@@ -44,7 +44,6 @@ export craft provider_capability_alias(requested) {
     when requested == "video-to-video" { yield "video.video_to_video" }
     when requested == "frame-animation" { yield "animation.frame_generation" }
     when requested == "keyframe-animation" { yield "animation.keyframe_generation" }
-    when requested == "audio-generation" { yield "audio.generation" }
     yield requested
 }
 

@@ -7,7 +7,7 @@ import "../generation/brief.rpr" as brief
 import "../generation/orchestrator.rpr" as generation
 
 make video_brief := [
-    "dind.video-brief.v1",
+    "dind.video-brief.v2",
     "sample-anime-001",
     "A young courier crosses a rain-soaked neon city, discovers a hidden sky-train station and boards a train as sunrise breaks through the storm.",
     "Unreadable lettering, watermarks, facial drift, duplicated limbs, broken anatomy, temporal flicker, inconsistent costume.",
@@ -20,7 +20,6 @@ make video_brief := [
     1080,
     "16:9",
     "cinema",
-    "full",
     2026,
     []
 ]
@@ -32,7 +31,6 @@ make models := [[
     86400,
     8192,
     8192,
-    false,
     true,
     "qualified"
 ]]
@@ -48,26 +46,13 @@ make providers := [
         "qualified",
         ["video.text_to_video", "video.storyboard_planning"]
     ],
-    [
-        "dind.provider.v1",
-        "replace-with-qualified-audio-provider",
-        "1.0.0",
-        "https",
-        "host-managed",
-        "keychain://dind/providers/audio-provider",
-        "qualified",
-        ["audio.generation"]
     ]
-]
-
-make audio_plan := ["full", true, true, true, true, "en", "stereo"]
 
 make manifest := generation.generation_host_manifest(
     video_brief,
     [],
     models,
     providers,
-    audio_plan,
     "",
     "sample-anime-job-001",
     "deliveries/sample-anime-master.mp4",

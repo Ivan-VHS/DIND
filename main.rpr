@@ -8,8 +8,12 @@ import "native_gui/boot.rpr" as native_gui
 craft main() {
     make report := boot.startup_report()
     make native_report := native_gui.native_gui_startup_report()
+    when not boot.startup_valid() {
+        emit "DIND startup contract validation failed."
+        yield ["startup-error", report, native_report]
+    }
     emit "DIND — Digital Image & Narrative Director"
-    emit "CINEMATIC NOIR / Reaper .rpr"
+    emit "REAPER-ONLY / DIND STUDIO 5.1.0"
     emit "Studio state: " ++ text(report[0])
     emit "Workspace panels: " ++ text(report[1])
     emit "Backend gates: " ++ text(report[2])

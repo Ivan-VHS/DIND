@@ -8,7 +8,7 @@ import "../generation/feature_pipeline.rpr" as feature
 import "ai_video_v4/dind_main.rpr" as advanced
 
 export craft dind_version() {
-    yield "DIND AI Video Studio 4.2.0"
+    yield "DIND AI Video Studio 5.1.0"
 }
 
 export craft request_template() {
@@ -108,8 +108,8 @@ export craft validate_advanced_rendered_clip(expected, result) {
     yield advanced["validate_rendered_clip"](expected, result)
 }
 
-export craft compile_feature_film(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile, request_id, output_path, output_format) {
-    yield feature["compile_feature_film"](video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile, request_id, output_path, output_format)
+export craft compile_feature_film(video_brief, story_plan_value, shots, models, providers, preferred_model_id, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile, request_id, output_path, output_format) {
+    yield feature["compile_feature_film"](video_brief, story_plan_value, shots, models, providers, preferred_model_id, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile, request_id, output_path, output_format)
 }
 
 export craft validate_feature_package(video_brief, shots, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile) {
@@ -128,8 +128,8 @@ export craft health_contract() {
     yield {
         "application_logic": "Reaper .rpr",
         "entry_point": "src/dind_main.rpr",
-        "request_schema": "dind.video_request.v1",
-        "plan_schema": "dind.generation_plan.v1",
+        "request_schema": "dind.video_request.v2",
+        "plan_schema": "dind.generation_plan.v2",
         "job_schema": "dind.job.v1",
         "host_schema": "dind.host_dispatch.v1",
         "host_response_schema": "dind.host_response.v1",

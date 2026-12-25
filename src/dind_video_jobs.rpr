@@ -5,7 +5,7 @@ export craft make_job(request, suffix, operation, inputs, outputs, dependencies,
     make stable_id := request["project_id"] ++ "::" ++ request["request_id"] ++ "::" ++ suffix
     vary provider_hint := request["provider_id"]
     vary model_hint := request["model_id"]
-    when operation == "host.validate_request" or operation == "video.assemble_sequence" or operation == "video.temporal_consistency" or operation == "video.temporal_repair" or operation == "video.upscale" or operation == "audio.generate_for_video" or operation == "captions.generate" or operation == "render.timeline_master" or operation == "render.validate_master" {
+    when operation == "host.validate_request" or operation == "video.assemble_sequence" or operation == "video.temporal_consistency" or operation == "video.temporal_repair" or operation == "video.upscale" or operation == "render.timeline_master" or operation == "render.validate_master" {
         change provider_hint := "auto"
         change model_hint := "auto"
     }
@@ -268,44 +268,6 @@ export craft make_upscale_job(request, video_job_id) {
     )
 }
 
-export craft make_captions_job(request, video_job_id) {
-    yield make_job(
-        request,
-        "captions",
-        "captions.generate",
-        {
-            "prompt": request["prompt"],
-            "video_from_job": video_job_id,
-            "language": "auto",
-            "include_speaker_labels": true,
-            "align_to_picture": true
-        },
-        {"subtitle_formats": ["srt", "vtt"], "require_frame_accurate_timing": true},
-        [video_job_id],
-        ["captions.generation"]
-    )
-}
-
-export craft make_audio_job(request, video_job_id) {
-    yield make_job(
-        request,
-        "audio_generation",
-        "audio.generate_for_video",
-        {
-            "mode": request["audio_mode"],
-            "prompt": request["prompt"],
-            "video_from_job": video_job_id,
-            "duration_frames": request["duration_frames"],
-            "fps": request["fps"],
-            "sync_dialogue_to_picture": true,
-            "require_voice_consent_provenance": true
-        },
-        {"media_type": "audio", "container": "wav", "sample_rate": 48000, "require_source_provenance": true},
-        [video_job_id],
-        ["audio.generation"]
-    )
-}
-
 export craft make_vfx_job(request, video_job_id) {
     yield make_job(
         request,
@@ -330,34 +292,13 @@ export craft make_color_job(request, vfx_job_id) {
     )
 }
 
-export craft make_audio_mix_job(request, audio_job_ids) {
-    yield make_job(
-        request,
-        "audio_mix_master",
-        "audio.mix_and_master",
-        {"audio_job_ids": audio_job_ids, "mix_profile": "resolve_project_finishing_profile", "sample_rate": 48000, "loudness_profile": "cinema_or_project_delivery_target", "true_peak_policy": "project_delivery_limit", "dialogue_priority": true, "music_ducking": "dialogue_aware", "deliver_stems": true},
-        {"media_type": "audio", "container": "wav", "sample_rate": 48000, "require_loudness_report": true, "require_stems": true},
-        audio_job_ids,
-        ["audio.mix_master"]
-    )
-}
-
-export craft make_master_job(request, video_job_id, audio_job_ids, caption_job_ids) {
-    vary dependencies := [video_job_id]
-    each audio_job_id in audio_job_ids {
-        change dependencies := push(dependencies, audio_job_id)
-    }
-    each caption_job_id in caption_job_ids {
-        change dependencies := push(dependencies, caption_job_id)
-    }
+export craft make_master_job(request, video_job_id) {
     yield make_job(
         request,
         "timeline_master",
         "render.timeline_master",
         {
             "video_from_job": video_job_id,
-            "audio_job_ids": audio_job_ids,
-            "caption_job_ids": caption_job_ids,
             "output_path": request["output_path"],
             "container": request["output_format"],
             "width": request["width"],
@@ -365,10 +306,11 @@ export craft make_master_job(request, video_job_id, audio_job_ids, caption_job_i
             "fps": request["fps"],
             "duration_frames": request["duration_frames"],
             "timebase": "integer_frames",
-            "range_convention": "half_open"
+            "range_convention": "half_open",
+            "audio_policy": "external_VentuSample_stem_manifest_only"
         },
         {"media_type": "video", "container": request["output_format"], "require_checksum": true},
-        dependencies,
+        [video_job_id],
         ["render.timeline"]
     )
 }
@@ -381,7 +323,7 @@ export craft make_qc_job(request, master_job_id) {
         {
             "depends_on_job": master_job_id,
             "output_path": request["output_path"],
-            "checks": ["frame_count", "dropped_frames", "black_frames", "audio_sync", "container", "checksum"]
+            "checks": ["frame_count", "dropped_frames", "black_frames", "container", "checksum", "color_metadata", "shot_order"]
         },
         {"report": "dind.master_qc_report.v1", "must_return_numeric_metrics": true},
         [master_job_id],

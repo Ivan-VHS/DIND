@@ -3,7 +3,7 @@
 # Providers are discovered by the DIND Host; credentials never belong in this source.
 
 export craft engine_version() {
-    yield "DIND Prompt Video Engine 1.0.0"
+    yield "DIND Prompt Video Engine 2.0.0"
 }
 
 export craft supported_modes() {
@@ -42,7 +42,6 @@ export craft operation_catalog() {
         {"operation": "production.prepare_feature", "capability": "production.feature_preparation", "stage": "preproduction"},
         {"operation": "compositing.render_graph", "capability": "vfx.render_graph", "stage": "vfx"},
         {"operation": "color.transform_sequence", "capability": "color.aces_transform", "stage": "color"},
-        {"operation": "audio.mix_and_master", "capability": "audio.mix_master", "stage": "audio"},
         {"operation": "video.generate_from_prompt", "capability": "video.text_to_video", "stage": "generation"},
         {"operation": "video.generate_from_reference", "capability": "video.image_to_video", "stage": "generation"},
         {"operation": "video.hybrid_refine", "capability": "video.video_to_video", "stage": "generation"},
@@ -52,8 +51,6 @@ export craft operation_catalog() {
         {"operation": "video.temporal_consistency", "capability": "video.temporal_analysis", "stage": "quality"},
         {"operation": "video.temporal_repair", "capability": "video.temporal_repair", "stage": "repair"},
         {"operation": "video.upscale", "capability": "video.upscale", "stage": "finish"},
-        {"operation": "audio.generate_for_video", "capability": "audio.generation", "stage": "audio"},
-        {"operation": "captions.generate", "capability": "captions.generation", "stage": "accessibility"},
         {"operation": "render.timeline_master", "capability": "render.timeline", "stage": "delivery"},
         {"operation": "render.validate_master", "capability": "render.master_qc", "stage": "quality"}
     ]
@@ -68,7 +65,6 @@ export craft provider_capabilities() {
         "storyboard.supervised_planning",
         "vfx.render_graph",
         "color.aces_transform",
-        "audio.mix_master",
         "compositing.graph",
         "video.text_to_video",
         "video.image_to_video",
@@ -81,12 +77,6 @@ export craft provider_capabilities() {
         "animation.frame_generation",
         "animation.keyframe_generation",
         "animation.inbetween",
-        "audio.dialogue",
-        "audio.music",
-        "audio.sound_effects",
-        "audio.ambience",
-        "audio.generation",
-        "captions.generation",
         "render.timeline",
         "render.master_qc"
     ]
@@ -94,7 +84,7 @@ export craft provider_capabilities() {
 
 export craft request_template() {
     yield {
-        "schema": "dind.video_request.v1",
+        "schema": "dind.video_request.v2",
         "project_id": "dind_project_demo",
         "request_id": "prompt_0001",
         "prompt": "A courier crosses a rain-soaked neon street at night; a low tracking shot follows the movement, cinematic anime lighting, expressive rain and reflections.",
@@ -119,11 +109,9 @@ export craft request_template() {
         "motion_prompt": "natural body motion, coherent cloth and rain movement",
         "color_prompt": "deep blacks, restrained cyan and amber highlights",
         "mood": "tense, cinematic, atmospheric",
-        "audio_mode": "none",
         "consistency_check": true,
         "repair_flicker": false,
         "upscale": false,
-        "captions": false,
         "output_format": "mp4",
         "output_path": "deliveries/final.mp4",
         "max_retries": 2
@@ -181,7 +169,7 @@ export craft frame_rate_valid(fps) {
 }
 
 export craft validate_request(request) {
-    when request["schema"] != "dind.video_request.v1" {
+    when request["schema"] != "dind.video_request.v2" {
         yield [false, "DIND-VIDEO-SCHEMA", "request schema must be dind.video_request.v1"]
     }
     when length(request["project_id"]) == 0 or length(request["request_id"]) == 0 {
@@ -213,9 +201,6 @@ export craft validate_request(request) {
     }
     when request["mode"] == "video_to_video" and length(request["references"]) == 0 {
         yield [false, "DIND-VIDEO-SOURCE", "video_to_video requires a source video reference"]
-    }
-    when request["audio_mode"] != "none" and request["audio_mode"] != "generate" and request["audio_mode"] != "dialogue" and request["audio_mode"] != "music" and request["audio_mode"] != "foley" and request["audio_mode"] != "full" {
-        yield [false, "DIND-VIDEO-AUDIO-MODE", "unsupported audio generation mode"]
     }
     when request["output_format"] != "mp4" and request["output_format"] != "mov" and request["output_format"] != "webm" {
         yield [false, "DIND-VIDEO-FORMAT", "output_format must be mp4, mov or webm"]
