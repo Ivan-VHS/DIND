@@ -402,7 +402,7 @@ export craft prepare_inference_action(request, model) {
 
 
 # DAK native tensor operations are an ABI-backed host action, not a learned model.
-export craft prepare_tensor_action(request, operation, operand_refs, output_ref, output_shape) {
+export craft prepare_tensor_action(request, operation, operand_refs, output_ref, output_shape, aggregate_elements) {
     make validation := validate_request(request)
     when validation[0] != "OK" { yield validation }
     when validation[1]["provider_id"] != "dak.neuro.runtime.v1" {
@@ -443,23 +443,36 @@ export craft prepare_tensor_action(request, operation, operand_refs, output_ref,
             yield ["ERR", "DIND-NN-0046", "Tensor output exceeds the native element budget."]
         }
     }
+    when kind(aggregate_elements) != "number" or aggregate_elements < output_elements or
+         aggregate_elements > 1048576 or aggregate_elements % 1 != 0 {
+        yield ["ERR", "DIND-NN-0047", "Aggregate tensor element budget must cover all buffers and stay within the native limit."]
+    }
+    make dak_request := {
+        "schema": "dak.neurolink-tensor-request.v1",
+        "request_id": request["request_id"],
+        "operation": operation,
+        "input_refs": operand_refs,
+        "input_sha256": request["input_sha256"],
+        "output_ref": output_ref,
+        "output_shape": output_shape,
+        "aggregate_elements": aggregate_elements,
+        "deadline_ms": request["deadline_ms"],
+        "memory_mib": request["memory_mib"],
+        "privacy_mode": "local_only"
+    }
     yield ["HOST_ACTION_REQUIRED", {
         "schema": "dind.neural-host-action.v1",
         "action": "neuro.tensor_op",
         "request_id": request["request_id"],
         "task_id": request["task_id"],
         "provider_id": "dak.neuro.runtime.v1",
-        "operation": operation,
-        "operand_refs": operand_refs,
-        "output_ref": output_ref,
-        "output_shape": output_shape,
-        "input_sha256": request["input_sha256"],
-        "deadline_ms": request["deadline_ms"],
-        "memory_mib": request["memory_mib"],
+        "dak_request": dak_request,
         "required_capabilities": ["compute.tensor", "mem.region"],
         "requires_user_approval": true,
         "execution_status": "HOST_ACTION_REQUIRED",
-        "native_abi": "dak.neuro-runtime.v1",
+        "native_abi": "dak.neurolink-host.v1",
+        "admission_abi": "dak.neuro-job.v1",
+        "tensor_abi": "dak.neuro-runtime.v1",
         "result_contract": "dind.neural-tensor-result.v1"
     }]
 }
