@@ -29,7 +29,7 @@ jobs:
       - name: Checkout DIND
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           path: DIND
           persist-credentials: false
 
@@ -70,7 +70,7 @@ jobs:
             --dry-run
 
       - name: Execute approved Image-First hybrid production
-        if: \${{ inputs.approve_generation }}
+        if: ${{ inputs.approve_generation }}
         run: |
           set -euo pipefail
           python tools/dind_hybrid_pipeline.py \
@@ -80,10 +80,10 @@ jobs:
             --approve
 
       - name: Upload MP4, MP3, QC and provenance
-        if: \${{ inputs.approve_generation }}
+        if: ${{ inputs.approve_generation }}
         uses: actions/upload-artifact@v4
         with:
           name: dind-image-first-hybrid-anime
-          path: /var/lib/dind/projects/hybrid-anime/runs/github-\${{ github.run_id }}/deliveries/
+          path: /var/lib/dind/projects/hybrid-anime/runs/github-${{ github.run_id }}/deliveries/
           if-no-files-found: error
           retention-days: 14
