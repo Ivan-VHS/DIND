@@ -76,13 +76,13 @@ export craft run_generation_smoke() {
         1000,
         3840,
         2160,
-        true,
+        false,
         true,
         "qualified"
     ]
     assert(router.model_compatible(model, video_brief), "qualified model matching the brief must pass")
 
-    make provider_manifest := [
+    make video_provider := [
         "dind.provider.v1",
         "provider-test",
         "1.0.0",
@@ -90,12 +90,24 @@ export craft run_generation_smoke() {
         "api-key",
         "keychain://dind/providers/provider-test",
         "qualified",
-        ["video.text_to_video", "video.storyboard_planning", "audio.generation"]
+        ["video.text_to_video", "video.storyboard_planning"]
+    ]
+    make audio_provider := [
+        "dind.provider.v1",
+        "provider-audio",
+        "1.0.0",
+        "https",
+        "host-managed",
+        "keychain://dind/providers/provider-audio",
+        "qualified",
+        ["audio.generation"]
     ]
     make models := [model]
-    make providers := [provider_manifest]
-    assert(provider.provider_manifest_valid(provider_manifest), "credential-reference provider manifest must pass")
-    assert(provider.provider_is_qualified(providers, "provider-test"), "qualified provider must be recognized")
+    make providers := [video_provider, audio_provider]
+    assert(provider.provider_manifest_valid(video_provider), "credential-reference video provider manifest must pass")
+    assert(provider.provider_manifest_valid(audio_provider), "credential-reference audio provider manifest must pass")
+    assert(provider.provider_is_qualified(providers, "provider-test"), "qualified video provider must be recognized")
+    assert(provider.provider_any_supports(providers, "audio-generation"), "audio capability may be supplied by a separate provider")
 
     make preflight := orchestrator.generation_preflight(video_brief, story_plan, shots, models, providers, audio_plan, "")
     assert(preflight[0] == "ok", "complete prompt-to-video preflight must pass")
@@ -116,6 +128,9 @@ export craft run_generation_smoke() {
     assert(host_job[1]["jobs"][0]["operation"] == "host.validate_request", "preflight must be the first scheduled operation")
     assert(host_job[1]["jobs"][1]["operation"] == "video.generate_from_prompt", "text-to-video must resolve to the registered host operation")
     assert(host_job[1]["jobs"][1]["inputs"]["seed"] == 123, "shot-specific deterministic seed must survive host job compilation")
+    assert(host_job[1]["jobs"][4]["operation"] == "audio.generate_for_video", "audio must be a separate dependent generation job")
+    assert(host_job[1]["jobs"][4]["provider_hint"] == "auto", "audio job must route to a capability-matched audio provider")
+    assert(host_job[1]["jobs"][4]["model_hint"] == "auto", "audio job must not inherit the video diffusion model hint")
     assert(host_job[1]["jobs"][5]["operation"] == "render.timeline_master", "video, audio and captions must reach the master render")
     assert(host_job[1]["jobs"][6]["operation"] == "render.validate_master", "master QC must be the last scheduled operation")
     assert(video_registry.frame_rate_valid({"fps": 24000 / 1001, "fps_num": 24000, "fps_den": 1001}), "23.976 cinema timebase must remain rational")
