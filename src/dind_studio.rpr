@@ -36,6 +36,9 @@ export craft validate_project(project, scenes, shots, characters) {
     when length(project["project_id"]) == 0 or length(project["title"]) == 0 {
         yield ["ERR", "DIND-PROJECT-001: project_id and title are required"]
     }
+    when project["hdr"] != true and project["hdr"] != false {
+        yield ["ERR", "DIND-PROJECT-005: hdr must be explicit true or false for Reaper NLE delivery planning"]
+    }
     when project["fps"] != 12 and project["fps"] != 15 and project["fps"] != 24 and project["fps"] != 25 and project["fps"] != 30 and project["fps"] != 48 and project["fps"] != 50 and project["fps"] != 60 {
         yield ["ERR", "DIND-PROJECT-002: unsupported frame rate"]
     }
@@ -591,6 +594,15 @@ export craft build_director_production_plan(request) {
 
     make validation := validate_project(project, scenes, shots, characters)
     when validation[0] != "OK" { yield validation }
+    when length(provider["provider_id"]) == 0 or length(provider["image_provider_id"]) == 0 or length(provider["animation_provider_id"]) == 0 {
+        yield ["ERR", "DIND-PROVIDER-001: video, image and animation provider ids are required"]
+    }
+    when provider["max_frames_per_job"] < 1 or provider["max_frames_per_job"] > 240 {
+        yield ["ERR", "DIND-PROVIDER-002: max_frames_per_job must be within 1..240"]
+    }
+    when length(workflow["workflow_id"]) == 0 or length(audio["provider_id"]) == 0 {
+        yield ["ERR", "DIND-PROVIDER-003: workflow id and audio provider id are required"]
+    }
 
     make bible := build_character_bible(characters, provider["image_provider_id"])
     make storyboard_result := build_storyboard(project, scenes, shots, director)
