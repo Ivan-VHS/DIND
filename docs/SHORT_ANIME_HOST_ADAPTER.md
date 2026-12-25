@@ -78,3 +78,49 @@ Pytyliki host profiles and OPlague device snapshots are optional read-only evide
 Technical QC checks media streams, frame count, dimensions, FPS, duration, audio presence/synchronization, container metadata and SHA-256 checksums. Without a separately configured vision-QC model, the adapter does not certify face identity, anatomy, costume continuity or flicker perceptually; human picture review remains required before publication.
 
 The default finish is a configurable FFmpeg Rec.709 filter, not ACEScg/OCIO mastering. The sample VFX stage is pass-through; non-empty VFX graphs fail closed unless a real compositor workflow is configured. No model weights, private ComfyUI API workflow, audio premix, credentials or finished MP4 are included.
+
+
+## MP4 + MP3 delivery
+
+The short-anime render creates the H.264 MP4 and muxes the mastered VentuSample WAV as AAC. The separate MP3 is encoded from that same mastered WAV, not re-encoded from the MP4, so it avoids an unnecessary lossy generation step.
+
+The Reaper delivery profile is exposed by:
+
+    python -m reaper examples/audio_export.rpr
+
+It declares the audio owner, WAV source, MP4/AAC picture master and MP3/320 kbit/s CBR sidecar. It is a delivery manifest, not a claim that Reaper itself encodes audio.
+
+### One-time self-hosted GPU runner setup
+
+The GitHub workflow `.github/workflows/render-short-anime.yml` is designed for a Linux x64 self-hosted runner labelled `gpu`. The runner must have:
+
+- Python 3.12 and the Reaper runtime installed in the same Python environment.
+- ComfyUI running locally at `http://127.0.0.1:8188`, with the Wan 2.2 14B T2V model/workflow installed and tested.
+- FFmpeg and ffprobe; the FFmpeg build must include `libmp3lame`.
+- The extracted VentuSample master WAV and the ComfyUI API workflow export.
+
+Create the persistent project directories:
+
+    sudo mkdir -p /var/lib/dind/projects/short-anime/{audio,workflows,deliveries,evidence,motion}
+    sudo mkdir -p /etc/dind
+
+Copy the API-exported ComfyUI workflow to:
+
+    /var/lib/dind/projects/short-anime/workflows/anime_t2v_api.json
+
+Export the VentuSample mastered premix to:
+
+    /var/lib/dind/projects/short-anime/audio/short_anime_premix.wav
+
+Copy `config/host.example.json` to `/etc/dind/host.local.json`. In that local-only file, set `project_root` to the absolute path `/var/lib/dind/projects/short-anime`; leave ComfyUI at `http://127.0.0.1:8188` unless your runner uses another local endpoint. Keep this file outside the repository and never commit credentials.
+
+Register the runner in GitHub repository Settings → Actions → Runners, and add the custom label `gpu`. Start ComfyUI as a local service before triggering the workflow. The runner must be online and idle.
+
+### Run from GitHub
+
+After this workflow is merged into the default branch, open Actions → **Render short anime (self-hosted GPU)** → Run workflow.
+
+- Leave `approve_generation` disabled to run preflight, adapter tests and a Reaper dry-run only.
+- Enable `approve_generation` to submit the local GPU jobs, assemble the H.264/AAC MP4, encode the 320 kbit/s MP3 from the VentuSample WAV, decode-check both outputs, and upload them as the `dind-short-anime-masters` workflow artifact.
+
+The workflow deliberately targets a self-hosted GPU runner. A normal GitHub-hosted runner does not provide access to your local ComfyUI service, your local model weights or your VentuSample WAV. This repository change does not include model weights, user media, or a finished MP4/MP3; those are produced on the configured runner after explicit approval.
