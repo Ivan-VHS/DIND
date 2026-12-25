@@ -5,7 +5,9 @@ export craft dind_required_release_evidence() {
         "native_gui_host", "media_decode", "media_encode", "gpu_renderer",
         "vfx_simulation", "aces_color_pipeline", "hdr_output",
         "reproducible_build", "security_review", "performance_budget",
-        "crash_recovery", "human_release_review",\n        "ai_model_host", "controlnet_reference_validation", "temporal_consistency",\n        "frame_sequence_export", "sprite_atlas_export"
+        "crash_recovery", "human_release_review",
+        "ai_model_host", "controlnet_reference_validation", "temporal_consistency",
+        "frame_sequence_export", "sprite_atlas_export"
     ]
 }
 
