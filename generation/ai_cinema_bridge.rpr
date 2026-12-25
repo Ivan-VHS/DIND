@@ -109,7 +109,7 @@ export craft route_project_shots(project_id, sequence_id, video_brief, shots, pr
     make package := build_project_shot_requests(project_id, sequence_id, video_brief, shots, priority, budget_seconds)
     when package[0] != "OK" { yield package }
     vary routed := []
-    each request in package[1][2] {
+    each request in package[1][3] {
         make route := ai["route_request"](request, provider_registry, allow_remote)
         when route[0] != "OK" { yield ["ERR", "DIND-AI-BRIDGE-0031", route[1], route[2]] }
         change routed := push(routed, [request, route[1], route[2]])
@@ -134,8 +134,8 @@ export craft build_single_frame_request(project_id, sequence_id, video_brief, sh
     when not brief["video_brief_valid"](video_brief) or not director["shot_spec_valid"](shot) {
         yield ["ERR", "DIND-AI-BRIDGE-0051", "Source brief or shot descriptor is invalid."]
     }
-    when frame_number < shot[2] or frame_number >= shot[3] {
-        yield ["ERR", "DIND-AI-BRIDGE-0051", "Requested frame is outside the shot range."]
+    when not policy["valid_integer"](frame_number, 0, policy["DIND_AI_MAX_FRAMES"]) or frame_number < shot[2] or frame_number >= shot[3] {
+        yield ["ERR", "DIND-AI-BRIDGE-0053", "Requested frame is outside the shot range or is not a bounded integer."]
     }
     when kind(reference_ids) != "list" {
         yield ["ERR", "DIND-AI-BRIDGE-0052", "Reference asset list is invalid."]
