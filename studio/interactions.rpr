@@ -13,6 +13,11 @@ export craft action_catalog() {
         ["timeline.zoom_fit", "contract", "Fit the timeline range to the viewer width"],
         ["animation.add_keyframe", "keyframe-policy", "Add a keyframe record"],
         ["generation.focus_prompt", "contract", "Focus the generation prompt editor"],
+        ["generation.analyze_prompt", "contract", "Validate prompt and infer content profile requirements"],
+        ["generation.plan_sequence", "story-plan-contract", "Build and validate scenes and shots"],
+        ["generation.compile_shots", "shot-director", "Compile shot prompts and continuity packets"],
+        ["generation.build_host_manifest", "provider-adapter-abi", "Build a credential-free DIND host job manifest"],
+        ["generation.review_output", "generated-output-validation", "Validate generated media metadata and provenance"],
         ["generation.submit", "generation-inference", "Run a qualified AI generation provider"],
         ["render.enqueue", "render-engine", "Submit a render job"],
         ["delivery.validate", "contract", "Validate delivery manifest"]
