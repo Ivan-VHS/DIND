@@ -126,6 +126,11 @@ jobs:
           python -m reaper --check tests/dind_ecosystem_hub.rpr
           python -m reaper --check integrations/peer_runtime.rpr
           python -m reaper --check tests/dind_peer_runtime.rpr
+          python -m reaper --check src/animation/prompt.rpr
+          python -m reaper --check src/animation/generation.rpr
+          python -m reaper --check src/render/sequence.rpr
+          python -m reaper --check tests/ai_generation.rpr
+          python -m reaper --check examples/anime_generation.rpr
           python -m reaper --check examples/anime_short.rpr
       - name: Run DIND Reaper conformance suites
         run: |
@@ -135,6 +140,7 @@ jobs:
           python -m reaper tests/dind_media_hub.rpr
           python -m reaper tests/dind_ecosystem_hub.rpr
           python -m reaper tests/dind_peer_runtime.rpr
+          python -m reaper tests/ai_generation.rpr
       - name: Check required source files
         run: |
           test -s DIND.rpr
@@ -148,6 +154,12 @@ jobs:
           test -s tests/dind_ecosystem_hub.rpr
           test -s integrations/peer_runtime.rpr
           test -s tests/dind_peer_runtime.rpr
+          test -s src/animation/prompt.rpr
+          test -s src/animation/generation.rpr
+          test -s src/render/sequence.rpr
+          test -s examples/anime_generation.rpr
+          test -s docs/AI_GENERATION_PIPELINE.md
+          test -s tests/ai_generation.rpr
           test -s DAK/DAK/graphics/compositor.rpr
           test -s DAK/integrations/reaper/desktop_shell_profile.rpr
           test -s Pytyliki/reaper/portfolio/processor/01_logical_threads.rpr
