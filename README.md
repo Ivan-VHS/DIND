@@ -115,6 +115,7 @@ The stable DIND entry point remains Reaper .rpr. Reaper owns all DIND applicatio
 - src/dind_execution.rpr — MP4 delivery profile, complete dind.job.v1 collection, provider/capability/approval gates, idempotency keys, host receipts and final master release gate.
 - examples/short_anime_mp4.rpr — an original two-scene anime production request (“The Paper Lantern”) with a locked character, shot direction, keyframes, controlled motion, VFX, grade, sound prompts and MP4 delivery.
 - tests/test_dind_federation.rpr and extended tests/test_dind_studio.rpr — registry, dispatch, approval, receipt and release-gate fixtures.
+- The stable dind_studio.rpr facade also exposes the existing Reaper AI Video Engine 4.1 prompt-to-video, provider upload/poll/fetch/cancel, NLE edit-plan, delivery-plan and rendered-clip validation APIs.
 
 ### Subsystem roles and maturity
 
@@ -135,6 +136,9 @@ The registry reports capability maturity explicitly. Proposed std.* names remain
 ### Delivery and dispatch
 
 The default master profile is MP4 with H.264 High, yuv420p, CRF 18/slow, AAC stereo at 48 kHz/320 kbps, and fast-start metadata. The requested profile is passed to the host; the actual encoded stream must be independently inspected.
+
+The short-anime example routes still-image model sheets/keyframes through Reaper ImageForge (reaper.imageforge.local.v1), motion/video chunks through local ComfyUI (comfyui.local.server.v1), audio asset/mix jobs through the VentuSample adapter contract, and timeline assembly/encode/mux through the DIND media host. The existing AI Video Engine 4.1 NLE planner supplies ordered clip placements and the H.264 delivery-plan metadata to the assembly/encode work orders.
+
 
 The Reaper execution manifest requires:
 - a dind.host_adapter_manifest.v1 adapter using protocol dind.host.v1;
