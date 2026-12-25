@@ -99,6 +99,9 @@ assert(render["dind_render_execution_result"](ready_plan[2], {"state": "complete
 
 make shell_model := shell["dind_studio_shell_model"]()
 assert(shell["dind_studio_shell_valid"](shell_model), "semantic shell must validate")
+assert(shell["dind_studio_page_valid"]("ai-generation"), "AI generation workspace is registered")
+assert(shell["dind_studio_page_valid"]("prompt-lab"), "prompt lab workspace is registered")
+assert(shell["dind_studio_page_valid"]("sprite-atlas"), "sprite atlas workspace is registered")
 assert(shell["dind_native_ui_status"]() == "semantic-shell-defined-native-gui-host-required", "shell must not claim a native GUI")
 assert(shell["dind_studio_action_decision"]("render", "submit-render", [], true) == "deny-capability", "render without capability must be denied")
 assert(shell["dind_studio_action_decision"]("render", "submit-render", ["render.submit"], false) == "deny-confirmation-required", "render must require confirmation")
@@ -108,7 +111,10 @@ make empty_evidence := {
     "native_gui_host": false, "media_decode": false, "media_encode": false, "gpu_renderer": false,
     "vfx_simulation": false, "aces_color_pipeline": false, "hdr_output": false,
     "reproducible_build": false, "security_review": false, "performance_budget": false,
-    "crash_recovery": false, "human_release_review": false
+    "crash_recovery": false, "human_release_review": false,
+    "ai_model_host": false, "controlnet_reference_validation": false,
+    "temporal_consistency": false, "frame_sequence_export": false,
+    "sprite_atlas_export": false
 }
 assert(quality["dind_release_gate"](empty_evidence)[0] == "BLOCKED", "release gate must block missing evidence")
 assert(quality["dind_readiness_summary"]().production_ready == false, "foundation must not claim production readiness")

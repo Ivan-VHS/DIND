@@ -5,13 +5,15 @@ export craft dind_required_release_evidence() {
         "native_gui_host", "media_decode", "media_encode", "gpu_renderer",
         "vfx_simulation", "aces_color_pipeline", "hdr_output",
         "reproducible_build", "security_review", "performance_budget",
-        "crash_recovery", "human_release_review"
+        "crash_recovery", "human_release_review",
+        "ai_model_host", "controlnet_reference_validation", "temporal_consistency",
+        "frame_sequence_export", "sprite_atlas_export"
     ]
 }
 
 export craft dind_release_gate(evidence) {
-    when kind(evidence) != "map" or size(evidence) != 15 {
-        yield ["BLOCKED", ["evidence-map-must-contain-exactly-15-gates"]]
+    when kind(evidence) != "map" or size(evidence) != 20 {
+        yield ["BLOCKED", ["evidence-map-must-contain-exactly-20-gates"]]
     }
     vary missing := []
     each requirement in dind_required_release_evidence() {
@@ -45,6 +47,16 @@ export craft dind_feature_matrix() {
         ["gpu-raster-and-path-tracing", "host-not-bound"],
         ["physical-vfx-simulation", "host-not-bound"],
         ["aces-transform-and-hdr-display-output", "host-not-bound"],
+        ["prompt-blueprint-and-negative-conditioning", "implemented-in-rpr"],
+        ["diffusion-flow-generation-job-validation", "implemented-in-rpr"],
+        ["temporal-window-and-seed-planning", "implemented-in-rpr"],
+        ["temporal-quality-policy-and-result-validation", "implemented-in-rpr"],
+        ["sequence-and-sprite-atlas-contracts", "implemented-in-rpr"],
+        ["anime-finishing-operator-contracts", "implemented-in-rpr-host-renderer-required"],
+        ["ai-model-inference-host", "host-not-bound"],
+        ["controlnet-and-lora-model-loading", "host-not-bound"],
+        ["temporal-identity-and-flicker-qa", "host-not-bound"],
+        ["frame-sequence-and-atlas-writers", "host-not-bound"],
         ["crash-safe-render-queue", "not-implemented"]
     ]
 }

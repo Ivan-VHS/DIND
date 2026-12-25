@@ -42,8 +42,26 @@ jobs:
       - name: Check DIND application entry point
         run: python -m reaper --check main.rpr
 
-      - name: Check DIND conformance suite
-        run: python -m reaper --check tests/conformance.rpr
+      - name: Check AI prompt and generation contracts
+        run: |
+          python -m reaper --check src/animation/prompt.rpr
+          python -m reaper --check src/animation/generation.rpr
 
-      - name: Run DIND conformance suite
-        run: python -m reaper tests/conformance.rpr
+      - name: Check sequence and compositor contracts
+        run: |
+          python -m reaper --check src/render/sequence.rpr
+          python -m reaper --check src/render/compositor.rpr
+          python -m reaper --check src/render/pipeline.rpr
+
+      - name: Check DIND conformance suites
+        run: |
+          python -m reaper --check tests/conformance.rpr
+          python -m reaper --check tests/ai_generation.rpr
+
+      - name: Run DIND conformance suites
+        run: |
+          python -m reaper tests/conformance.rpr
+          python -m reaper tests/ai_generation.rpr
+
+      - name: Run anime generation example
+        run: python -m reaper examples/anime_generation.rpr
