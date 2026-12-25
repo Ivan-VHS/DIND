@@ -143,6 +143,15 @@ export craft build_storyboard(project, scenes, shots, director) {
     when length(panels) != length(shots) {
         yield ["ERR", "DIND-STORY-002: storyboard shot coverage mismatch"]
     }
+    each scene in scenes {
+        vary scene_covered := false
+        each shot in shots {
+            when shot["scene_id"] == scene["scene_id"] { change scene_covered := true }
+        }
+        when not scene_covered {
+            yield ["ERR", "DIND-STORY-003: scene has no storyboard coverage " ++ scene["scene_id"]]
+        }
+    }
     yield ["OK", {
         "schema": "dind.storyboard.v1",
         "director": director["name"],
@@ -296,6 +305,63 @@ export craft build_consistency_gate(project, shot, character_locks) {
             "requires_user_approval": false,
             "execution_status": "HOST_ACTION_REQUIRED"
         }
+    }
+}
+
+export craft evaluate_consistency_report(expected, report) {
+    vary issues := []
+    when report["missing_frames"] > expected["missing_frames_max"] {
+        change issues := push(issues, "missing_frames")
+    }
+    when report["critical_anatomy_errors"] > expected["critical_anatomy_errors_max"] {
+        change issues := push(issues, "critical_anatomy_errors")
+    }
+    when report["identity_similarity"] < expected["identity_similarity_min"] {
+        change issues := push(issues, "identity_drift")
+    }
+    when report["palette_similarity"] < expected["palette_similarity_min"] {
+        change issues := push(issues, "palette_drift")
+    }
+    when report["flicker_score"] > expected["flicker_score_max"] {
+        change issues := push(issues, "temporal_flicker")
+    }
+    when report["camera_axis_breaks"] > expected["camera_axis_breaks_max"] {
+        change issues := push(issues, "camera_axis_break")
+    }
+    when length(issues) == 0 {
+        yield ["PASS", {"issues": [], "report_revision": report["revision"]}]
+    }
+    yield ["REVIEW", {"issues": issues, "report_revision": report["revision"], "auto_publish": false}]
+}
+
+export craft build_consistency_repair_plan(shot, report) {
+    vary repairs := []
+    when report["missing_frames"] > 0 {
+        change repairs := push(repairs, {"action": "video.repair.regenerate_missing_frames", "shot_id": shot["shot_id"], "preserve_approved_keyframes": true})
+    }
+    when report["critical_anatomy_errors"] > 0 {
+        change repairs := push(repairs, {"action": "animation.repair.pose_and_rig", "shot_id": shot["shot_id"], "reject_critical_artifacts": true})
+    }
+    when report["identity_similarity"] < 0.92 {
+        change repairs := push(repairs, {"action": "ai.repair.identity_recondition", "shot_id": shot["shot_id"], "use_character_bible": true, "preserve_approved_keyframes": true})
+    }
+    when report["palette_similarity"] < 0.94 {
+        change repairs := push(repairs, {"action": "color.repair.palette_lock", "shot_id": shot["shot_id"], "reapply_color_script": true})
+    }
+    when report["flicker_score"] > 0.08 {
+        change repairs := push(repairs, {"action": "video.repair.temporal_deflicker", "shot_id": shot["shot_id"], "use_neighbor_frames": true})
+    }
+    when report["camera_axis_breaks"] > 0 {
+        change repairs := push(repairs, {"action": "camera.repair.restore_axis_continuity", "shot_id": shot["shot_id"], "preserve_screen_direction": true})
+    }
+    yield {
+        "schema": "dind.consistency_repair_plan.v1",
+        "shot_id": shot["shot_id"],
+        "repairs": repairs,
+        "max_iterations": 2,
+        "rerun_consistency_gate_after_repair": true,
+        "approved_keyframes_are_immutable": true,
+        "auto_publish": false
     }
 }
 
