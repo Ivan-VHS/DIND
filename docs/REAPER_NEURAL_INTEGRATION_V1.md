@@ -12,8 +12,9 @@
 DIND integrates the existing Reaper neural ecosystem by stable contract identifiers rather than copying internal model implementations:
 
 - RVoid — Reaper's local decoder-only Transformer family, using rvoid.request.v1, rvoid.transformer.v1 and rvoid.training-policy.v1. Suitable for text reasoning, script analysis, prompt refinement, story and shot planning when a model artifact and tokenizer are actually bound.
-- Neural Frameworks v1 — Balam, Chinch Sopio-M, JJUUy, Bell AMI, U men YART, Soni Spros, Pbravanchio and EVANJELLY. These are bounded reference model families for dense, recurrent, reconstruction, radial-basis, residual, SOM, gated and ensemble tasks.
-- Neural Systems v1 / Neural Contract System — versioned model, port, resource, privacy, lifecycle, training and provenance policy.
+- Neural Frameworks v1 — one shared **Python CPU reference framework** with eight model families: Balam (dense), Chinch Sopio-M (fixed-window Elman recurrent), JJUUy (dense encoder/decoder), Bell AMI (Gaussian radial-basis), U men YART (residual dense), Soni Spros (1D self-organizing map), Pbravanchio (gated dense) and EVANJELLY (Balam ensemble). The upstream package uses the Python standard library, with no pretrained weights shipped; model records/checkpoints are supplied or trained locally and selected by model ID.
+- Neural Systems v1 — a separate deterministic Reaper-source dense-network contract with bounded inference/training records. It is not the same runtime as the Python eight-family framework and is not yet a native AOT/GPU implementation.
+- Neural Contract System — versioned model, port, resource, privacy, lifecycle, training and provenance policy.
 - Reaper Compute Fabric — bounded graph/tensor/gradient/quantization/KV-cache primitives. It is a compute foundation, not by itself a complete multimodal generator.
 - DAK Neuro Runtime v1 — CPU tensor primitives for matrix multiplication, softmax, normalization, attention, 1D convolution and pooling.
 
@@ -22,7 +23,8 @@ DIND integrates the existing Reaper neural ecosystem by stable contract identifi
 | DIND task | Route | Important boundary |
 |---|---|---|
 | Director reasoning, storyboard analysis, script summary, shot-prompt refinement | reaper.rvoid.runtime.v1 | Text-only route; actual weights and tokenizer must be bound. |
-| Small local classification/regression/reconstruction | reaper.neural.reference.v1 | CPU reference model family; not image/video generation. |
+| Dense Reaper-source prediction | reaper.neural.systems.v1 | Deterministic bounded dense-network record; reference Reaper runtime required. |
+| Classification/regression/sequence/reconstruction/clustering | reaper.neural.reference.v1 | Selects one of the eight Python CPU model families by bound model ID; not image/video generation. |
 | Tensor graph and bounded numerical operations | reaper.rcf.reference.v1 or dak.neuro.runtime.v1 | Primitives only; a model graph and execution provider are still needed. |
 | Image generation/editing/restoration/upscale | dind.media.image.provider.v1 | Separate image model/provider and approved host action required. |
 | Video generation/editing/inpainting | dind.media.video.provider.v1 | Separate video model/provider and approved host action required. |
@@ -48,6 +50,6 @@ DIND accepts offline training requests only. Training requires dataset and separ
 ## Host and DAK boundary
 
 - Model weights, tokenizer assets, GPU allocations, tensor storage, process scheduling and inference are owned by a trusted host/runtime, not by DIND's Reaper policy.
-- The DAK NeuroLink API is a user-space/system-service boundary, not a kernel model runtime. Current DAK CPU operations do not constitute a full Transformer loader or GPU/NPU inference service.
+- The DAK CPU host dispatcher now performs real caller-buffer tensor operations through the existing C primitives after native admission. It is still a user-space CPU path: it is not a Transformer loader, GPU/NPU executor or kernel model runtime. The DAK privileged system-service operations 121–125 remain planned.
 - Local-only execution is the default. Remote transfer is rejected unless remote_allowed, explicit operator approval and rights evidence are all present.
 - An accepted plan is not an executed inference. DIND imports a result only after the host supplies provenance-bearing evidence and passes validation.
