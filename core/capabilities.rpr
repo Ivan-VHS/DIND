@@ -27,7 +27,17 @@ export craft capability_catalog() {
         ["render-engine", "backend-required", "Native frame evaluator and render scheduler"],
         ["native-window-host", "backend-required", "Windowing, input and viewer surface"],
         ["project-persistence", "backend-required", "Atomic host storage and recovery"],
-        ["audio-playback", "backend-required", "Realtime audio device and mixer host"]
+        ["audio-playback", "backend-required", "Realtime audio device and mixer host"],
+        ["character-bible", "contract", "Versioned identity, model-sheet references, costume and rights metadata"],
+        ["world-bible", "contract", "Canonical environment, prop, lighting, weather and palette continuity"],
+        ["creative-direction", "contract", "Project-wide visual grammar, lens, lighting, color and motion policies"],
+        ["storyboard-supervision", "contract", "Panel coverage, composition, eyeline, blocking and animatic schedule"],
+        ["feature-preparation", "backend-required", "Identity-conditioned storyboard and approved keyframe preparation"],
+        ["temporal-cinematic-qc", "contract", "Acceptance thresholds and bounded targeted repair decisions"],
+        ["vfx-graph-rendering", "backend-required", "EXR/AOV, GPU compositor and VFX graph execution"],
+        ["aces-ocio-finishing", "backend-required", "OCIO configuration, ACEScg transforms and calibrated finishing"],
+        ["audio-mix-master", "backend-required", "Dialogue-aware mix, stems, loudness and true-peak verification"],
+        ["cinema-master-qc", "backend-required", "Master decode, frame/audio integrity, metadata and checksum evidence"]
     ]
 }
 

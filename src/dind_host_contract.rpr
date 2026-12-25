@@ -32,7 +32,16 @@ export craft required_host_capabilities() {
         "audio.generation",
         "captions.generation",
         "render.timeline",
-        "render.master_qc"
+        "render.master_qc",
+        "production.feature_preparation",
+        "character.identity_conditioning",
+        "world.environment_conditioning",
+        "image.keyframe_generation",
+        "storyboard.supervised_planning",
+        "vfx.render_graph",
+        "color.aces_transform",
+        "audio.mix_master",
+        "compositing.graph"
     ]
 }
 

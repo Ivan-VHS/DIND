@@ -1,35 +1,59 @@
 # DIND architecture
 
-## Boundary
+## Product boundary
 
-DIND is the product-level film and animation application. Reaper owns source semantics, project policy, data contracts and deterministic orchestration. The DIND repository contains only `.rpr` application source; it does not introduce a second product language.
+DIND is one video and animation studio product. Its timeline, project model, editorial state, frame evaluation, visual compositing and delivery coordination belong to DIND. The application is composed as a modular monolith with explicit subsystem interfaces; external repositories remain separate domain owners.
 
-A Reaper contract can validate an intent and produce a bounded dispatch plan. It cannot decode a file, allocate a GPU resource, render a pixel, run a simulation or encode a movie by itself. Those operations require a trusted host backend that advertises the exact capability and returns verifiable results.
+## Studio flow
 
-## Pipeline
+~~~text
+Local ingest → media index → project/timeline graph → frame evaluator
+                                             ├── 2D / motion tracks
+                                             ├── camera / scene tracks
+                                             ├── effect / composite graph
+                                             └── audio references → VentuSample
+         frame evaluator → compositor → colour/display transform → render queue
+                                                        ↓
+                                             delivery manifest + evidence
+~~~
 
-1. **Project** — canvas, rational frame rate, duration, audio profile and color configuration.
-2. **Ingest** — metadata probe, format admission, decode, proxies, thumbnails and asset registration.
-3. **Editorial** — tracks, clips, trims, rational speed, transitions and integer-frame timing.
-4. **Animation** — keyframe tracks, deterministic frame selection, rig/pose metadata and motion-clip contracts.
-5. **Scene** — camera/lens, vector and raster layers, compositing nodes and dependency graph.
-6. **Image pipeline** — working color space, display transform, HDR target, grain and mastering metadata.
-7. **Render** — range validation, resource budget, capability admission, explicit approval, native execution, output verification.
-8. **Sound** — offline audio requests are delegated to VentuSample; DIND does not own DSP.
+## Subsystem ownership
 
-## Rendering and quality
+| DIND subsystem | Responsibility |
+|---|---|
+| Project Core | Project schema, media IDs, rational timebase, clips, tracks and interchange |
+| Editorial UI | Timeline, viewer, media library, inspector, transport and keyboard interaction |
+| Motion System | Exposure sheets, keyframes, animation clips, pose sampling and animation validation |
+| Scene / Camera | Virtual camera, lens metadata, tracking inputs and transform tracks |
+| Compositor | Layer order, masks, alpha, blending, image operators and effect graph |
+| Render Coordinator | Render jobs, cancellation, progress, cache keys, checkpoints and result receipts |
+| Color Management | Declared color spaces, transforms, HDR metadata and display validation |
+| Delivery | Codec selection, mux, master presets, hashes and package validation |
+| Integration Host | Versioned adapters to the nine peer repositories |
 
-8K, ACES, HDR, ray tracing, volumetrics, fluid/cloth simulation, camera tracking, denoising and frame generation are targets, not claims about the current implementation. Each requires a real host capability with a tested implementation. The contract layer rejects unsupported profiles rather than fabricating success.
+## Cross-repository contract rules
 
-The render scheduler must eventually support:
-- integer frame ranges and deterministic retries;
-- tiled rendering and bounded working sets;
-- proxy/preview quality levels distinct from final masters;
-- cancellation and checkpointed render jobs;
-- per-frame checksums and render manifests;
-- output decode-back verification and golden-frame comparisons;
-- explicit hardware/software fallback selection.
+1. DIND never imports private source files from a peer repository.
+2. Every exchange is versioned, size-bounded and validated before use.
+3. Peer ownership is preserved: Reaper owns its language; VentuSample owns audio/DSP; Pytyliki owns CPU/benchmark discovery; OPlague owns device/driver inventory and lifecycle; Duck owns kernel and OS services; SAM owns merge policy and GitHub actuation.
+4. Read-only evidence is not permission to mutate the host.
+5. Missing, stale, malformed or ambiguous external evidence fails closed and produces a reason-coded diagnostic.
+6. Integration state is explicit: specified, implemented, tested, integrated or release-verified.
 
-## Source ownership
+## Portfolio application
 
-Domain code from other repositories is not copied into DIND as if DIND owned it. The integration matrix records the provider, adapter surface and current execution boundary.
+- Duck / Mora: integrations/mora-app.json follows the discovered Mora application manifest shape. The local launcher is the current entrypoint; a native Mora launch adapter remains future work.
+- Reaper: scripts target the single canonical .rpr language. DIND does not ship another parser or claim that the example is already executed by a connected Reaper runtime.
+- Pytyliki: optional hardware facts are imported from pytyliki.report.v1. DIND does not silently tune CPU affinity or alter host settings.
+- VentuSample: DIND references WAV outputs and manifest provenance. Audio synthesis, DSP, multitrack routing and audio export remain in VentuSample.
+- OPlague: device snapshots are read-only evidence. DIND never stages or installs drivers.
+- Kaskad: render and timebase tests may be recorded as computational evidence with explicit precision and provenance. A finite run is not a proof of visual correctness.
+- Potreby: motion manifests map into dind.motion-clip.v1. The source distinguishes deterministic rig/vector clips from finished artist-authored raster sheets; DIND preserves that distinction.
+- SAM: release eligibility follows a fail-closed evidence model. SAM remains the only external merge actuator; DIND does not bypass protections.
+- Kungen: DIND Studio Academy uses curriculum progression, observable learning outcomes and handbook publishing patterns. No unrelated karate content is imported.
+
+## Delivered foundation versus target architecture
+
+The current code provides a local browser editor slice, basic clip/timeline management, project JSON interchange, rational-timebase primitives, a project validator and a video-only canvas preview exporter. The native render engine, production codec path, ACES/DI, advanced VFX, simulation, 3D rendering, camera solving, audio mux and 8K mastering remain target capabilities.
+
+See docs/INTEGRATION_MATRIX.md and docs/PRODUCTION_ACCEPTANCE.md.

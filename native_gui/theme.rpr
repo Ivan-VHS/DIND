@@ -20,9 +20,10 @@ export craft native_theme() {
 }
 
 export craft native_theme_valid(theme) {
-    when kind(theme) != "list" or size(theme) != 11 { yield false }
+    when kind(theme) != "list" or size(theme) != 12 { yield false }
     when theme[0] != "dind.native-theme.v1" { yield false }
-    each item in theme[1:] {
+    each index in range(1, size(theme)) {
+        make item := theme[index]
         when kind(item) != "list" or size(item) != 2 { yield false }
         when kind(item[0]) != "text" or kind(item[1]) != "text" { yield false }
         when size(item[1]) != 7 or not starts_with(item[1], "#") { yield false }
