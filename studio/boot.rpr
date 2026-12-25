@@ -20,5 +20,5 @@ export craft application_identity() {
 }
 
 export craft startup_valid() {
-    yield size(application_identity()) == 4 and len(layout.panel_catalog()) >= 7
+    yield size(application_identity()) == 4 and layout.workspace_valid()
 }
