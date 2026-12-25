@@ -1,0 +1,40 @@
+# DIND implementation roadmap.
+# Capability milestones advance only after their acceptance gates pass.
+# Planned backend work is never represented as completed merely because a
+# Reaper contract or a UI surface exists.
+
+export craft milestone_catalog() {
+    yield [
+        ["M0", "Repository and studio identity", "foundation", "brand / source policy / docs / contracts"],
+        ["M1", "Executable studio shell", "planned", "native window host / project lifecycle / recovery"],
+        ["M2", "Media foundation and viewer", "planned", "ingest / decode / proxy / playback"],
+        ["M3", "Frame-accurate editorial", "planned", "timeline editing / undo / persistence"],
+        ["M4", "2D and anime animation", "planned", "drawing / exposure / onion skin / export"],
+        ["M5", "Motion and compositing", "planned", "curve evaluation / graph runtime / frame compositor"],
+        ["M6", "AI-assisted generation", "planned", "provider execution / reproducibility / continuity review"],
+        ["M7", "CGI and VFX", "research", "scene renderer / GPU backend / effect integrations"],
+        ["M8", "Audio and finishing", "planned", "realtime audio / mix / color / delivery QC"],
+        ["M9", "Production hardening", "planned", "recovery / performance / packaging / clean-machine tests"]
+    ]
+}
+
+export craft acceptance_rules() {
+    yield [
+        "A workflow must execute end to end using committed application code.",
+        "Project state must survive save, close and reopen.",
+        "Failure paths must be explicit and recoverable.",
+        "Automated tests must verify the primary behavior.",
+        "Supported formats and known limitations must be documented.",
+        "Performance and quality claims require reproducible measurements."
+    ]
+}
+
+export craft roadmap_valid() {
+    make milestones := milestone_catalog()
+    make rules := acceptance_rules()
+    when len(milestones) != 10 or len(rules) != 6 { yield false }
+    each item in milestones {
+        when kind(item) != "list" or size(item) != 4 { yield false }
+    }
+    yield true
+}
