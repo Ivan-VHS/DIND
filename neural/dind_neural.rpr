@@ -115,7 +115,8 @@ export craft route_for(task, modality) {
             "output_kind": "structured_text",
             "execution": "local_only",
             "model_artifact_required": true,
-            "tokenizer_artifact_required": true
+            "tokenizer_artifact_required": true,
+            "required_capabilities": ["compute.tensor", "mem.region"]
         }]
     }
     when task == "script_summarize" and modality == "text" {
@@ -127,7 +128,35 @@ export craft route_for(task, modality) {
             "output_kind": "structured_text",
             "execution": "local_only",
             "model_artifact_required": true,
-            "tokenizer_artifact_required": true
+            "tokenizer_artifact_required": true,
+            "required_capabilities": ["compute.tensor", "mem.region"]
+        }]
+    }
+    when (task == "tabular_classify" or task == "tabular_regress" or task == "sequence_predict" or task == "reconstruct") and
+         (modality == "tabular" or modality == "sequence") {
+        yield ["OK", {
+            "provider_id": "reaper.neural.reference.v1",
+            "model_family": "classical_neural_models",
+            "input_modality": modality,
+            "output_kind": "prediction",
+            "execution": "local_only",
+            "model_artifact_required": true,
+            "tokenizer_artifact_required": false,
+            "required_capabilities": ["compute.tensor", "mem.region"]
+        }]
+    }
+    when (task == "tensor_matmul" or task == "tensor_softmax" or task == "tensor_attention" or
+          task == "tensor_layer_norm" or task == "tensor_conv1d" or task == "tensor_pool1d") and
+         modality == "tensor" {
+        yield ["OK", {
+            "provider_id": "dak.neuro.runtime.v1",
+            "model_family": "native_tensor_primitives",
+            "input_modality": "tensor",
+            "output_kind": "tensor",
+            "execution": "duck_user_space",
+            "model_artifact_required": false,
+            "tokenizer_artifact_required": false,
+            "required_capabilities": ["compute.tensor", "mem.region"]
         }]
     }
     when (task == "image_generate" or task == "image_edit" or task == "image_restore" or task == "upscale") and
@@ -139,7 +168,8 @@ export craft route_for(task, modality) {
             "output_kind": "image",
             "execution": "approved_host_action",
             "model_artifact_required": true,
-            "tokenizer_artifact_required": false
+            "tokenizer_artifact_required": false,
+            "required_capabilities": ["media.image.generate", "mem.region"]
         }]
     }
     when (task == "video_generate" or task == "video_edit" or task == "video_inpaint") and
@@ -151,7 +181,8 @@ export craft route_for(task, modality) {
             "output_kind": "video",
             "execution": "approved_host_action",
             "model_artifact_required": true,
-            "tokenizer_artifact_required": false
+            "tokenizer_artifact_required": false,
+            "required_capabilities": ["media.video.generate", "mem.region"]
         }]
     }
     when (task == "vision_analyze" or task == "segment" or task == "detect" or task == "track") and
@@ -163,7 +194,8 @@ export craft route_for(task, modality) {
             "output_kind": "vision_data",
             "execution": "approved_host_action",
             "model_artifact_required": true,
-            "tokenizer_artifact_required": false
+            "tokenizer_artifact_required": false,
+            "required_capabilities": ["media.vision.infer", "mem.region"]
         }]
     }
     when (task == "motion_estimate" or task == "frame_interpolate" or task == "pose_estimate") and
@@ -175,7 +207,8 @@ export craft route_for(task, modality) {
             "output_kind": "motion_or_frames",
             "execution": "approved_host_action",
             "model_artifact_required": true,
-            "tokenizer_artifact_required": false
+            "tokenizer_artifact_required": false,
+            "required_capabilities": ["media.motion.infer", "mem.region"]
         }]
     }
     when (task == "audio_transcribe" or task == "speech_synthesize" or task == "audio_classify") and
@@ -187,7 +220,8 @@ export craft route_for(task, modality) {
             "output_kind": "audio_or_text",
             "execution": "approved_host_action",
             "model_artifact_required": true,
-            "tokenizer_artifact_required": false
+            "tokenizer_artifact_required": false,
+            "required_capabilities": ["media.audio.infer", "mem.region"]
         }]
     }
     yield ["ERR", "DIND-NN-0001", "Task and modality do not have a compatible neural route.", [task, modality]]
@@ -322,11 +356,57 @@ export craft prepare_inference_action(request, model) {
         "batch_size": request["batch_size"],
         "deadline_ms": request["deadline_ms"],
         "memory_mib": request["memory_mib"],
-        "required_capabilities": ["compute.tensor", "mem.region"],
+        "required_capabilities": route["required_capabilities"],
         "requires_user_approval": true,
         "execution_status": "HOST_ACTION_REQUIRED",
         "result_contract": DIND_NEURAL_RESULT_SCHEMA,
         "artifact_verification": "trusted_host_must_recheck_digest_and_license"
+    }]
+}
+
+
+# DAK native tensor operations are an ABI-backed host action, not a learned model.
+export craft prepare_tensor_action(request, operation, operand_refs, output_ref, output_shape) {
+    make validation := validate_request(request)
+    when validation[0] != "OK" { yield validation }
+    when validation[1]["provider_id"] != "dak.neuro.runtime.v1" {
+        yield ["ERR", "DIND-NN-0040", "Request is not routed to the DAK native tensor provider."]
+    }
+    when not contains([
+        "matmul_f32", "softmax_f32", "attention_f32",
+        "layer_norm_f32", "conv1d_valid_f32", "max_pool1d_f32"
+    ], operation) {
+        yield ["ERR", "DIND-NN-0041", "Unsupported DAK tensor operation."]
+    }
+    when kind(operand_refs) != "list" or size(operand_refs) < 1 or size(operand_refs) > 3 {
+        yield ["ERR", "DIND-NN-0042", "A tensor operation requires one to three bounded input references."]
+    }
+    each operand_ref in operand_refs {
+        when not _text_nonempty(operand_ref, 512) {
+            yield ["ERR", "DIND-NN-0043", "Tensor input reference is invalid."]
+        }
+    }
+    when not _text_nonempty(output_ref, 512) or
+         kind(output_shape) != "list" or size(output_shape) < 1 or size(output_shape) > 8 {
+        yield ["ERR", "DIND-NN-0044", "Tensor output reference or shape is invalid."]
+    }
+    yield ["HOST_ACTION_REQUIRED", {
+        "schema": "dind.neural-host-action.v1",
+        "action": "neuro.tensor_op",
+        "request_id": request["request_id"],
+        "task_id": request["task_id"],
+        "provider_id": "dak.neuro.runtime.v1",
+        "operation": operation,
+        "operand_refs": operand_refs,
+        "output_ref": output_ref,
+        "output_shape": output_shape,
+        "input_sha256": request["input_sha256"],
+        "deadline_ms": request["deadline_ms"],
+        "memory_mib": request["memory_mib"],
+        "required_capabilities": ["compute.tensor", "mem.region"],
+        "requires_user_approval": true,
+        "execution_status": "HOST_ACTION_REQUIRED",
+        "native_abi": "dak.neuro-runtime.v1"
     }]
 }
 
