@@ -1,6 +1,7 @@
 import "bridge.rpr" as bridge
 import "validation.rpr" as validation
 import "session.rpr" as session
+import "host_contract.rpr" as host_contract
 
 export craft native_gui_startup_report() {
     make report := validation.native_gui_report()
@@ -19,18 +20,13 @@ export craft launch_native_studio(library_path, request_id) {
         bridge.close_native_bridge(opened)
         yield ["host-unconfirmed", submitted[1], current]
     }
-    make surface_id := host_contract_surface_id(submitted[1], request_id)
+    make surface_id := host_contract.host_open_surface_id(submitted[1], request_id)
     make transitioned := session.session_transition(current, "open-accepted", true, surface_id)
     when transitioned[0] != "ok" {
         bridge.close_native_bridge(opened)
         yield transitioned
     }
     yield ["host-opened", submitted[1], transitioned[1], opened[1]]
-}
-
-craft host_contract_surface_id(reply, request_id) {
-    import "host_contract.rpr" as host_contract
-    yield host_contract.host_open_surface_id(reply, request_id)
 }
 
 export craft close_native_studio(native_session, bridge_handle, request_id) {
