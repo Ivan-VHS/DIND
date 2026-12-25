@@ -31,7 +31,7 @@ export craft theme_tokens() {
         ["elevated", "#202020", "Raised cards and selected panes"],
         ["text-primary", "#FFFFFF", "Primary labels and content"],
         ["text-muted", "#A7A7A7", "Secondary labels and metadata"],
-        ["signal", "#F4D21F", "Selection, focus and primary action"],
+        ["signal", "#FFE500", "Selection, focus and primary action"],
         ["border", "#363636", "Quiet separators and panel outlines"],
         ["danger", "#D64A4A", "Destructive or blocking states"]
     ]
