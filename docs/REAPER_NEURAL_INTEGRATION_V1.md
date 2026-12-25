@@ -22,7 +22,7 @@ DIND integrates the existing Reaper neural ecosystem by stable contract identifi
 
 | DIND task | Route | Important boundary |
 |---|---|---|
-| Director reasoning, storyboard analysis, script summary, shot-prompt refinement | reaper.rvoid.runtime.v1 | Text-only route; actual weights and tokenizer must be bound. |
+| Director reasoning, storyboard analysis, script summary, shot-prompt refinement, Studio chat and code assistance | reaper.rvoid.runtime.v1 | Text/code route; actual weights and tokenizer must be bound. |
 | Dense Reaper-source prediction | reaper.neural.systems.v1 | Deterministic bounded dense-network record; reference Reaper runtime required. |
 | Classification/regression/sequence/reconstruction/clustering | reaper.neural.reference.v1 | Selects one of the eight Python CPU model families by bound model ID; not image/video generation. |
 | Tensor graph and bounded numerical operations | reaper.rcf.reference.v1 or dak.neuro.runtime.v1 | Primitives only; a model graph and execution provider are still needed. |
