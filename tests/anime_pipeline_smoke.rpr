@@ -118,6 +118,10 @@ export craft run_anime_pipeline_smoke() {
     )
     assert(optional_motion_job["operation"] == "animation.import_potreby_motion_library", "Potreby motion import must be available as a conditional production stage")
     assert(optional_motion_job["source_language"] == "Reaper", "Potreby import orchestration must remain Reaper source")
+    assert(optional_motion_job["inputs"]["expected_upstream_schema"] == "potreby.fighter-motion-library.v1", "Potreby import must validate its actual fighter motion schema")
+    assert(optional_motion_job["inputs"]["require_character_rig_compatibility"], "Potreby skeletal clips must be rejected for unrelated rigs")
+    assert(optional_motion_job["inputs"]["native_tick_rate_hz"] == 60, "Potreby native pose timing must be preserved")
+    assert(optional_motion_job["inputs"]["native_render_rate_fps"] == 12, "Potreby native render cadence must be preserved")
 
     make repositories := mesh.production_mesh_repositories()
     assert(len(repositories) == 9, "the peer mesh must contain nine repositories")
