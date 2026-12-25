@@ -53,10 +53,10 @@ export craft cinema_project_valid(project) {
     when len(project["project_id"]) == 0 { yield false }
     when len(project["output_path"]) == 0 { yield false }
     when len(project["style_id"]) == 0 { yield false }
-    when project["seed"] < 0 { yield false }
-    when project["fps"] < 1 or project["fps"] > 240 { yield false }
-    when project["width"] < 64 or project["width"] > 16384 { yield false }
-    when project["height"] < 64 or project["height"] > 16384 { yield false }
+    when kind(project["seed"]) != "number" or project["seed"] < 0 { yield false }
+    when not contains([12, 15, 24, 25, 30, 48, 50, 60], project["fps"]) { yield false }
+    when project["width"] < 64 or project["width"] > 8192 { yield false }
+    when project["height"] < 64 or project["height"] > 8192 { yield false }
     when project["width"] % 2 != 0 or project["height"] % 2 != 0 { yield false }
     when len(project["color_space"]) == 0 { yield false }
     yield true
