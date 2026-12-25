@@ -57,12 +57,13 @@ export craft dind_starter_project() {
         [],
         [],
         [],
+        [],
         render_profile
     ]
 }
 
 export craft dind_project_valid(project) {
-    when kind(project) != "list" or size(project) != 12 {
+    when kind(project) != "list" or size(project) != 13 {
         yield false
     }
     when project[0] != "dind.project.v1" or not core["dind_non_empty_text"](project[1], 96) or not core["dind_non_empty_text"](project[2], 256) {
@@ -74,16 +75,19 @@ export craft dind_project_valid(project) {
     when not animation["dind_shots_valid"](project[7], project[3]) {
         yield false
     }
-    when not animation["dind_exposure_sheet_valid"](project[8], project[3][6]) {
+    when not animation["dind_storyboard_panels_valid"](project[8], project[7], project[3]) {
         yield false
     }
-    when not animation["dind_keyframes_valid"](project[9], project[3]) {
+    when not animation["dind_exposure_sheet_valid"](project[9], project[3][6]) {
         yield false
     }
-    when not pipeline["dind_jobs_valid"](project[10]) {
+    when not animation["dind_keyframes_valid"](project[10], project[3]) {
         yield false
     }
-    when not pipeline["dind_render_profile_valid"](project[11]) {
+    when not pipeline["dind_jobs_valid"](project[11]) {
+        yield false
+    }
+    when not pipeline["dind_render_profile_valid"](project[12]) {
         yield false
     }
     yield true
@@ -174,7 +178,10 @@ export craft dind_project_summary(project) {
         size(project[5]),
         size(project[6]),
         size(project[7]),
-        size(project[10])
+        size(project[8]),
+        size(project[9]),
+        size(project[10]),
+        size(project[11])
     ]
 }
 
