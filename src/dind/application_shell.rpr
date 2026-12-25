@@ -55,6 +55,8 @@ export craft dind_feature_matrix() {
         ["project-contract", "implemented", "Reaper source validation"],
         ["frame-timeline-model", "implemented", "Reaper source validation; no media decoder"],
         ["numeric-keyframe-evaluation", "implemented", "Reference-runtime evaluator"],
+        ["storyboard-animatic-timing", "implemented", "Frame-domain validation; no thumbnail renderer"],
+        ["shot-task-review-workflow", "implemented", "Revision-bound decisions; persistence adapter required"],
         ["compositing-graph-validation", "implemented", "Graph policy only; no pixel compositor"],
         ["studio-navigation-model", "implemented", "Semantic shell only; native renderer required"],
         ["native-desktop-ui", "host-required", "Native window, input and accessibility host"],
