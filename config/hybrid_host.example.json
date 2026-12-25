@@ -79,7 +79,10 @@
         "last_frame": {"node": "10", "input": "image", "source": "last_frame"},
         "identity_reference": {"node": "12", "input": "image", "source": "reference_image"},
         "frame_count": {"node": "74", "input": "length", "source": "frame_count", "cast": "int"},
-        "fps": {"node": "88", "input": "fps", "source": "fps", "cast": "int"}
+        "fps": {"node": "88", "input": "fps", "source": "fps", "cast": "int"},
+        "anticipation_frame": {"node": "13", "input": "image", "source": "phase_frame_1", "required": false},
+        "peak_frame": {"node": "14", "input": "image", "source": "phase_frame_2", "required": false},
+        "recovery_frame": {"node": "15", "input": "image", "source": "phase_frame_3", "required": false}
       }
     }
   }
