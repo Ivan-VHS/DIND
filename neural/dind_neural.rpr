@@ -378,8 +378,15 @@ export craft prepare_tensor_action(request, operation, operand_refs, output_ref,
     ], operation) {
         yield ["ERR", "DIND-NN-0041", "Unsupported DAK tensor operation."]
     }
-    when kind(operand_refs) != "list" or size(operand_refs) < 1 or size(operand_refs) > 3 {
-        yield ["ERR", "DIND-NN-0042", "A tensor operation requires one to three bounded input references."]
+    vary expected_operands := 1
+    when operation == "matmul_f32" or operation == "conv1d_valid_f32" {
+        change expected_operands := 2
+    }
+    when operation == "attention_f32" {
+        change expected_operands := 3
+    }
+    when kind(operand_refs) != "list" or size(operand_refs) != expected_operands {
+        yield ["ERR", "DIND-NN-0042", "Tensor input reference count does not match the native operation."]
     }
     each operand_ref in operand_refs {
         when not _text_nonempty(operand_ref, 512) {
@@ -389,6 +396,16 @@ export craft prepare_tensor_action(request, operation, operand_refs, output_ref,
     when not _text_nonempty(output_ref, 512) or
          kind(output_shape) != "list" or size(output_shape) < 1 or size(output_shape) > 8 {
         yield ["ERR", "DIND-NN-0044", "Tensor output reference or shape is invalid."]
+    }
+    vary output_elements := 1
+    each output_dimension in output_shape {
+        when kind(output_dimension) != "number" or output_dimension < 1 or output_dimension % 1 != 0 {
+            yield ["ERR", "DIND-NN-0045", "Tensor output dimensions must be positive integers."]
+        }
+        change output_elements := output_elements * output_dimension
+        when output_elements > 1048576 {
+            yield ["ERR", "DIND-NN-0046", "Tensor output exceeds the native element budget."]
+        }
     }
     yield ["HOST_ACTION_REQUIRED", {
         "schema": "dind.neural-host-action.v1",
