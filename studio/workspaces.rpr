@@ -3,7 +3,7 @@ export craft workspace_catalog() {
     yield [
         ["edit", "Edit", ["media-bin", "viewer", "timeline", "inspector", "task-console"]],
         ["animate", "Animate", ["viewer", "exposure-sheet", "drawing-tools", "keyframe-editor", "timeline"]],
-        ["generate", "Generate", ["prompt-editor", "reference-board", "generation-dock", "shot-viewer", "task-console"]],
+        ["generate", "Generate", ["prompt-editor", "reference-board", "storyboard", "shot-director", "generation-dock", "model-router", "audio-workbench", "shot-viewer", "task-console"]],
         ["composite", "Composite", ["viewer", "node-graph", "layer-stack", "mask-editor", "color-panel"]],
         ["deliver", "Deliver", ["render-settings", "render-queue", "qc-report", "delivery-manifest"]]
     ]
