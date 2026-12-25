@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import os
 import socket
 import threading
 import webbrowser
@@ -58,7 +57,6 @@ def main() -> int:
     except KeyboardInterrupt:
         print("\nStopping DIND preview.")
     finally:
-        server.shutdown()
         server.server_close()
     return 0
 
