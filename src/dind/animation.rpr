@@ -1,0 +1,80 @@
+import "project.rpr" as dind_project
+
+craft dind_integer_between(value, minimum, maximum) {
+    yield dind_project["dind_integer_between"](value, minimum, maximum)
+}
+
+craft dind_text_valid(value) {
+    yield dind_project["dind_text_valid"](value)
+}
+
+# DIND deterministic numeric keyframe evaluation v1.
+# A track animates one numeric property. Vector properties use one track per axis.
+
+export make DIND_KEYFRAME_SCHEMA := "dind.keyframe.v1"
+export make DIND_ANIMATION_SCHEMA := "dind.animation-track.v1"
+
+export craft dind_interpolation_valid(value) {
+    yield value == "linear" or value == "hold" or value == "smoothstep"
+}
+
+# [schema, frame, numeric_value, outgoing_interpolation]
+export craft dind_keyframe_valid(keyframe) {
+    when kind(keyframe) != "list" or size(keyframe) != 4 { yield false }
+    when keyframe[0] != DIND_KEYFRAME_SCHEMA { yield false }
+    when not dind_integer_between(keyframe[1], 0, 2147483647) { yield false }
+    when kind(keyframe[2]) != "number" or keyframe[2] != keyframe[2] { yield false }
+    when not dind_interpolation_valid(keyframe[3]) { yield false }
+    yield true
+}
+
+export craft dind_keyframes_valid(keyframes) {
+    when kind(keyframes) != "list" or size(keyframes) < 1 or size(keyframes) > 4096 { yield false }
+
+    vary previous_frame := -1
+    each keyframe in keyframes {
+        when not dind_keyframe_valid(keyframe) { yield false }
+        when keyframe[1] <= previous_frame { yield false }
+        change previous_frame := keyframe[1]
+    }
+    yield true
+}
+
+# [schema, track_id, target_id, property_id, keyframes]
+export craft dind_animation_track_valid(track) {
+    when kind(track) != "list" or size(track) != 5 { yield false }
+    when track[0] != DIND_ANIMATION_SCHEMA { yield false }
+    when not dind_text_valid(track[1]) or not dind_text_valid(track[2]) or not dind_text_valid(track[3]) { yield false }
+    yield dind_keyframes_valid(track[4])
+}
+
+# Returns ["OK", value] or ["ERR", reason].
+export craft dind_animation_sample(track, frame) {
+    when not dind_animation_track_valid(track) { yield ["ERR", "invalid-animation-track"] }
+    when not dind_integer_between(frame, 0, 2147483647) { yield ["ERR", "invalid-frame"] }
+
+    make keys := track[4]
+    when frame <= keys[0][1] { yield ["OK", keys[0][2]] }
+    when frame >= keys[size(keys) - 1][1] { yield ["OK", keys[size(keys) - 1][2]] }
+
+    vary index := 0
+    loop while index < size(keys) - 1 {
+        make left := keys[index]
+        make right := keys[index + 1]
+        when frame <= right[1] {
+            make span := right[1] - left[1]
+            vary amount := (frame - left[1]) / span
+            when left[3] == "hold" { yield ["OK", left[2]] }
+            when left[3] == "smoothstep" {
+                change amount := amount * amount * (3 - 2 * amount)
+            }
+            yield ["OK", left[2] + (right[2] - left[2]) * amount]
+        }
+        change index := index + 1
+    }
+    yield ["OK", keys[size(keys) - 1][2]]
+}
+
+export craft dind_animation_contract() {
+    yield [DIND_ANIMATION_SCHEMA, "numeric-property-tracks", ["linear", "hold", "smoothstep"], "integer-frame-sampling"]
+}

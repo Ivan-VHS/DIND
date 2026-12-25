@@ -1,0 +1,73 @@
+import "project.rpr" as dind_project
+
+craft dind_integer_between(value, minimum, maximum) {
+    yield dind_project["dind_integer_between"](value, minimum, maximum)
+}
+
+craft dind_frame_rate_supported(numerator, denominator) {
+    yield dind_project["dind_frame_rate_supported"](numerator, denominator)
+}
+
+craft dind_sample_rate_valid(value) {
+    yield dind_project["dind_sample_rate_valid"](value)
+}
+
+# DIND export contract and fail-closed backend admission v1.
+# Validation of a profile is not a rendered file or codec implementation.
+
+export make DIND_RENDER_SCHEMA := "dind.render-settings.v1"
+
+export craft dind_render_container_valid(value) {
+    yield contains(["mov", "mp4", "mkv", "png-sequence", "exr-sequence"], value)
+}
+
+export craft dind_render_codec_valid(value) {
+    yield contains(["prores-422", "prores-4444", "dnxhr-hqx", "h264", "hevc", "png", "exr"], value)
+}
+
+export craft dind_render_color_valid(value) {
+    yield value == "rec709" or value == "display-p3" or value == "acescg" or value == "hdr10"
+}
+
+# [schema, width, height, fps_num, fps_den, start_frame, end_frame,
+#  container, codec, bit_depth, delivery_space, audio_rate, audio_channels, alpha]
+export craft dind_render_settings_valid(settings) {
+    when kind(settings) != "list" or size(settings) != 14 { yield false }
+    when settings[0] != DIND_RENDER_SCHEMA { yield false }
+    when not dind_integer_between(settings[1], 64, 16384) or not dind_integer_between(settings[2], 64, 16384) { yield false }
+    when not dind_frame_rate_supported(settings[3], settings[4]) { yield false }
+    when not dind_integer_between(settings[5], 0, 2147483647) { yield false }
+    when not dind_integer_between(settings[6], 1, 2147483647) or settings[6] <= settings[5] { yield false }
+    when not dind_render_container_valid(settings[7]) or not dind_render_codec_valid(settings[8]) { yield false }
+    when not contains([8, 10, 12, 16], settings[9]) { yield false }
+    when not dind_render_color_valid(settings[10]) { yield false }
+    when not dind_sample_rate_valid(settings[11]) { yield false }
+    when not dind_integer_between(settings[12], 1, 32) { yield false }
+    when kind(settings[13]) != "boolean" { yield false }
+
+    when settings[7] == "png-sequence" and settings[8] != "png" { yield false }
+    when settings[7] == "exr-sequence" and settings[8] != "exr" { yield false }
+    when settings[7] != "png-sequence" and settings[7] != "exr-sequence" and (settings[8] == "png" or settings[8] == "exr") { yield false }
+    when settings[13] == true and settings[8] != "prores-4444" and settings[8] != "dnxhr-hqx" and settings[8] != "png" and settings[8] != "exr" { yield false }
+    yield true
+}
+
+# All booleans represent independently verified host capabilities or explicit consent.
+# Return ["BLOCKED", reason] or ["READY", "host-operation-admitted"].
+export craft dind_render_admission(settings, engine_ready, frame_evaluator_ready, color_ready, codec_ready, file_write_granted, user_confirmed) {
+    when not dind_render_settings_valid(settings) { yield ["ERR", "invalid-render-settings"] }
+    when kind(engine_ready) != "boolean" or kind(frame_evaluator_ready) != "boolean" or kind(color_ready) != "boolean" or kind(codec_ready) != "boolean" or kind(file_write_granted) != "boolean" or kind(user_confirmed) != "boolean" {
+        yield ["ERR", "invalid-host-evidence"]
+    }
+    when engine_ready != true { yield ["BLOCKED", "native-render-engine-required"] }
+    when frame_evaluator_ready != true { yield ["BLOCKED", "frame-evaluator-required"] }
+    when color_ready != true { yield ["BLOCKED", "color-management-backend-required"] }
+    when codec_ready != true { yield ["BLOCKED", "qualified-codec-backend-required"] }
+    when file_write_granted != true { yield ["BLOCKED", "file-write-capability-required"] }
+    when user_confirmed != true { yield ["BLOCKED", "explicit-export-confirmation-required"] }
+    yield ["READY", "host-operation-admitted"]
+}
+
+export craft dind_render_default_admission(settings) {
+    yield dind_render_admission(settings, false, false, false, false, false, false)
+}

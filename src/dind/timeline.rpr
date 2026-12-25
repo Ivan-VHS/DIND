@@ -1,0 +1,160 @@
+import "project.rpr" as dind_project
+
+craft dind_integer_between(value, minimum, maximum) {
+    yield dind_project["dind_integer_between"](value, minimum, maximum)
+}
+
+craft dind_text_valid(value) {
+    yield dind_project["dind_text_valid"](value)
+}
+
+# DIND frame-based media and timeline contracts v1.
+# This module validates edit decisions. It does not decode media or paint frames.
+
+export make DIND_MEDIA_SCHEMA := "dind.media.v1"
+export make DIND_TRACK_SCHEMA := "dind.track.v1"
+export make DIND_CLIP_SCHEMA := "dind.clip.v1"
+export make DIND_TIMELINE_SCHEMA := "dind.timeline.v1"
+
+export craft dind_media_kind_valid(value) {
+    yield contains(["video", "audio", "image", "sequence", "vector", "model", "subtitle"], value)
+}
+
+export craft dind_track_kind_valid(value) {
+    yield contains(["video", "audio", "animation", "subtitle", "overlay"], value)
+}
+
+# [schema, media_id, kind, duration_frames, width, height, audio_channels, online]
+export craft dind_media_valid(media) {
+    when kind(media) != "list" or size(media) != 8 { yield false }
+    when media[0] != DIND_MEDIA_SCHEMA or not dind_text_valid(media[1]) { yield false }
+    when not dind_media_kind_valid(media[2]) { yield false }
+    when not dind_integer_between(media[3], 0, 2147483647) { yield false }
+    when not dind_integer_between(media[4], 0, 16384) or not dind_integer_between(media[5], 0, 16384) { yield false }
+    when not dind_integer_between(media[6], 0, 32) { yield false }
+    when kind(media[7]) != "boolean" { yield false }
+    yield true
+}
+
+export craft dind_media_find(media_items, media_id) {
+    each media in media_items {
+        when media[1] == media_id { yield media }
+    }
+    yield nothing
+}
+
+export craft dind_media_fits_track(track_kind, media_kind) {
+    when track_kind == "audio" { yield media_kind == "audio" }
+    when track_kind == "subtitle" { yield media_kind == "subtitle" }
+    when track_kind == "video" {
+        yield media_kind == "video" or media_kind == "image" or media_kind == "sequence"
+    }
+    when track_kind == "animation" {
+        yield media_kind == "sequence" or media_kind == "vector" or media_kind == "model"
+    }
+    when track_kind == "overlay" {
+        yield media_kind == "video" or media_kind == "image" or media_kind == "sequence" or media_kind == "vector"
+    }
+    yield false
+}
+
+# [schema, clip_id, media_id, track_id, source_in, source_out, timeline_start, enabled]
+export craft dind_clip_valid(clip) {
+    when kind(clip) != "list" or size(clip) != 8 { yield false }
+    when clip[0] != DIND_CLIP_SCHEMA { yield false }
+    when not dind_text_valid(clip[1]) or not dind_text_valid(clip[2]) or not dind_text_valid(clip[3]) { yield false }
+    when not dind_integer_between(clip[4], 0, 2147483647) { yield false }
+    when not dind_integer_between(clip[5], 1, 2147483647) { yield false }
+    when clip[5] <= clip[4] { yield false }
+    when not dind_integer_between(clip[6], 0, 2147483647) { yield false }
+    when kind(clip[7]) != "boolean" { yield false }
+    yield true
+}
+
+export craft dind_clip_duration(clip) {
+    when not dind_clip_valid(clip) { yield 0 }
+    yield clip[5] - clip[4]
+}
+
+export craft dind_clip_end(clip) {
+    when not dind_clip_valid(clip) { yield 0 }
+    yield clip[6] + dind_clip_duration(clip)
+}
+
+export craft dind_frame_ranges_overlap(start_a, end_a, start_b, end_b) {
+    yield start_a < end_b and start_b < end_a
+}
+
+export craft dind_track_clips_valid(clips, track_id) {
+    when kind(clips) != "list" or size(clips) > 4096 { yield false }
+
+    vary left_index := 0
+    loop while left_index < size(clips) {
+        make left := clips[left_index]
+        when not dind_clip_valid(left) or left[3] != track_id { yield false }
+
+        vary right_index := left_index + 1
+        loop while right_index < size(clips) {
+            make right := clips[right_index]
+            when left[1] == right[1] { yield false }
+            when dind_frame_ranges_overlap(
+                left[6], dind_clip_end(left),
+                right[6], dind_clip_end(right)
+            ) { yield false }
+            change right_index := right_index + 1
+        }
+        change left_index := left_index + 1
+    }
+    yield true
+}
+
+# [schema, track_id, title, kind, enabled, order, clips]
+export craft dind_track_valid(track) {
+    when kind(track) != "list" or size(track) != 7 { yield false }
+    when track[0] != DIND_TRACK_SCHEMA { yield false }
+    when not dind_text_valid(track[1]) or not dind_text_valid(track[2]) { yield false }
+    when not dind_track_kind_valid(track[3]) { yield false }
+    when kind(track[4]) != "boolean" { yield false }
+    when not dind_integer_between(track[5], 0, 65535) { yield false }
+    yield dind_track_clips_valid(track[6], track[1])
+}
+
+# [tracks, media_items]. IDs must be unique across the whole timeline.
+export craft dind_timeline_valid(tracks, media_items) {
+    when kind(tracks) != "list" or size(tracks) > 512 { yield false }
+    when kind(media_items) != "list" or size(media_items) > 100000 { yield false }
+
+    vary media_ids := []
+    each media in media_items {
+        when not dind_media_valid(media) or contains(media_ids, media[1]) { yield false }
+        change media_ids := push(media_ids, media[1])
+    }
+
+    vary track_ids := []
+    vary clip_ids := []
+    each track in tracks {
+        when not dind_track_valid(track) or contains(track_ids, track[1]) { yield false }
+        change track_ids := push(track_ids, track[1])
+
+        each clip in track[6] {
+            when contains(clip_ids, clip[1]) { yield false }
+            change clip_ids := push(clip_ids, clip[1])
+
+            make media := dind_media_find(media_items, clip[2])
+            when media == nothing or not media[7] { yield false }
+            when not dind_media_fits_track(track[3], media[2]) { yield false }
+            when clip[5] > media[3] and media[3] > 0 { yield false }
+        }
+    }
+    yield true
+}
+
+export craft dind_timeline_schema() {
+    yield [
+        DIND_TIMELINE_SCHEMA,
+        "integer-frame-timebase",
+        "half-open-clip-ranges",
+        "non-overlapping-clips-per-track",
+        "explicit-media-registration"
+    ]
+}
