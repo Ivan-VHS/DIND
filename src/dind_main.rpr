@@ -168,3 +168,5 @@ export craft validate_neural_result(expected, result) { yield neural["validate_n
 export craft prepare_neural_training(model, dataset, policy, approval) { yield neural["prepare_training_action"](model, dataset, policy, approval) }
 
 export craft prepare_neural_tensor_action(request, operation, operand_refs, output_ref, output_shape) { yield neural["prepare_tensor_action"](request, operation, operand_refs, output_ref, output_shape) }
+
+export craft validate_neural_tensor_result(expected, result) { yield neural["validate_tensor_result"](expected, result) }
