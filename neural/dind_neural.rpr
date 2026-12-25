@@ -59,6 +59,7 @@ export craft provider_catalog() {
             "modalities": ["tensor"],
             "tasks": ["tensor_ops", "graph_eval", "quantization", "kv_cache"],
             "runtime_state": "bounded_native_reference",
+            "dispatch_status": "catalog_only_host_adapter_required",
             "model_state": "not_a_complete_model_runtime",
             "execution": "local_only",
             "contract": "reaper.compute-fabric.v1"
