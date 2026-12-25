@@ -151,3 +151,19 @@ The project must remain marked **not production-ready** until evidence exists fo
 9. Reproducible builds, security review, memory/performance budgets, soak tests and human release approval.
 
 See ROADMAP.md and docs/AI_VIDEO_GENERATION_V1.md. Until these gates pass, render and AI operations are planning/validation only; DIND must not present an uncreated frame, master or model output as complete.
+
+
+## Cross-repository Reaper runtime bridge
+
+DIND now has a single peer runtime bridge that imports the actual public .rpr modules selected from all nine inspected peer repositories. The bridge uses sparse, revision-pinned checkouts in CI; peer implementation source remains in its owner repository.
+
+Run these commands in a DIND session:
+
+- ecosystem — list all nine repository owners, capabilities and adapter states.
+- ecosystem-check — validate the shared inventory and fail-closed defaults.
+- media-hub — show neural, audio, visual, animation and video route outcomes.
+- peer-smoke — run cross-repository Reaper conformance checks for Mora/DAK graphics, Reaper procedural generators, Pytyliki host limits, VentuSample audio admission, OPlague read-only policy, Kaskad CASCADE-H, Potreby visual profile, SAM approval threshold and Kungen provenance.
+
+The smoke test verifies module contracts and deterministic procedural outputs. It does not claim that a GPU render, audio DSP export, model inference, device change, frame playback or GitHub merge occurred. A peer operation still needs its dedicated native adapter, verified artifact/provenance and explicit authorization.
+
+For local peer-runtime testing, check out the required peer repositories beside DIND at the pinned revisions recorded in .github/workflows/dind-rpr.yml. The full inventory and limitations are documented in docs/PEER_RUNTIME_BRIDGE.md.
