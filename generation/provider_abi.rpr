@@ -63,6 +63,22 @@ export craft provider_supports(providers, provider_id, capability_name) {
     yield supported
 }
 
+
+export craft provider_any_supports(providers, capability_name) {
+    when kind(providers) != "list" or kind(capability_name) != "text" { yield false }
+    make equivalent := provider_capability_alias(capability_name)
+    vary supported := false
+    each provider in providers {
+        when not provider_manifest_valid(provider) { yield false }
+        when provider[6] == "qualified" {
+            each capability in provider[7] {
+                when capability == capability_name or capability == equivalent { change supported := true }
+            }
+        }
+    }
+    yield supported
+}
+
 export craft provider_dispatch_gate() {
     yield ["backend-required", "A credential-safe local or HTTPS host adapter must implement dispatch, polling, cancellation, retries and output transfer."]
 }
