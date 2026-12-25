@@ -62,7 +62,7 @@ export craft build_generated_frame(frame_id, sequence_id, track_id, timeline_fra
 export craft validate_generated_clip(clip) {
     when kind(clip) != "list" or size(clip) != 16 or clip[0] != DIND_AI_CLIP_SCHEMA { yield [false, "DIND-AI-TL-0020: Generated clip contract is invalid"] }
     when not _timeline_text(clip[1], 128, false) or not _timeline_text(clip[2], 128, false) or not _timeline_text(clip[3], 128, false) or not _timeline_text(clip[4], 128, false) { yield [false, "DIND-AI-TL-0021: Generated clip identity is missing"] }
-    when not policy["valid_integer"](clip[5], 0, policy["DIND_AI_MAX_FRAMES"]) or not policy["valid_integer"](clip[6], 1, policy["DIND_AI_MAX_FRAMES]) or not policy["valid_integer"](clip[7], 1, policy["DIND_AI_MAX_FPS"]) { yield [false, "DIND-AI-TL-0022: Clip timing fields are invalid"] }
+    when not policy["valid_integer"](clip[5], 0, policy["DIND_AI_MAX_FRAMES"]) or not policy["valid_integer"](clip[6], 1, policy["DIND_AI_MAX_FRAMES"]) or not policy["valid_integer"](clip[7], 1, policy["DIND_AI_MAX_FPS"]) { yield [false, "DIND-AI-TL-0022: Clip timing fields are invalid"] }
     when not _timeline_text(clip[10], 2048, false) or not _timeline_text(clip[11], 64, false) or not _timeline_text(clip[12], 128, false) or not _timeline_text(clip[13], 128, true) { yield [false, "DIND-AI-TL-0023: Artifact provenance is incomplete"] }
     when not contains(["ai_generated", "ai_generated_frame"], clip[15]) { yield [false, "DIND-AI-TL-0024: Clip provenance marker is invalid"] }
     yield [true, "DIND-AI-GENERATED-CLIP-OK"]
