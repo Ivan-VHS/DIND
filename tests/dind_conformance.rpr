@@ -6,6 +6,7 @@ import "../src/animation.rpr" as animation
 import "../src/pipeline.rpr" as pipeline
 import "../src/delivery.rpr" as delivery
 import "../src/dind.rpr" as dind
+import "../src/app.rpr" as app
 
 make project_record := project["dind_project_create"](
     "DIND Test Film", 7680, 4320, 24, 2400, "acescg"
@@ -101,4 +102,26 @@ assert(build_info[0] == "DIND", "application identity must be stable")
 assert(len(capability_matrix) >= 10,
     "capability boundaries must be inspectable")
 
+make info_request := map_alter(map_new(), "action", "studio.info")
+make info_response := app["dind_run"](info_request)
+assert(get(info_response, "status", "") == "ok",
+    "DIND dispatcher must expose studio information")
+make pipeline_request := map_alter(map_new(), "action", "pipeline.inspect")
+make pipeline_response := app["dind_run"](pipeline_request)
+assert(get(pipeline_response, "status", "") == "ok",
+    "DIND dispatcher must expose the production pipeline")
+make export_request := map_alter(map_new(), "action", "delivery.profile.create")
+change export_request := map_alter(export_request, "format", "prores_4444")
+change export_request := map_alter(export_request, "width", 3840)
+change export_request := map_alter(export_request, "height", 2160)
+change export_request := map_alter(export_request, "fps", 24)
+change export_request := map_alter(export_request, "bit_depth", 10)
+change export_request := map_alter(export_request, "color_pipeline", "acescg")
+change export_request := map_alter(export_request, "audio_sample_rate", 48000)
+change export_request := map_alter(export_request, "alpha", true)
+make export_response := app["dind_run"](export_request)
+assert(get(export_response, "status", "") == "ok",
+    "DIND dispatcher must validate a ProRes 4444 delivery profile")
+
 emit "DIND_RPR_CORE_CONFORMANCE_OK"
+emit "DIND_APP_DISPATCH_OK"
