@@ -12,6 +12,8 @@ import "ui/shell.rpr" as shell
 import "quality/gates.rpr" as quality
 import "dind_ai.rpr" as ai
 import "dind_ai_video.rpr" as ai_video
+import "../integrations/dind_ecosystem_hub.rpr" as ecosystem
+import "../integrations/dind_media_hub.rpr" as media_hub
 
 export make DIND_APP_SCHEMA := "dind.app.v1"
 export make DIND_COMMANDS := [
@@ -21,11 +23,12 @@ export make DIND_COMMANDS := [
     "move-clip", "trim-left", "trim-right", "split-clip", "remove-clip",
     "animation-new", "animation-key", "animation-sample",
     "exposure-check", "rig-check", "storyboard-check", "composite-check",
-    "render-preflight", "ai-request", "ai-video-plan", "studio"
+    "render-preflight", "ai-request", "ai-video-plan", "studio",
+    "ecosystem", "ecosystem-check", "media-hub"
 ]
 
 export craft dind_app_contract_valid() {
-    when DIND_APP_SCHEMA != "dind.app.v1" or size(DIND_COMMANDS) != 33 { yield false }
+    when DIND_APP_SCHEMA != "dind.app.v1" or size(DIND_COMMANDS) != 36 { yield false }
     yield size(unique(DIND_COMMANDS)) == size(DIND_COMMANDS)
 }
 
@@ -159,6 +162,7 @@ export craft dind_print_help() {
     emit "All timeline times are integer frame indices. Ranges are half-open [start, end)."
     emit ""
     emit "PROJECT: summary | show | check | capabilities | save | help"
+    emit "ECOSYSTEM: ecosystem | ecosystem-check | media-hub"
     emit "PIPELINE: scene | shot | track | asset | clip"
     emit "EDIT: move-clip | trim-left | trim-right | split-clip | remove-clip"
     emit "ANIMATION: animation-new | animation-key | animation-sample | exposure-check | rig-check"
@@ -190,6 +194,36 @@ export craft dind_command(state, project_path, command) {
     }
     when command == "capabilities" {
         dind_print_capabilities()
+        yield state
+    }
+    when command == "ecosystem" {
+        ecosystem["dind_ecosystem_print"]()
+        yield state
+    }
+    when command == "ecosystem-check" {
+        make summary := ecosystem["dind_ecosystem_summary"]()
+        when summary[0] != "OK" {
+            emit "DIND-ECO-0099: ecosystem inventory failed validation"
+        } otherwise {
+            emit "ECOSYSTEM REGISTRY: VALID"
+            emit "PEER REPOSITORIES: " ++ text(summary[1])
+            emit "RUNTIME ADAPTERS BOUND: " ++ text(summary[2])
+            emit "DEFAULT-BLOCKED PEERS: " ++ text(summary[3])
+            emit "No peer process is dispatched by this check."
+        }
+        yield state
+    }
+    when command == "media-hub" {
+        make audio_route := media_hub["route_audio"](false)
+        make visual_route := media_hub["route_visual"](false, false)
+        make animation_route := media_hub["route_animation"](false)
+        make video_route := media_hub["route_video"](false, false)
+        emit "MEDIA HUB — DEFAULT UNBOUND STATE"
+        emit "AUDIO: " ++ text(audio_route)
+        emit "VISUAL: " ++ text(visual_route)
+        emit "ANIMATION: " ++ text(animation_route)
+        emit "VIDEO: " ++ text(video_route)
+        emit "All routes are previews/admission decisions only; no peer engine was launched."
         yield state
     }
     when command == "save" {
