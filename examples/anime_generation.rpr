@@ -39,9 +39,9 @@ make job := {
         "guidance_scale": 7.5
     },
     "controls": {
-        "pose_uri": "controls/pose/",
-        "depth_uri": "controls/depth/",
-        "canny_uri": "controls/canny/",
+        "pose_uri": "controls/pose/shot-01.png",
+        "depth_uri": "controls/depth/shot-01.png",
+        "canny_uri": "controls/canny/shot-01.png",
         "reference_atlas_uri": "references/fighter-atlas.png",
         "lora_uri": "adapters/anime-style.safetensors",
         "pose_weight": 1,
