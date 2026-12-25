@@ -38,6 +38,17 @@ make animated_position := animation["dind_keyframes_evaluate"]([[0, 0, "linear"]
 make lens_profile := storyboard["dind_lens_note"]("helios-44-2")
 make shell_model := shell["dind_studio_shell_model"]()
 make readiness := quality["dind_readiness_summary"]()
+make prompt_preview := prompt["dind_prompt_compile"]({
+    "schema": "dind.prompt-blueprint.v1",
+    "version": 1,
+    "subject_silhouette": "stable anime character silhouette and proportions",
+    "keyframe_phase": "anticipation, key pose, contact and recovery",
+    "camera_framing": "stable three-quarter framing and lens",
+    "lighting_material": "readable rim light and controlled material detail",
+    "medium_palette": "clean anime line art and locked cel palette",
+    "negative": "flicker, temporal drift, anatomy deformation and frame crop shift"
+})
+assert(prompt_preview[0] == "OK", "AI prompt blueprint must compile")
 make generation_windows := ai_generation["dind_temporal_window_count"](48, 24, 6)
 make atlas_preview := sequence["dind_spritesheet_dimensions"]({
     "schema": "dind.spritesheet-profile.v1",
@@ -64,7 +75,7 @@ when render_plan[0] == "BLOCKED" {
     each capability in render_plan[1] { emit "  - " ++ capability }
 }
 emit "Readiness summary: " ++ text(readiness)
-emit "AI generation windows (48f / 24 / 6): " ++ text(generation_windows)
+emit "Prompt blueprint compile: " ++ prompt_preview[0]\nemit "AI generation windows (48f / 24 / 6): " ++ text(generation_windows)
 emit "Sprite atlas geometry: " ++ text(atlas_preview[1])
 emit "AI workspace registered: " ++ text(shell["dind_studio_page_valid"]("ai-generation"))
 emit "Production-ready: " ++ text(readiness.production_ready)
