@@ -128,6 +128,7 @@ export craft compile_imageforge_job(project_id, target_id, target_role, request,
             "request": {
                 "method": "POST",
                 "path": "/v1/generations",
+                "headers": {"Idempotency-Key": project_id ++ ":" ++ target_id ++ ":" ++ target_role ++ ":" ++ str(request["seed"])},
                 "body": request
             },
             "poll": {
