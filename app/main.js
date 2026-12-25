@@ -76,6 +76,18 @@
     $("btn-undo").disabled = undoStack.length === 0;
   }
 
+  function undo() {
+    if (!undoStack.length) return;
+    project = JSON.parse(undoStack.pop());
+    selectedClipId = null;
+    selectedMediaId = null;
+    selectedTrackId = null;
+    $("btn-undo").disabled = undoStack.length === 0;
+    markDirty();
+    renderAll();
+    setStatus("Last timeline/project change was undone.");
+  }
+
   function maxFrame() {
     let end = project.project.duration_frames || DEFAULT_DURATION;
     project.tracks.forEach(function (track) {
@@ -256,12 +268,12 @@
     head.id = "timeline-playhead";
     head.style.left = (currentFrame * PX_PER_FRAME) + "px";
     ruler.appendChild(head);
-    ruler.addEventListener("click", function (event) {
+    ruler.onclick = function (event) {
       const rect = ruler.getBoundingClientRect();
       currentFrame = Math.max(0, Math.round((event.clientX - rect.left + $("timeline-scroll").scrollLeft - 118) / PX_PER_FRAME));
       stopPlayback();
       renderAll();
-    }, { once: true });
+    };
 
     project.tracks.forEach(function (track) {
       const row = document.createElement("div");
@@ -292,6 +304,7 @@
         block.addEventListener("click", function (event) { event.stopPropagation(); selectedClipId = clip.id; selectedTrackId = track.id; renderAll(); });
         block.addEventListener("pointerdown", function (event) {
           if (event.button !== 0) return;
+          pushUndo();
           const startX = event.clientX;
           const origin = clip.start_frame;
           block.setPointerCapture(event.pointerId);
@@ -307,7 +320,6 @@
             block.style.cursor = "grab";
             block.removeEventListener("pointermove", move);
             block.removeEventListener("pointerup", up);
-            pushUndo();
             project.project.duration_frames = Math.max(project.project.duration_frames, clip.start_frame + clip.duration_frames);
             renderAll();
           }
@@ -484,6 +496,7 @@
   function updateTransformField() {
     const selection = selectedClip();
     if (!selection) return;
+    pushUndo();
     const clip = selection.clip;
     let frame = clip.keyframes.find(function (k) { return k.frame === currentFrame; });
     if (!frame) {
@@ -614,6 +627,7 @@
     renderAll();
   }
 
+  $("btn-undo").addEventListener("click", undo);
   $("btn-import").addEventListener("click", function () { $("media-input").click(); });
   $("btn-import-small").addEventListener("click", function () { $("media-input").click(); });
   $("btn-browse").addEventListener("click", function () { $("media-input").click(); });
