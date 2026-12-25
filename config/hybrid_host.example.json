@@ -62,7 +62,8 @@
         "height": {"node": "74", "input": "height", "source": "height", "cast": "int"},
         "frames": {"node": "74", "input": "length", "source": "frame_count", "cast": "int"},
         "fps": {"node": "88", "input": "fps", "source": "fps", "cast": "int"},
-        "first_frame": {"node": "90", "input": "image", "source": "first_frame"}
+        "first_frame": {"node": "90", "input": "image", "source": "first_frame"},
+        "last_frame": {"node": "91", "input": "image", "source": "last_frame", "required": false}
       }
     },
     "animation": {
