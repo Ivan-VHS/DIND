@@ -93,6 +93,8 @@ export craft request_template() {
         "width": 1920,
         "height": 1080,
         "fps": 24,
+        "fps_num": 24,
+        "fps_den": 1,
         "duration_frames": 240,
         "seed": 41,
         "auto_storyboard": true,
@@ -143,6 +145,24 @@ export craft is_supported_style(style_id) {
     yield false
 }
 
+export craft frame_rate_valid(request) {
+    when kind(request["fps_num"]) != "number" or kind(request["fps_den"]) != "number" { yield false }
+    when request["fps_num"] <= 0 or request["fps_den"] <= 0 { yield false }
+    when request["fps"] != request["fps_num"] / request["fps_den"] { yield false }
+    when request["fps_num"] == 12 and request["fps_den"] == 1 { yield true }
+    when request["fps_num"] == 15 and request["fps_den"] == 1 { yield true }
+    when request["fps_num"] == 24000 and request["fps_den"] == 1001 { yield true }
+    when request["fps_num"] == 24 and request["fps_den"] == 1 { yield true }
+    when request["fps_num"] == 25 and request["fps_den"] == 1 { yield true }
+    when request["fps_num"] == 30000 and request["fps_den"] == 1001 { yield true }
+    when request["fps_num"] == 30 and request["fps_den"] == 1 { yield true }
+    when request["fps_num"] == 48 and request["fps_den"] == 1 { yield true }
+    when request["fps_num"] == 50 and request["fps_den"] == 1 { yield true }
+    when request["fps_num"] == 60000 and request["fps_den"] == 1001 { yield true }
+    when request["fps_num"] == 60 and request["fps_den"] == 1 { yield true }
+    yield false
+}
+
 export craft validate_request(request) {
     when request["schema"] != "dind.video_request.v1" {
         yield [false, "DIND-VIDEO-SCHEMA", "request schema must be dind.video_request.v1"]
@@ -165,8 +185,8 @@ export craft validate_request(request) {
     when request["width"] <= 0 or request["height"] <= 0 or request["width"] > 8192 or request["height"] > 8192 {
         yield [false, "DIND-VIDEO-DIMENSIONS", "frame dimensions must be between 1 and 8192 pixels"]
     }
-    when request["fps"] != 12 and request["fps"] != 15 and request["fps"] != 24 and request["fps"] != 25 and request["fps"] != 30 and request["fps"] != 48 and request["fps"] != 50 and request["fps"] != 60 {
-        yield [false, "DIND-VIDEO-FPS", "fps must be one of 12, 15, 24, 25, 30, 48, 50 or 60"]
+    when not frame_rate_valid(request) {
+        yield [false, "DIND-VIDEO-FPS", "fps must be a supported exact rational rate: 12, 15, 24000/1001, 24, 25, 30000/1001, 30, 48, 50, 60000/1001 or 60"]
     }
     when request["duration_frames"] <= 0 or request["duration_frames"] > 86400 {
         yield [false, "DIND-VIDEO-DURATION", "duration_frames must be between 1 and 86400"]
