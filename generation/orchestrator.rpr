@@ -1,15 +1,16 @@
 import "brief.rpr" as brief
 import "director.rpr" as director
+import "story_plan.rpr" as story
 import "model_router.rpr" as router
 import "audio_plan.rpr" as audio
 import "provider_abi.rpr" as provider
 
-export craft generation_preflight(video_brief, shots, models, providers, audio_plan, preferred_model_id) {
+export craft generation_preflight(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id) {
     when not brief.video_brief_valid(video_brief) {
         yield ["error", "DIND-GEN-0101", "Video brief validation failed.", []]
     }
-    when not director.shot_plan_valid(video_brief, shots) {
-        yield ["error", "DIND-GEN-0102", "Shot plan is invalid, out of range, overlapping or unordered.", []]
+    when not story.story_plan_valid(video_brief, story_plan_value, shots) {
+        yield ["error", "DIND-GEN-0102", "Scene and shot plan is invalid, out of range, overlapping or unordered.", []]
     }
     when not audio.audio_plan_valid(video_brief, audio_plan) {
         yield ["error", "DIND-GEN-0103", "Audio and subtitle plan does not match the video brief.", []]
@@ -30,19 +31,21 @@ export craft generation_preflight(video_brief, shots, models, providers, audio_p
         selected[1][0],
         selected[1][1],
         len(shots),
+        len(story_plan_value[2]),
         video_brief[6],
         "host-dispatch-required"
     ]]
 }
 
-export craft generation_package(video_brief, shots, models, providers, audio_plan, preferred_model_id) {
-    make preflight := generation_preflight(video_brief, shots, models, providers, audio_plan, preferred_model_id)
+export craft generation_package(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id) {
+    make preflight := generation_preflight(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id)
     when preflight[0] != "ok" { yield preflight }
     yield ["ok", [
         "dind.video-generation-package.v1",
         video_brief[1],
         preflight[1][1],
         preflight[1][2],
+        story_plan_value,
         shots,
         audio_plan,
         "prepared",
@@ -52,18 +55,20 @@ export craft generation_package(video_brief, shots, models, providers, audio_pla
 
 export craft generation_runtime_state() {
     yield [
-        ["prompt-analysis", "contract"],
-        ["shot-and-storyboard-planning", "contract"],
+        ["prompt-brief-validation", "contract"],
+        ["semantic-prompt-decomposition", "backend-required"],
+        ["scene-and-shot-plan-validation", "contract"],
         ["model-capability-routing", "contract"],
-        ["continuity-and-reference-policy", "contract"],
+        ["reference-continuity-policy", "contract"],
         ["audio-and-subtitle-planning", "contract"],
-        ["provider-inference", "backend-required"],
-        ["job-dispatch-and-polling", "backend-required"],
-        ["generated-media-download-and-ingest", "backend-required"],
+        ["video-model-inference", "backend-required"],
+        ["voice-music-effects-generation", "backend-required"],
+        ["job-dispatch-poll-cancel-retry-and-download", "backend-required"],
+        ["generated-media-ingest", "backend-required"],
         ["final-render-and-encode", "backend-required"]
     ]
 }
 
 export craft generation_dispatch_boundary() {
-    yield ["backend-required", "This Reaper package prepares validated generation work. It does not claim to execute remote or local AI inference until a qualified host adapter, model runtime and credential reference are connected."]
+    yield ["backend-required", "This Reaper package prepares validated generation work. A semantic prompt planner, qualified local or remote inference adapters, credentials, worker lifecycle and media transfer host are still required for actual generation."]
 }
