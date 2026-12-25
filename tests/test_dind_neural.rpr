@@ -1,0 +1,94 @@
+# DIND Reaper Neural Integration v1 acceptance fixture.
+import "../neural/dind_neural.rpr" as neural
+
+make text_route := neural["route_for"]("director_reasoning", "text")
+assert(text_route[0] == "OK", "RVoid reasoning route must be available as a contract.")
+assert(text_route[1]["provider_id"] == "reaper.rvoid.runtime.v1", "Director reasoning must use RVoid.")
+assert(text_route[1]["model_artifact_required"], "RVoid must require a bound model artifact.")
+assert(text_route[1]["tokenizer_artifact_required"], "RVoid must require its tokenizer.")
+
+make video_route := neural["route_for"]("video_generate", "video")
+assert(video_route[0] == "OK", "Video generation route must be declared.")
+assert(video_route[1]["provider_id"] == "dind.media.video.provider.v1", "RVoid must not be misrouted as a video diffusion model.")
+assert(video_route[1]["execution"] == "approved_host_action", "Video generation must remain a host action.")
+
+make wrong_route := neural["route_for"]("video_generate", "audio")
+assert(wrong_route[0] == "ERR", "A video task with audio modality must be rejected.")
+
+make request := {
+    "schema": "dind.reaper-neural-request.v1",
+    "request_id": "dind-nn-acceptance-001",
+    "task_id": "storyboard-001",
+    "task": "director_reasoning",
+    "modality": "text",
+    "payload_ref": "project://acceptance/shot-brief",
+    "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "privacy_mode": "local_only",
+    "batch_size": 1,
+    "deadline_ms": 30000,
+    "memory_mib": 2048,
+    "external_transfer": false,
+    "operator_approved": false,
+    "rights_ref": ""
+}
+make request_report := neural["validate_request"](request)
+assert(request_report[0] == "OK", "Local-only, bounded RVoid request must pass policy validation.")
+
+make model := {
+    "model_id": "rvoid-code-small",
+    "provider_id": "reaper.rvoid.runtime.v1",
+    "family": "decoder_only_transformer",
+    "lifecycle": "bound",
+    "artifact_ref": "models/rvoid-code/weights.npz",
+    "artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "tokenizer_id": "rvoid-byte-bpe-v1",
+    "tokenizer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "provenance_ref": "source://approved-rvoid-corpus",
+    "rights_ref": "license://rvoid-model-and-data"
+}
+make action := neural["prepare_inference_action"](request, model)
+assert(action[0] == "HOST_ACTION_REQUIRED", "Bound RVoid request must produce a host dispatch action.")
+assert(action[1]["provider_id"] == "reaper.rvoid.runtime.v1", "Host action must preserve provider identity.")
+assert(action[1]["execution_status"] == "HOST_ACTION_REQUIRED", "Planning must not pretend to execute inference.")
+
+make bad_request := {
+    "schema": "dind.reaper-neural-request.v1",
+    "request_id": "dind-nn-acceptance-002",
+    "task_id": "remote-video",
+    "task": "video_generate",
+    "modality": "video",
+    "payload_ref": "project://acceptance/video",
+    "input_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "privacy_mode": "remote_allowed",
+    "batch_size": 1,
+    "deadline_ms": 30000,
+    "memory_mib": 4096,
+    "external_transfer": true,
+    "operator_approved": false,
+    "rights_ref": ""
+}
+make bad_report := neural["validate_request"](bad_request)
+assert(bad_report[0] == "ERR", "External transfer without approval and rights evidence must be denied.")
+
+make expected := {
+    "request_id": "dind-nn-acceptance-001",
+    "input_sha256": request["input_sha256"],
+    "model_id": model["model_id"],
+    "model_sha256": model["artifact_sha256"]
+}
+make result := {
+    "schema": "dind.reaper-neural-result.v1",
+    "request_id": "dind-nn-acceptance-001",
+    "input_sha256": request["input_sha256"],
+    "model_id": model["model_id"],
+    "model_sha256": model["artifact_sha256"],
+    "status": "complete",
+    "uncertainty": 0.12,
+    "output_refs": ["artifact://storyboard/shot-001"],
+    "evidence_refs": ["evidence://model-run/001"],
+    "safety_state": "passed"
+}
+make result_report := neural["validate_neural_result"](expected, result)
+assert(result_report[0] == "OK", "Matching provenance-bearing neural result must pass.")
+
+emit "DIND_REAPER_NEURAL_INTEGRATION:PASS"
