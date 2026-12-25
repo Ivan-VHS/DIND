@@ -3,6 +3,7 @@
 
 import "../src/core.rpr" as core
 import "../src/project.rpr" as project
+import "../src/project_io.rpr" as project_io
 import "../src/timeline.rpr" as timeline
 import "../src/animation.rpr" as animation
 import "../src/camera.rpr" as camera
@@ -17,6 +18,23 @@ make film := project["dind_project_create"](
 )
 assert(kind(film) == "map", "project creation returns a project map")
 assert(project["dind_project_validate"](film)[0], "valid project passes validation")
+assert(project_io["dind_project_path_valid"]("renders/film.dind"),
+    "DIND project file extension is accepted")
+assert(not project_io["dind_project_path_valid"]("renders/film.json"),
+    "untyped JSON files are not accepted as project documents")
+
+make opening := project["dind_scene_create"]("opening", "Opening", 0, 240)
+make project_with_scene := project["dind_project_add_scene"](film, opening[1])
+assert(project_with_scene[0], "scene can be added to project")
+
+make video_track := project["dind_track_create"]("video-main", "Main Picture", "video", "normal")
+make project_with_track := project["dind_project_add_track"](project_with_scene[1], video_track[1])
+assert(project_with_track[0], "video track can be added to project")
+
+make poster := project["dind_asset_create"]("poster", "image", "Character Poster",
+    "assets/poster.png", map_new())
+make project_with_asset := project["dind_project_add_asset"](project_with_track[1], poster[1])
+assert(project_with_asset[0], "image asset can be added to project")
 
 make wrong_fps := project["dind_project_create"](
     "Invalid", 1920, 1080, 27, 240, "acescg"
