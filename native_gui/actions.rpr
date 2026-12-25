@@ -34,6 +34,10 @@ export craft native_action_known(action_id) {
     yield false
 }
 
+export craft native_action_requires_confirmation(action_id) {
+    yield action_id == "project.open" or action_id == "project.save" or action_id == "render.enqueue" or action_id == "generation.submit"
+}
+
 export craft native_action_is_host_effect(action_id) {
     yield action_id == "native.window.close" or action_id == "project.open" or action_id == "project.save" or action_id == "render.enqueue" or action_id == "generation.submit"
 }
