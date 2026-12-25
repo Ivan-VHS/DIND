@@ -5,7 +5,7 @@ export make DIND_CLIP_KINDS := ["video", "image", "audio", "text", "shape", "adj
 
 export craft dind_clip_valid(clip, timeline_frames, track_count) {
     when kind(clip) != "list" or size(clip) != 8 { yield false }
-    when not core["dind_identifier"](clip[0], 96) or not core["dind_identifier"](clip[1], 256) { yield false }
+    when not core["dind_identifier"](clip[0], 96) or not core["dind_relative_path"](clip[1], 256) { yield false }
     when not contains(DIND_CLIP_KINDS, clip[2]) { yield false }
     when not core["dind_integer"](clip[3], 0, timeline_frames) { yield false }
     when not core["dind_integer"](clip[4], 1, timeline_frames) { yield false }
