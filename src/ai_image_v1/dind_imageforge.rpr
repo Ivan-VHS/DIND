@@ -229,10 +229,41 @@ export craft compile_image_edit_job(project_id, target_id, target_role, source_i
     yield compile_imageforge_job(project_id, target_id, target_role, request, approval_id)
 }
 
-export craft validate_imageforge_result(request, result) {
-    when result["status"] != "completed" {
-        yield ["PENDING", "DIND-IMAGE-QC-001: generation job is not completed"]
+export craft normalize_imageforge_job_response(job) {
+    when job["status"] == "queued" or job["status"] == "running" {
+        yield ["PENDING", "DIND-IMAGE-JOB-001: provider generation has not completed"]
     }
+    when job["status"] == "failed" {
+        yield ["ERR", "DIND-IMAGE-JOB-002: " ++ str(job["error"])]
+    }
+    when job["status"] != "completed" {
+        yield ["ERR", "DIND-IMAGE-JOB-003: provider returned an unknown job state"]
+    }
+    when job["result"] == nothing {
+        yield ["ERR", "DIND-IMAGE-JOB-004: completed job has no result payload"]
+    }
+    make result := job["result"]
+    yield ["OK", {
+        "status": job["status"],
+        "generation_id": result["generation_id"],
+        "image_path": result["image_path"],
+        "image_paths": result["image_paths"],
+        "metadata_path": result["metadata_path"],
+        "model": result["model"],
+        "task": result["task"],
+        "seed": result["seed"],
+        "width": result["width"],
+        "height": result["height"],
+        "elapsed_seconds": result["elapsed_seconds"]
+    }]
+}
+
+export craft validate_imageforge_result(request, job_response) {
+    make normalized := normalize_imageforge_job_response(job_response)
+    when normalized[0] != "OK" {
+        yield normalized
+    }
+    make result := normalized[1]
     when len(result["image_path"]) == 0 or len(result["metadata_path"]) == 0 {
         yield ["REJECT", "DIND-IMAGE-QC-002: PNG output and provenance metadata are required"]
     }
@@ -247,6 +278,7 @@ export craft validate_imageforge_result(request, result) {
     }
     yield ["REVIEW", {
         "schema": "dind.generated_image_candidate.v1",
+        "generation_id": result["generation_id"],
         "image_path": result["image_path"],
         "image_paths": result["image_paths"],
         "metadata_path": result["metadata_path"],
