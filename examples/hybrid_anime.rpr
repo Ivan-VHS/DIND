@@ -1,8 +1,16 @@
-# Compile this Reaper request to JSON before invoking the infrastructure host.
-import "../src/dind_hybrid_anime.rpr" as hybrid
+# Reaper compiles all creative production decisions into a versioned plan.
+# The resulting host_request is consumed by the infrastructure-only executor.
+import "../src/dind_hybrid_anime.rpr" as anime
+import "../src/dind_hybrid_production.rpr" as hybrid
 
-make request := hybrid["hybrid_anime_request"]()
-assert(request["schema"] == "dind.hybrid_anime_request.v1", "hybrid request schema must be stable")
-assert(len(request["characters"]) > 0, "identity bible must not be empty")
-assert(len(request["shots"]) > 0, "shot plan must not be empty")
-emit json_encode(request)
+make request := anime["hybrid_anime_request"]()
+make compiled := hybrid["compile_hybrid_production"](
+    request,
+    "local-image-model-selected-in-host"
+)
+assert(compiled[0] == "PLAN_READY", "Reaper hybrid production compiler must validate")
+assert(compiled[1]["schema"] == "dind.hybrid_production_plan.v1", "production plan schema must be stable")
+assert(compiled[1]["production_plan"]["source_language"] == "Reaper", "Reaper owns application logic")
+assert(len(compiled[1]["production_plan"]["identity_stage"]["locks"]) == 1, "identity bible must be compiled")
+assert(len(compiled[1]["production_plan"]["shot_cards"]) == 3, "all authored shots must be compiled")
+emit json_encode(compiled[1]["host_request"])

@@ -29,11 +29,23 @@ workflow instead of replacing it.
 
 ## Reaper remains the creative control plane
 
-src/dind_hybrid_anime.rpr defines the character bible, shot list, locked visual
-direction, keyframe phases, camera/motion prompts, audio inputs and delivery
-intent. examples/hybrid_anime.rpr serializes that request. Python under tools/
-is restricted to host infrastructure: ComfyUI HTTP transport, local file
-movement, FFmpeg execution and evidence persistence.
+src/dind_hybrid_anime.rpr defines the canonical project, character bible,
+scene/shot prompts, keyframe phases, audio inputs and delivery intent.
+src/dind_hybrid_production.rpr compiles that input into
+dind.hybrid_production_plan.v1. Version 1 intentionally requires one canonical
+character reference per shot; multi-character shots fail validation instead of
+silently conditioning only the first character. Extend the host workflow with
+additional identity-image inputs before removing that guard. versioned identity locks, four prompt layers,
+ImageForge reference/keyframe action envelopes, Wan I2V vs. hand-drawn motion
+routes, deterministic seeds, chunk schedules, continuity/anatomy/compositing/QC
+contracts, edit timeline and master-delivery intent.
+
+examples/hybrid_anime.rpr is the production entry point. It calls the Reaper
+compiler and emits the compiled host request. tools/dind_hybrid_pipeline.py
+validates and consumes that Reaper-authored plan. Python is restricted to host
+infrastructure: ComfyUI HTTP transport, local file movement, FFmpeg execution,
+technical probes and evidence persistence. It does not recreate shot prompts,
+choose the motion route or assign generation seeds.
 
 ## ComfyUI workflow setup
 
@@ -48,7 +60,9 @@ the configured project root:
 
 config/hybrid_host.example.json shows the binding map. Replace the example node
 IDs and input names with IDs from each actual API export. The runner checks
-every configured node and input before submitting any generation job. The
+every configured node and input before submitting any generation job. Prompt
+text, negative prompts, per-image seeds, shot routes and stage order come from
+the Reaper-generated production plan; Python does not author substitute prompts. The
 character-sheet and keyframe workflows must return image outputs. The motion
 workflows may return MP4/MOV/WebM/GIF or an ordered image sequence. The
 keyframe-animation graph must consume first and last keyframes; use a workflow
@@ -76,7 +90,8 @@ the runner PATH. Then:
     python -m reaper examples/hybrid_anime.rpr > hybrid_request.json
     python tools/dind_hybrid_pipeline.py --manifest hybrid_request.json --config /etc/dind/hybrid.local.json --dry-run
 
-Review the dry-run output. It validates the Reaper request, all workflow paths,
+Review the dry-run output. It validates the Reaper-compiled production plan,
+identity jobs, every prompt/seed/shot route, all workflow paths,
 configured node/input bindings, media paths and local binaries without
 submitting inference.
 

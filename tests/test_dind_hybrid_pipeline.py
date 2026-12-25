@@ -43,12 +43,55 @@ def sample_manifest():
             ],
         }],
         "audio": {"tracks": [{"path": "audio/master.wav"}]},
+        "production_plan": {
+            "schema": "dind.hybrid_production_plan.v1",
+            "source_language": "Reaper",
+            "execution_status": "PLAN_READY_HOST_APPROVAL_REQUIRED",
+            "approval": {"required": True, "state": "PENDING"},
+            "stage_order": [
+                "identity_bible", "image_first_keyframes", "hybrid_motion",
+                "temporal_stabilization", "compositing", "sound", "master_delivery_and_qc",
+            ],
+            "identity_stage": {"jobs": [{
+                "character_id": "hero",
+                "provider_prompt": "canonical turnaround sheet",
+                "provider_negative_prompt": "identity drift",
+                "provider_seed": 1,
+            }]},
+            "shot_cards": [{
+                "shot_id": "shot-01",
+                "motion_route": {
+                    "mode": "handdrawn_keyframes",
+                    "provider_operation": "animation",
+                    "frame_count": 48,
+                    "positive_prompt": "animate approved first and last poses",
+                    "negative_prompt": "identity drift",
+                },
+                "keyframe_jobs": [
+                    {"keyframe_id": "first", "provider_prompt": "first frame", "provider_negative_prompt": "drift", "provider_seed": 1},
+                    {"keyframe_id": "last", "provider_prompt": "last frame", "provider_negative_prompt": "drift", "provider_seed": 48},
+                ],
+            }],
+            "audio_plan": {"owner": "VentuSample", "tracks": [{"path": "audio/master.wav"}]},
+        },
     }
 
 
 class HybridPipelineTests(unittest.TestCase):
-    def test_valid_manifest_accepts_hybrid_animation_route(self):
+    def test_valid_manifest_accepts_reaper_compiled_hybrid_plan(self):
         validate_manifest(sample_manifest())
+
+    def test_manifest_rejects_non_reaper_production_source(self):
+        manifest = sample_manifest()
+        manifest["production_plan"]["source_language"] = "Python"
+        with self.assertRaisesRegex(PipelineError, "Reaper-authored"):
+            validate_manifest(manifest)
+
+    def test_manifest_rejects_mismatched_shot_route(self):
+        manifest = sample_manifest()
+        manifest["production_plan"]["shot_cards"][0]["motion_route"]["provider_operation"] = "video_i2v"
+        with self.assertRaisesRegex(PipelineError, "motion mode and provider operation disagree"):
+            validate_manifest(manifest)
 
     def test_manifest_rejects_unknown_character_reference(self):
         manifest = sample_manifest()
