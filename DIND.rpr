@@ -10,8 +10,10 @@ make compiled := dind["compile_prompt_to_video"](request)
 assert(compiled[0], "the built-in prompt request must compile")
 
 make plan := compiled[2]
+make production_capabilities := dind["production_capabilities"]()
 emit dind["dind_version"]()
 emit "DIND plan: " ++ plan["plan_id"]
 emit "Queued work orders: " ++ text(plan["job_count"])
 emit "Host adapter required: " ++ text(plan["requires_host_adapter"])
+emit "Production profiles: " ++ text(length(production_capabilities))
 emit "This entry point compiles a plan; it does not claim that a video has already been generated."

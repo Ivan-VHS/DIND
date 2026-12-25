@@ -1,0 +1,70 @@
+# DIND production-profile composer. It augments the existing generation job graph.
+import "profiles.rpr" as profiles
+import "temporal_qc.rpr" as temporal
+import "anatomy_qc.rpr" as anatomy
+import "anime_passes.rpr" as anime
+import "optics_profiles.rpr" as optics
+import "composite_plan.rpr" as composite
+import "delivery_qc.rpr" as quality
+
+export craft production_capabilities() {
+    yield [
+        "production.genre_profiles",
+        "production.character_identity_lock",
+        "production.temporal_continuity",
+        "production.anime_genga_pass",
+        "production.anime_clean_line_pass",
+        "production.anime_cel_shading_pass",
+        "production.anatomy_review",
+        "production.camera_optics_profiles",
+        "production.aces_compositing_plan",
+        "production.vfx_simulation_plan",
+        "production.delivery_quality_gate"
+    ]
+}
+
+export craft compile_production_shot(genre, project, shot, previous_last_frame_ref) {
+    when genre != "anime" and genre != "film" and genre != "cartoon" {
+        yield ["ERR", "DIND-PROD-002", "genre must be anime, film or cartoon"]
+    }
+    make prompt := profiles["compile_prompt"](genre, shot, project["negative_prompt"])
+    when prompt[0] != "OK" { yield prompt }
+    make identity := temporal["build_identity_lock"](project, shot, previous_last_frame_ref)
+    make frame_constraints := temporal["build_frame_constraints"](project, shot)
+    make anatomy_review := anatomy["build_anatomy_review_request"](shot)
+    make composite_plan := composite["build_composite_plan"](shot)
+    make simulation_plan := composite["build_vfx_simulation_request"](shot)
+    make quality_gate := quality["build_quality_gate"](project, shot)
+    vary anime_plan := {"execution_status": "NOT_APPLICABLE"}
+    when genre == "anime" {
+        change anime_plan := anime["build_anime_keying_plan"](shot)
+    }
+    yield ["OK", {
+        "schema": "dind.production_shot_plan.v1",
+        "shot_id": shot["id"],
+        "genre": genre,
+        "prompt": prompt[1],
+        "identity_lock": identity,
+        "frame_constraints": frame_constraints,
+        "anatomy_review": anatomy_review,
+        "anime_passes": anime_plan,
+        "compositing": composite_plan,
+        "vfx_simulation": simulation_plan,
+        "quality_gate": quality_gate,
+        "lens_profile": optics["lens_profile"](shot["lens_profile"]),
+        "film_look": optics["film_look"](shot["film_stock"]),
+        "execution_status": "PLAN_ONLY_PROVIDER_AND_MEDIA_HOST_REQUIRED"
+    }]
+}
+
+export craft validate_temporal_report(expected, report) {
+    yield temporal["validate_temporal_report"](expected, report)
+}
+
+export craft validate_anatomy_report(report) {
+    yield anatomy["validate_anatomy_report"](report)
+}
+
+export craft validate_video_result(expected, result) {
+    yield quality["validate_video_result"](expected, result)
+}

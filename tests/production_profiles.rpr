@@ -1,0 +1,53 @@
+# DIND production profile smoke tests.
+# Run with the Reaper reference runtime from repository root:
+#   python -m reaper tests/production_profiles.rpr
+
+import "../src/dind_main.rpr" as dind
+
+make capabilities := dind["production_capabilities"]()
+assert(contains(capabilities, "production.genre_profiles"), "production profile API must be exposed")
+assert(contains(capabilities, "production.anime_genga_pass"), "anime pass planning must be exposed")
+
+make project := {
+    "seed": 17,
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "negative_prompt": "watermark, identity drift"
+}
+make shot := {
+    "id": "shot-001",
+    "prompt": "A swordswoman turns on a rain-soaked rooftop",
+    "camera_id": "dolly_in",
+    "character_lock": "silver hair, black coat, red scarf",
+    "reference_images": ["character-sheet://swordswoman-v1"],
+    "seed": 18,
+    "style_id": "anime_cinematic",
+    "duration_seconds": 2,
+    "lens_profile": "helios_44_2",
+    "film_stock": "anime_paint",
+    "simulate_cloth": true,
+    "simulate_hair": true,
+    "simulate_particles": true,
+    "simulate_fluid": false,
+    "simulate_destruction": false
+}
+
+make plan := dind["compile_production_shot"]("anime", project, shot, "asset://previous-last-frame")
+assert(plan[0] == "OK", "valid anime production shot must compile")
+assert(plan[1]["anime_passes"]["execution_status"] == "RENDER_PROVIDER_REQUIRED", "anime passes must remain provider-bound")
+assert(plan[1]["identity_lock"]["lock_costume"] == true, "identity lock must include costume")
+assert(plan[1]["compositing"]["working_space"] == "ACEScg", "compositing plan must declare working space")
+
+make film_plan := dind["compile_production_shot"]("film", project, shot, "")
+assert(film_plan[0] == "OK", "film production shot must compile")
+assert(film_plan[1]["anime_passes"]["execution_status"] == "NOT_APPLICABLE", "anime-only passes must not run for film")
+
+make expected := {"minimum_identity_consistency": 0.95, "maximum_flicker_score": 0.08, "maximum_camera_jitter": 0.05, "frame_count": 48}
+make report := {"identity_consistency": 0.99, "flicker_score": 0.02, "camera_jitter_score": 0.01, "missing_frames": 0, "frame_count": 48}
+assert(dind["validate_temporal_report"](expected, report)[0] == "PASS", "clean temporal report must pass")
+
+make anatomy := {"reviewed_frames": 48, "critical_artifacts": 0, "identity_drift": false, "joint_violations": 0}
+assert(dind["validate_anatomy_report"](anatomy)[0] == "PASS", "clean anatomy report must pass")
+
+emit "DIND_PRODUCTION_PROFILES:PASS"
