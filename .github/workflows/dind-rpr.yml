@@ -12,7 +12,7 @@ permissions:
 jobs:
   reaper-conformance:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out DIND
         uses: actions/checkout@v4
@@ -30,6 +30,89 @@ jobs:
       - name: Install pinned Reaper runtime
         working-directory: Reaper
         run: python -m pip install -e .
+      - name: Check out Duck / DAK Reaper contracts
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/DAK
+          ref: 991ec838ca5ab9e8f699092a4440190ea3f7bef4
+          path: DAK
+          sparse-checkout: |
+            DAK/graphics/compositor.rpr
+            integrations/reaper/desktop_shell_profile.rpr
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check out Pytyliki processor evidence contract
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Pytyliki
+          ref: 7c27676428a984ddb0f0e926e12d020eb348f827
+          path: Pytyliki
+          sparse-checkout: |
+            reaper/portfolio/processor/01_logical_threads.rpr
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check out VentuSample audio contracts
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/VentuSample
+          ref: e9eb52fde1b4eea283aebe00f5d7967a3ff9ab02
+          path: VentuSample
+          sparse-checkout: |
+            integrations/reaper/audio_orchestrator.rpr
+            integrations/reaper/audio_shell.rpr
+            integrations/reaper/saas_common.rpr
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check out OPlague read-only evidence contract
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/OPlague
+          ref: f3b173dffc2a2fa8d366c42b57e35d6f3175f516
+          path: OPlague
+          sparse-checkout: |
+            reaper/portfolio/read_only_guard/37_read_capability_count.rpr
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check out Kaskad chromatic harmony engine
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Kaskad
+          ref: 7d77e0dae39070d4c41c2ee13a484ec894eec1e8
+          path: Kaskad
+          sparse-checkout: |
+            reaper/chromatic_harmony.rpr
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check out Potreby presentation contracts
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Potreby
+          ref: b9e26d165d775fd6a1c8dc3f680f7eefdb483747505a30fdd516c89e3bb483eb
+          path: Potreby
+          sparse-checkout: |
+            reaper/presentation_contracts.rpr
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check out SAM merge approval contract
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/SAM
+          ref: dffed03c6702ab5ff0c94fcff7f1e59fb3f80b33d0538aaa480758a881966522
+          path: SAM
+          sparse-checkout: |
+            reaper/portfolio/merge_gate/13_required_approvals.rpr
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check out Kungen learning provenance contract
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Kungen
+          ref: 3ef912e88976dcc36210b3f1d13e980c05764cee9d236d561f77b8e2bbaaa287
+          path: Kungen
+          sparse-checkout: |
+            reaper/portfolio/learning_materials/61_source_count.rpr
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Parse-check DIND entry point and conformance fixtures
         run: |
           python -m reaper --check DIND.rpr
@@ -41,6 +124,8 @@ jobs:
           python -m reaper --check tests/dind_media_hub.rpr
           python -m reaper --check integrations/dind_ecosystem_hub.rpr
           python -m reaper --check tests/dind_ecosystem_hub.rpr
+          python -m reaper --check integrations/peer_runtime.rpr
+          python -m reaper --check tests/dind_peer_runtime.rpr
           python -m reaper --check examples/anime_short.rpr
       - name: Run DIND Reaper conformance suites
         run: |
@@ -49,6 +134,7 @@ jobs:
           python -m reaper tests/dind_ai_video.rpr
           python -m reaper tests/dind_media_hub.rpr
           python -m reaper tests/dind_ecosystem_hub.rpr
+          python -m reaper tests/dind_peer_runtime.rpr
       - name: Check required source files
         run: |
           test -s DIND.rpr
@@ -60,3 +146,15 @@ jobs:
           test -s integrations/dind_ecosystem_hub.rpr
           test -s integrations/ecosystem/capability-mesh.v1.json
           test -s tests/dind_ecosystem_hub.rpr
+          test -s integrations/peer_runtime.rpr
+          test -s tests/dind_peer_runtime.rpr
+          test -s DAK/DAK/graphics/compositor.rpr
+          test -s DAK/integrations/reaper/desktop_shell_profile.rpr
+          test -s Pytyliki/reaper/portfolio/processor/01_logical_threads.rpr
+          test -s VentuSample/integrations/reaper/audio_orchestrator.rpr
+          test -s VentuSample/integrations/reaper/audio_shell.rpr
+          test -s OPlague/reaper/portfolio/read_only_guard/37_read_capability_count.rpr
+          test -s Kaskad/reaper/chromatic_harmony.rpr
+          test -s Potreby/reaper/presentation_contracts.rpr
+          test -s SAM/reaper/portfolio/merge_gate/13_required_approvals.rpr
+          test -s Kungen/reaper/portfolio/learning_materials/61_source_count.rpr
