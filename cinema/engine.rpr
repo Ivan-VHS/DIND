@@ -514,6 +514,7 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
         when shot_plan[0] != "OK" { yield shot_plan }
         each job in shot_plan[1]["jobs"] {
             change job["depends_on_job_ids"] := push(job["depends_on_job_ids"], preflight_job["job_id"])
+            change job["inputs"]["preflight_report_from_job"] := preflight_job["job_id"]
             change jobs := push(jobs, job)
         }
         change shot_terminal_ids := push(shot_terminal_ids, shot_plan[1]["final_shot_job_id"])
@@ -534,6 +535,9 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
             "assembly_policy": "timeline_order_no_implicit_overlap"
         }
     )
+    change assembly_job["depends_on_job_ids"] := push(assembly_job["depends_on_job_ids"], preflight_job["job_id"])
+    change assembly_job["inputs"]["preflight_report_from_job"] := preflight_job["job_id"]
+    change assembly_job["outputs"] := {"media_type": "video", "container": "intermediate_lossless", "frame_count": timeline[1]["frame_count"]}
     change jobs := push(jobs, assembly_job)
 
     make encoder_provider := cinema_resolve_provider(providers, "render.timeline")
@@ -559,6 +563,9 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
             "verify_decode_after_encode": true
         }
     )
+    change encode_job["depends_on_job_ids"] := push(encode_job["depends_on_job_ids"], preflight_job["job_id"])
+    change encode_job["inputs"]["preflight_report_from_job"] := preflight_job["job_id"]
+    change encode_job["outputs"] := {"media_type": "video", "container": delivery["container"], "require_checksum": true}
     change jobs := push(jobs, encode_job)
 
     make master_qc_provider := cinema_resolve_provider(providers, "render.master_qc")
@@ -579,6 +586,9 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
             "verify_audio_mux": false
         }
     )
+    change master_qc_job["depends_on_job_ids"] := push(master_qc_job["depends_on_job_ids"], preflight_job["job_id"])
+    change master_qc_job["inputs"]["preflight_report_from_job"] := preflight_job["job_id"]
+    change master_qc_job["outputs"] := {"report": "dind.master_qc_report.v1", "must_return_numeric_metrics": true}
     change jobs := push(jobs, master_qc_job)
 
     vary blocked_count := 0
