@@ -96,12 +96,45 @@ export craft dind_acescct_encode_channel(linear_ap1) {
     yield (dind_log2_positive(linear_ap1) + 9.72) / 17.52
 }
 
+export craft dind_exp2_bounded(exponent) {
+    when not core["dind_number"](exponent, -24, 16) { yield nothing }
+    vary whole := 0
+    vary fraction := exponent
+    loop while fraction >= 1 {
+        change fraction := fraction - 1
+        change whole := whole + 1
+    }
+    loop while fraction < 0 {
+        change fraction := fraction + 1
+        change whole := whole - 1
+    }
+    make x := fraction * 0.6931471805599453
+    vary term := 1
+    vary total := 1
+    vary index := 1
+    loop while index <= 24 {
+        change term := term * x / index
+        change total := total + term
+        change index := index + 1
+    }
+    loop while whole > 0 {
+        change total := total * 2
+        change whole := whole - 1
+    }
+    loop while whole < 0 {
+        change total := total / 2
+        change whole := whole + 1
+    }
+    yield total
+}
+
 export craft dind_acescct_decode_channel(encoded) {
-    when not core["dind_number"](encoded, -10, 10) { yield nothing }
+    when not core["dind_number"](encoded, -10, 1.4666) { yield nothing }
     when encoded <= DIND_ACESCCT_BREAK_CODE {
         yield (encoded - DIND_ACESCCT_B) / DIND_ACESCCT_A
     }
-    yield 2 ** (encoded * 17.52 - 9.72)
+    make exponent := encoded * 17.52 - 9.72
+    yield dind_exp2_bounded(exponent)
 }
 
 export craft dind_acescct_encode(rgb) {
