@@ -8,6 +8,7 @@ import "../generation/provider_abi.rpr" as provider
 import "../generation/orchestrator.rpr" as orchestrator
 import "../generation/output.rpr" as output
 import "../generation/host_bridge.rpr" as host_bridge
+import "../src/dind_video_registry.rpr" as video_registry
 
 export craft run_generation_smoke() {
     make video_brief := [
@@ -146,10 +147,11 @@ export craft run_generation_smoke() {
     make host_state := host_bridge.host_dispatch_state()
     assert(host_state[0] == "host-adapter-required", "FFI dispatch must remain permissioned behind the host adapter")
 
-    make native_plan := host_bridge.host_generation_plan(video_brief, shots, model, "job-test-plan", "deliveries/job-test-plan.mp4")
+    make native_plan := host_bridge.host_generation_plan(video_brief, shots, model, audio_plan, "job-test-plan", "deliveries/job-test-plan.mp4", "mp4")
     assert(native_plan[0] == "ok", "native Reaper brief must compile into the prompt video pipeline")
-    assert(native_plan[1]["dispatch_manifest"]["schema"] == "dind.host_dispatch.v1", "compiled plan must produce a host dispatch manifest")
-    assert(native_plan[1]["execution_state"] == "queued", "compiled work remains queued until the host executes it")
+    assert(native_plan[1]["schema"] == "dind.generation_plan.v1", "compiled plan must use the native DIND generation schema")
+    assert(native_plan[1]["requires_host_adapter"], "compiled plan must require a permissioned host adapter")
+    assert(native_plan[1]["state"] == "queued", "compiled work remains queued until the host executes it")
     assert(native_plan[1]["job_count"] >= 5, "host plan must include generation, temporal review, master and QC work")
 
     make generated := [
