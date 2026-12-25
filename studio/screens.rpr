@@ -42,11 +42,22 @@ export craft generate_screen() {
     yield ["generate", "Generate", [
         ["generate-title", "heading", "AI generation", "", false],
         ["prompt-label", "heading", "Describe the shot", "", false],
-        ["prompt-placeholder", "text", "Describe action, camera, lighting and visual style.", "", false],
+        ["prompt-placeholder", "text", "Describe the complete video, story, action, camera and visual direction.", "", false],
+        ["content-profile", "text", "Anime · narrative film · documentary · commercial · music video · CGI · social · tutorial", "", false],
+        ["generation-mode", "text", "Text-to-video · image-to-video · video-to-video · reference-guided · script-to-video", "", false],
+        ["video-specification", "text", "Duration · exact FPS · aspect ratio · resolution · quality · output format", "", false],
         ["reference-title", "heading", "Character and style references", "", false],
-        ["consistency-badge", "badge", "Continuity controls", "", true],
-        ["generation-state", "text", "Connect a qualified model provider to enable inference.", "", false],
-        ["submit-generation", "button", "Generate frames", "generation.submit", true]
+        ["consistency-badge", "badge", "Character · style · palette · seed · temporal consistency", "", true],
+        ["storyboard-title", "heading", "Scenes and shot director", "", false],
+        ["storyboard-description", "text", "Break the prompt into scenes, beats, shot ranges, camera and motion direction.", "", false],
+        ["model-title", "heading", "Model and provider router", "", false],
+        ["model-description", "text", "Choose a qualified model or route by mode, duration, resolution, references and audio.", "", false],
+        ["audio-title", "heading", "Audio and subtitles", "", false],
+        ["audio-description", "text", "Dialogue · voiceover · music · ambience · sound effects · aligned subtitles.", "", false],
+        ["delivery-title", "heading", "Video delivery", "", false],
+        ["delivery-description", "text", "Preview or master · MP4/MOV/WEBM · color space · media verification.", "", false],
+        ["generation-state", "text", "Connect a qualified model provider and DIND Host Adapter to enable inference.", "", false],
+        ["submit-generation", "button", "Generate complete video", "generation.submit", true]
     ]]
 }
 
