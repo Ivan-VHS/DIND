@@ -22,6 +22,15 @@ assert(peers["dind_peer_audio_profile_valid"]([48000, 2, "s24le", 512, 40, 60]),
     "VentuSample offline audio profile must validate")
 assert(peers["dind_peer_audio_callback_policy"]() == "admit-realtime-safe-callback",
     "VentuSample real-time callback policy must remain explicit")
+make audio_plan := peers["dind_peer_audio_render_plan"](true, true)
+assert(audio_plan[0] == "dispatch-native-dsp-engine" and size(audio_plan[1]) == 5,
+    "VentuSample must return an offline-worker DSP execution plan")
+make external_audio_plan := peers["dind_peer_audio_render_plan"](false, true)
+assert(external_audio_plan[0] == "deny-external-destination",
+    "VentuSample must reject an external output destination")
+make unapproved_audio_plan := peers["dind_peer_audio_render_plan"](true, false)
+assert(unapproved_audio_plan[0] == "deny-user-approval",
+    "VentuSample must reject an offline render without explicit approval")
 assert(peers["dind_peer_oplague_read_limit_valid"](8), "OPlague read-only capability bound must validate")
 assert(peers["dind_peer_colour_engine_test"](), "Kaskad CASCADE-H 53-model self-test must pass")
 make palette := peers["dind_peer_colour_palette"](0.72, 0.08, 0.4)
