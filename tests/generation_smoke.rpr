@@ -7,6 +7,7 @@ import "../generation/audio_plan.rpr" as audio
 import "../generation/provider_abi.rpr" as provider
 import "../generation/orchestrator.rpr" as orchestrator
 import "../generation/output.rpr" as output
+import "../generation/host_bridge.rpr" as host_bridge
 
 export craft run_generation_smoke() {
     make video_brief := [
@@ -99,6 +100,13 @@ export craft run_generation_smoke() {
     make preflight := orchestrator.generation_preflight(video_brief, story_plan, shots, models, providers, audio_plan, "")
     assert(preflight[0] == "ok", "complete prompt-to-video preflight must pass")
     assert(preflight[1][0] == "plan-ready-backend-required", "preflight must not misrepresent model inference as built-in")
+
+    make host_job := host_bridge.host_job_manifest(video_brief, shots, model, "job-test-002", "deliveries/job-test-002.mp4")
+    assert(host_job[0] == "ok", "validated Reaper generation package must translate to a host job")
+    assert(host_job[1]["schema"] == "dind.job.v1", "host manifest must use the DIND job schema")
+    assert(host_job[1]["operation"] == "video.generate_from_prompt", "text-to-video must resolve to the registered host operation")
+    make host_state := host_bridge.host_dispatch_state()
+    assert(host_state[0] == "host-adapter-required", "FFI dispatch must remain permissioned behind the host adapter")
 
     make generated := [
         "dind.generated-video.v1",
