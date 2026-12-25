@@ -24,7 +24,7 @@ export make DIND_GENERATION_BACKEND_CAPABILITIES := [
 export craft dind_optional_reference_valid(reference) {
     when kind(reference) != "text" or size(reference) > 4096 { yield false }
     when reference == "" { yield true }
-    yield core["dind_text"](reference, 4096)
+    yield core["dind_relative_path"](reference, 4096)
 }
 
 export craft dind_generation_profile_valid(profile) {
@@ -64,7 +64,7 @@ export craft dind_generation_anchors_valid(anchors, frame_start, frame_count, se
         when kind(anchor) != "map" or size(anchor) != 4 { yield false }
         when not ("frame" in anchor) or not core["dind_integer"](anchor.frame, frame_start, frame_start + frame_count - 1) { yield false }
         when anchor.frame <= previous_frame { yield false }
-        when not ("image_uri" in anchor) or not core["dind_text"](anchor.image_uri, 4096) { yield false }
+        when not ("image_uri" in anchor) or not core["dind_relative_path"](anchor.image_uri, 4096) { yield false }
         when not ("seed" in anchor) or not core["dind_integer"](anchor.seed, 0, 2147483646) { yield false }
         when not ("locked" in anchor) or kind(anchor.locked) != "boolean" { yield false }
         when seed_policy == "locked_anchor" and (anchor.locked != true or anchor.seed != seed) { yield false }
@@ -249,7 +249,7 @@ export craft dind_generation_plan(job, granted_capabilities, confirmed) {
         "window_count": dind_temporal_window_count(job.frame_count, job.window.window_size, job.window.overlap),
         "window_size": job.window.window_size,
         "overlap": job.window.overlap,
-        "required_capabilities": dind_generation_required_capabilities(job),
+        "required_capabilities": required,
         "state": "plan-only",
         "dispatch_started": false
     }
