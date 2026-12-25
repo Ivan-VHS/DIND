@@ -34,6 +34,7 @@ export craft cinema_pipeline_stages() {
         ["frame_animation", "animation.frame_generation", "frame_complete_shot_chunks"],
         ["shot_assembly", "video.sequence_assembly", "ordered_complete_shot_frames"],
         ["temporal_quality", "video.temporal_analysis", "identity_anatomy_and_flicker_evidence"],
+        ["conditional_temporal_repair", "video.temporal_repair", "only_when_temporal_qc_requests_repair"],
         ["shot_vfx", "vfx.render_graph", "layered_effects_and_aovs"],
         ["color_transform", "color.aces_transform", "graded_scene_linear_frames"],
         ["sequence_assembly", "video.sequence_assembly", "ordered_sequence_video"],
@@ -616,6 +617,31 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
         "failure_policy": "fail_closed_preserve_sources_require_evidence",
         "publish_policy": "no_master_without_verified_media_and_quality_receipts"
     }]
+}
+
+export craft cinema_extend_with_temporal_repair(plan, repair_result) {
+    when plan["schema"] != "dind.cinema-production.v1" {
+        yield ["ERR", "DIND-CINEMA-0510", "unsupported cinema plan schema"]
+    }
+    when repair_result[0] != "PLAN_READY" or repair_result[1]["schema"] != "dind.job.v1" {
+        yield ["ERR", "DIND-CINEMA-0511", "a valid temporal repair job plan is required"]
+    }
+    each existing_job in plan["jobs"] {
+        when existing_job["job_id"] == repair_result[1]["job_id"] {
+            yield ["ERR", "DIND-CINEMA-0512", "temporal repair job is already present in this plan"]
+        }
+    }
+    vary updated_plan := plan
+    change updated_plan["jobs"] := push(updated_plan["jobs"], repair_result[1])
+    change updated_plan["job_count"] := len(updated_plan["jobs"])
+    when repair_result[1]["planning_state"] != "READY_FOR_HOST" {
+        change updated_plan["blocked_job_count"] := updated_plan["blocked_job_count"] + 1
+        change updated_plan["plan_state"] := "BLOCKED_EXTERNAL_REQUIREMENTS"
+    }
+    when not contains(updated_plan["required_host_capabilities"], "video.temporal_repair") {
+        change updated_plan["required_host_capabilities"] := push(updated_plan["required_host_capabilities"], "video.temporal_repair")
+    }
+    yield ["PLAN_READY", updated_plan]
 }
 
 export craft cinema_make_dispatch_manifest(plan) {
