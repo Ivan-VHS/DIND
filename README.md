@@ -1,178 +1,105 @@
-# DIND — Digital Image & Narrative Director
+# DIND AI Production Studio 5.0
 
-**DIND is a Reaper-native animation, video and production workspace.** It targets anime, frame-by-frame 2D animation, hybrid 2D/3D, motion design, editorial, VFX, compositing and finishing.
+Reaper-native production control plane for AI anime, animation, cartoons and films.
 
-All authored DIND application and domain logic in this repository is written in **Reaper .rpr**. JSON files are project and adapter data, Markdown files are documentation, and GitHub Actions YAML is verification infrastructure—not a second application language.
+## Source layout
 
-> **Current maturity:** DIND now has a substantial executable project/workflow core and deterministic creative-production contracts. It is **not yet a production-ready GUI editor, pixel renderer, AI inference runtime or video mastering system**. The UI, media, GPU, codec and model backends remain explicit host integration gates.
+- `dind_studio.rpr` — stable public entry point.
+- `src/dind_studio.rpr` — production orchestration and typed work-order plans.
+- `tests/test_dind_studio.rpr` — acceptance fixture for the complete production plan.
 
-## Run the Reaper application
+## Production pipeline
 
-Requirements: Python 3.12+ and the pinned Reaper reference runtime.
+1. Director profile and dramatic intent.
+2. Scene coverage, shot direction and storyboard panels.
+3. Revision-locked character bible, model sheets, turnaround and expressions.
+4. Approved pose-to-pose keyframe generation (genga).
+5. Root, body, facial and camera motion controls.
+6. Pose-conditioned inbetween animation (douga), chunked video generation and frame handoff.
+7. Identity, anatomy, palette, camera-axis and temporal consistency gates with bounded two-pass repair and mandatory re-QC.
+8. Layered VFX/CGI, AOVs and compositing plans.
+9. Motivated lighting, color script, grade and display transform.
+10. Dialogue/ADR, Foley, ambience, score, stem mix, picture encode, mux and master QC.
 
-~~~sh
-python -m reaper DIND.rpr
-~~~
+## Reaper API
 
-The entry point opens the command-driven DIND workspace. Start with help, then create a project or open an existing .dind.json project file. The studio command prints the semantic workspace layout and readiness summary.
+Import the root module and call:
 
-### Main command groups
+```rpr
+import "dind_studio.rpr" as dind
 
-| Group | Commands | Purpose |
-|---|---|---|
-| Project | new, open, summary, show, check, save | Project lifecycle, validation and overview |
-| Editorial | scene, shot, track, asset, clip | Scene/shot breakdown, tracks and media references |
-| Timeline edits | move-clip, trim-left, trim-right, split-clip, remove-clip | Non-destructive frame-based clip edits |
-| Animation | animation-new, animation-key, animation-sample, exposure-check, rig-check | Sidecar takes, scalar animation, cel sheets and pose validation |
-| Storyboard/VFX | storyboard-check, composite-check | Virtual-camera storyboard and DAG validation |
-| Rendering | render-plan, render-preflight, delivery | Chunk plans, host capability preflight and delivery manifests |
-| AI | ai-request, ai-video-plan | Validated generation requests and provider job envelopes |
-| Production | task, task-status, review, review-status | Department queues, approval and revision gates |
-| Help | studio, capabilities, help, quit | Workspace information and capability status |
+make result := dind["build_director_production_plan"](request)
+assert(result[0] == "PLAN_READY", "DIND production plan must validate")
+```
 
-The JSON sidecar commands expect explicit data documents. Their shape is checked before DIND accepts the operation; they never start a native renderer or an AI provider by themselves.
+The request object contains:
 
-## What is implemented in Reaper source
+- `project`: project id/title, kind, style, fps, dimensions and color space.
+- `scenes`: ordered scene records with slugline/story beat, location/time and sound prompts.
+- `shots`: shot ids, scene references, framing, staging, blocking, camera direction, keyframes, motion, VFX and lighting.
+- `characters`: canonical designs with revision, face/body/silhouette/costume/palette, signature features, references and invariants.
+- `director`, `grade`, `audio`, `provider`, `workflow`, `delivery`: explicit production profiles.
 
-### Project and editorial core
+See `tests/test_dind_studio.rpr` for an executable example fixture.
 
-- Versioned project state with scenes, shots, tracks, assets, clips, tasks, reviews, render jobs, delivery manifests and revision events.
-- Rational frame-rate declarations and integer frame indices, including common integer and fractional rates.
-- Half-open timeline intervals [start, end) with source in-points and explicit layer ordering.
-- Clip move, left/right trim, split with source-continuous ranges, and non-ripple remove.
-- Project validation, duplicate-ID protection, task lifecycle transitions, shot readiness gates and review approval.
-- Deterministic frame-range render chunk planning and delivery metadata.
+## Execution contract
 
-### Anime and animation contracts
+The Reaper module creates deterministic `dind.job.v1` work orders. It does not claim that a plan is a rendered film.
 
-- Scalar keyframe channels with hold, linear, ease-in, ease-out and smoothstep interpolation.
-- Animation takes with ordered numeric channels and frame evaluation.
-- Exposure-sheet validation for key, breakdown, inbetween, hold and blank cells, including layer-overlap checks.
-- Deterministic douga/inbetween frame schedules.
-- Storyboard shots with virtual-camera move descriptors and a curated vintage-lens metadata catalogue.
-- Character-rig and pose validation using authored bone lengths, tolerances and temporal joint-displacement limits.
-- Bounded 2D point-particle kinematics under constant acceleration.
+A separately installed and permissioned **DIND Host Adapter** must:
+- validate provider workflow graphs and required model capabilities;
+- require approval for generation, motion, VFX, grade, sound and encode actions;
+- submit, poll, cancel and resume provider jobs with idempotency keys;
+- resolve dependent video chunks by passing the preceding chunk's final frame;
+- retrieve media and QC evidence, verify checksums and persist artifact manifests;
+- run media processing, compositing, audio DSP, encoding and muxing.
 
-These modules validate timing, metadata and authored constraints. They do not rasterize cels, draw strokes, deform a production character rig or simulate fluids, cloth and rigid bodies.
+A job stays host-required until the adapter returns an artifact and evidence. Failed or incomplete jobs must not be represented as completed masters.
 
-### Compositing and render planning
+## Runtime
 
-- Compositor node descriptors and cycle detection with deterministic topological evaluation order.
-- Render profile contracts for EXR/PNG/TIFF sequences, ProRes, DNxHR, H.264, HEVC and AV1 targets.
-- Bit-depth and HDR profile validation.
-- Preflight requirements derived from the profile and active graph nodes: decode, frame graph, encoder, GPU, color, VFX and audio capabilities.
-- Fail-closed host capability comparison and structured render-result validation.
+With the Reaper runtime installed:
 
-A READY_TO_SUBMIT result means only that a declared capability set satisfies the preflight contract. It does **not** mean a renderer was submitted or a frame was rendered.
+```sh
+python -m reaper --check dind_studio.rpr
+python -m reaper tests/test_dind_studio.rpr
+```
 
-### AI image/video planning
+The compiler/runtime must be present to execute the acceptance test. Structural inspection alone is not a substitute for compiler validation or a real provider render.
 
-The generic AI request module validates image, frame, sequence, video, inbetween, upscale and restoration request manifests.
+## Advanced prompt-to-video engine
 
-The AI-video module adds:
+The advanced Reaper-native prompt-to-video extension is available at
+`src/ai_video_v4/dind_main.rpr` (engine 4.1.0), with compatibility entry
+points exposed from `src/dind_main.rpr`.
 
-- Text-to-video, image-to-video, video-to-video, keyframe-to-video and storyboard-to-video request modes.
-- Provider/model/checkpoint hashes, precision and capability descriptors.
-- Temporal windows with overlap, anchor frames, deterministic per-frame seeds and frame-rate-locked timestamps.
-- Reference, pose, depth, edge, optical-flow, segmentation, camera and mask conditioning declarations.
-- Fictional-character identity continuity and consent/rights gates for real-person likenesses.
-- Quality metric gates, frame-result provenance validation and delivery manifest construction.
+The prompt-first path turns a free-form prompt into an approved storyboard
+request, validates model-produced shot plans, then builds provider-neutral
+generation, continuity, animation, VFX/compositing, NLE and delivery plans.
+Provider contracts include local ComfyUI, Comfy API v2 and generic asynchronous
+HTTP adapters.
 
-A job remains awaiting_provider_host; a film plan remains planned_not_rendered. DIND does not include a production image/video checkpoint or perform model inference in this repository.
+See [AI Video Engine 4.1 integration](docs/AI_VIDEO_ENGINE_4_1.md) for the
+source map, examples, test entry point and execution boundaries. The engine
+plans and validates jobs; actual inference, media transfer, compositing and
+encoding remain responsibilities of an explicitly configured and approved
+DIND Host Adapter.
 
-### Media ecosystem routing
 
-The Reaper media hub is the policy entry point for peer engines:
+## Local AI image generation
 
-- Audio work is routed to **VentuSample** through an offline host adapter; DIND does not duplicate its DSP engine.
-- Procedural image/geometry work can be routed to Reaper's generative runtime when that runtime is bound.
-- Sprite/frame work is gated on the Potreby adapter and complete frame metadata.
-- Neural jobs require an explicitly bound backend, verified model artifacts, correct data-transfer policy and worker execution—not real-time audio callbacks.
-- Video export requires both a renderer and a codec adapter.
-
-Capability maps under integrations are inventory data, not runtime discovery. A repository being present on GitHub does not by itself make its engine executable inside DIND. See ARCHITECTURE.md and docs/INTEGRATION_MATRIX.md.
-
-## Workspace layout
-
-~~~text
-DIND.rpr
-src/
-  dind_app.rpr              Interactive Reaper command surface
-  dind_core.rpr             Versioned project, timeline and production state
-  dind_timeline.rpr         Clip move/trim/split/remove
-  dind_animation.rpr        Animation takes, numeric channels and exposures
-  dind_ai.rpr               Generic AI request contract
-  dind_ai_video.rpr         Temporal video-generation job planning
-  core/contracts.rpr        Shared identifiers, numeric and path contracts
-  domain/project.rpr        Versioned project document
-  timeline/timeline.rpr     Frame timeline validation and overlap analysis
-  animation/                Keyframes, exposure sheets, rigs, storyboard, lens data
-  render/                   Compositor DAG and render preflight
-  ui/shell.rpr              Semantic studio shell description
-  quality/gates.rpr         Production evidence and release gates
-  vfx/point_particles.rpr   Deterministic particle kinematics
-integrations/
-  dind_media_hub.rpr        Explicit modality-to-adapter admission
-  audio/                    VentuSample capability inventory
-  neural/                   Model/runtime readiness inventory
-  visual/                   Procedural and frame/animation inventory
-  video/                    Timeline-to-export dependency inventory
-tests/                      Reaper conformance suites
-examples/anime_short.rpr    Hybrid anime-shot planning example
-docs/                       Architecture, integration and production notes
-~~~
-
-## Verification
-
-The GitHub Actions workflow installs a pinned Reaper runtime and its standard library, parse-checks the entry point and test fixtures, then executes these Reaper suites:
+DIND uses Reaper ImageForge as its local image-generation provider for style frames, character and environment concepts, props, and approved still-image references. Start the provider from the Reaper repository with:
 
 ~~~sh
-python -m reaper --check DIND.rpr
-python -m reaper tests/dind_conformance.rpr
-python -m reaper tests/dind_studio_conformance.rpr
-python -m reaper tests/dind_ai_video.rpr
-python -m reaper tests/dind_media_hub.rpr
+python -m pip install -e '.[imageforge]'
+reaper-imageforge serve --host 127.0.0.1 --port 8765
 ~~~
 
-A passing source conformance suite proves the Reaper logic and contracts exercised by those tests. It does not prove GUI usability, render quality, codec compatibility, model availability or production-scale performance.
-
-## Production readiness gates
-
-The project must remain marked **not production-ready** until evidence exists for all of the following:
-
-1. Native desktop shell, viewer, drawing surface, tablet input, undo/redo and crash recovery.
-2. Real media import, demux/decode, synchronized playback, proxy generation and waveform/thumbnail caches.
-3. Executable 2D drawing, cel/paint tools, rig deformation, 3D scene evaluation and deterministic simulations.
-4. Pixel-executing VFX compositor: alpha, masks, keying, roto, tracking, optical flow, stabilization, deep compositing and AOV handling.
-5. Qualified color pipeline: ACES transforms, LUT processing, HDR monitoring/output and reference-display validation.
-6. Audio playback/mixing/dubbing/final mux through the VentuSample adapter.
-7. Production renderer and codec/muxer with ProRes/DNxHR/EXR/AV1 acceptance, audio/video sync, cancellation and recovery.
-8. AI model/provider adapter, verified checkpoints, licensing/provenance, temporal consistency and quality evaluation.
-9. Reproducible builds, security review, memory/performance budgets, soak tests and human release approval.
-
-See ROADMAP.md and docs/AI_VIDEO_GENERATION_V1.md. Until these gates pass, render and AI operations are planning/validation only; DIND must not present an uncreated frame, master or model output as complete.
+DIND owns the creative context and review workflow; Reaper owns model loading and inference. The service does not bundle foundation-model weights. Generated stills are candidate assets, not finished animated shots. See [ImageForge integration v1](docs/IMAGEFORGE_INTEGRATION_V1.md).
 
 
-## Cross-repository Reaper runtime bridge
+Reaper-native still-image orchestration is exposed in \`src/ai_image_v1/dind_imageforge.rpr\` and from both DIND Studio APIs. Its contract fixture is \`tests/test_dind_imageforge.rpr\`:
 
-DIND now has a single peer runtime bridge that imports the actual public .rpr modules selected from all nine inspected peer repositories. The bridge uses sparse, revision-pinned checkouts in CI; peer implementation source remains in its owner repository.
-
-Run these commands in a DIND session:
-
-- ecosystem — list all nine repository owners, capabilities and adapter states.
-- ecosystem-check — validate the shared inventory and fail-closed defaults.
-- media-hub — show neural, audio, visual, animation and video route outcomes.
-- peer-smoke — run cross-repository Reaper conformance checks for Mora/DAK graphics, Reaper procedural generators, Pytyliki host limits, VentuSample audio admission, OPlague read-only policy, Kaskad CASCADE-H, Potreby visual profile, SAM approval threshold and Kungen provenance.
-
-The smoke test verifies module contracts and deterministic procedural outputs. It does not claim that a GPU render, audio DSP export, model inference, device change, frame playback or GitHub merge occurred. A peer operation still needs its dedicated native adapter, verified artifact/provenance and explicit authorization.
-
-For local peer-runtime testing, check out the required peer repositories beside DIND at the pinned revisions recorded in .github/workflows/dind-rpr.yml. The full inventory and limitations are documented in docs/PEER_RUNTIME_BRIDGE.md.
-
-
-## Anime generation and sequence planning
-
-The Reaper-native anime generation layer is available through the anime-plan command. It reads a DIND generation-job JSON data document, validates its prompt blueprint, conditioning references, anchors, action phases, temporal windows, rational frame rate and bounded model profile, then writes a plan-only manifest.
-
-The planner supports declared diffusion and flow-matching profiles, locked-anchor or controlled-jitter seeds, pose/depth/canny/reference-atlas/LoRA conditioning, overlapping temporal windows and explicit frame-sequence/sprite-atlas export requirements. It lists every host capability needed by the requested job and remains blocked until an actual generation host is bound.
-
-The command does not load weights, run ControlNet, generate frames, execute optical flow, write PNG/EXR/WebP files, or build a final movie. The tests/ai_generation.rpr fixture covers the prompt compiler, generation-job validation, temporal windows, seed policy, host-admission states, sequence manifests and atlas geometry.
+~~~sh
+python -m reaper tests/test_dind_imageforge.rpr
+~~~
