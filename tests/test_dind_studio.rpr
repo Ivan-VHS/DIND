@@ -149,6 +149,7 @@ assert(plan[1]["shot_plans"][0]["video_chunks"]["chunks"][1]["job"]["depends_on_
 assert(plan[1]["master"]["picture_assembly_job"]["job_type"] == "media.assemble_picture_timeline", "picture timeline assembly must be a distinct production stage")
 assert(plan[1]["master"]["picture_encode_job"]["payload"]["depends_on_job_keys"][0] == "dind_acceptance_001:picture_assembly", "picture encoding must wait for ordered timeline assembly")
 assert(length(plan[1]["master"]["sound_mix_job"]["payload"]["depends_on_job_keys"]) == 4, "sound master must wait for all four scene audio stems")
+assert(length(plan[1]["shot_plans"][0]["consistency_gate"]["job"]["depends_on_job_keys"]) == 5, "temporal QC must wait for video chunks, VFX, lighting and grade")
 make consistency_report := {"revision": 1, "missing_frames": 0, "critical_anatomy_errors": 1, "identity_similarity": 0.85, "palette_similarity": 0.90, "flicker_score": 0.12, "camera_axis_breaks": 1}
 make repair_plan := studio["build_consistency_repair_plan"](shot, consistency_report)
 assert(length(repair_plan["repairs"]) == 5, "consistency failures must create bounded repair actions")
