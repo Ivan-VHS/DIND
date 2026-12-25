@@ -138,6 +138,7 @@ export craft build_identity_stage(request, image_model_id) {
             "imageforge_job": job_result[1],
             "provider_prompt": job_result[1]["job"]["request"]["body"]["prompt"],
             "provider_negative_prompt": job_result[1]["job"]["request"]["body"]["negative_prompt"],
+            "provider_seed": job_result[1]["job"]["request"]["body"]["seed"],
             "required_outputs": ["front", "three_quarter", "profile", "back", "expression_strip"],
             "review_gate": "HUMAN_IDENTITY_APPROVAL_REQUIRED",
             "automatic_reference_promotion": false
@@ -228,6 +229,7 @@ export craft build_keyframe_image_jobs(request, shot, character_lock, image_mode
             "generation_job": job_result[1],
             "provider_prompt": job_result[1]["job"]["request"]["body"]["prompt"],
             "provider_negative_prompt": job_result[1]["job"]["request"]["body"]["negative_prompt"],
+            "provider_seed": job_result[1]["job"]["request"]["body"]["seed"],
             "approval_required": true,
             "approval_status": "PENDING"
         })
