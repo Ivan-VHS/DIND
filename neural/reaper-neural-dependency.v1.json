@@ -142,6 +142,21 @@
         "tensor"
       ],
       "execution": "DAK host ABI"
+    },
+    {
+      "id": "reaper.rcf.reference.v1",
+      "tasks": [
+        "tensor_ops",
+        "graph_eval",
+        "quantization",
+        "kv_cache"
+      ],
+      "modalities": [
+        "tensor"
+      ],
+      "runtime": "Reaper Compute Fabric bounded native reference",
+      "state": "catalog_only_host_adapter_required",
+      "complete_model_runtime": false
     }
   ],
   "boundaries": {
