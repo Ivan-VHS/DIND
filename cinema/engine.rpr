@@ -404,8 +404,14 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
     }
     make timeline := cinema_compile_timeline(project, sequence_id, shots)
     when timeline[0] != "OK" { yield timeline }
+    when timeline[1]["frame_count"] > 86400 {
+        yield ["ERR", "DIND-CINEMA-0204", "sequence exceeds the host preflight duration limit"]
+    }
     make delivery := nle["build_delivery_plan"](project, codec_id)
     when kind(delivery) == "list" { yield delivery }
+    when delivery["container"] != "mp4" and delivery["container"] != "mov" {
+        yield ["ERR", "DIND-CINEMA-0205", "cinema master delivery requires an MP4 or MOV container"]
+    }
 
     vary jobs := []
     vary shot_terminal_ids := []
@@ -414,17 +420,45 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
         project, sequence_id, "host.validate_request", "sequence",
         "host.preflight", preflight_provider, approval_ref, [],
         {
+            "request": {
+                "schema": "dind.video_request.v1",
+                "project_id": project["project_id"],
+                "request_id": sequence_id,
+                "prompt": "DIND cinema sequence preflight",
+                "negative_prompt": "",
+                "mode": "frame_animation",
+                "style_id": project["style_id"],
+                "width": project["width"],
+                "height": project["height"],
+                "fps": project["fps"],
+                "fps_num": project["fps"],
+                "fps_den": 1,
+                "duration_frames": timeline[1]["frame_count"],
+                "seed": project["seed"],
+                "provider_id": "auto",
+                "model_id": "auto",
+                "references": [],
+                "shot_plan": [],
+                "audio_mode": "none",
+                "output_format": delivery["container"],
+                "output_path": project["output_path"],
+                "max_retries": 2,
+                "consistency_check": true,
+                "repair_flicker": true
+            },
+            "resource_policy": {
+                "max_width": 8192,
+                "max_height": 8192,
+                "max_duration_frames": 86400,
+                "require_project_root": true,
+                "require_secret_store": true,
+                "deny_arbitrary_commands": true
+            },
             "sequence_id": sequence_id,
-            "shot_count": len(shots),
-            "frame_count": timeline[1]["frame_count"],
-            "fps": project["fps"],
-            "width": project["width"],
-            "height": project["height"],
-            "project_root_required": true,
-            "secret_store_required": true,
-            "workflow_validation_required": true
+            "shot_count": len(shots)
         }
     )
+    change preflight_job["outputs"] := {"preflight_report": "dind.preflight_report.v1"}
     change jobs := push(jobs, preflight_job)
     each shot in shots {
         make shot_plan := cinema_build_shot_work_orders(project, sequence_id, shot, providers, approval_ref, max_frames_per_job)
