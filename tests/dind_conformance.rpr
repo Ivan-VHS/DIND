@@ -1,0 +1,85 @@
+# DIND .rpr conformance smoke tests.
+# Run with: python -m reaper tests/dind_conformance.rpr
+
+import "../src/core.rpr" as core
+import "../src/project.rpr" as project
+import "../src/timeline.rpr" as timeline
+import "../src/animation.rpr" as animation
+import "../src/camera.rpr" as camera
+import "../src/compositing.rpr" as composite
+import "../src/color.rpr" as color
+import "../src/render.rpr" as render
+import "../src/studio.rpr" as studio
+import "../src/app.rpr" as app
+
+make film := project["dind_project_create"](
+    "DIND Conformance", 3840, 2160, 24, 2400, "acescg"
+)
+assert(kind(film) == "map", "project creation returns a project map")
+assert(project["dind_project_validate"](film)[0], "valid project passes validation")
+
+make wrong_fps := project["dind_project_create"](
+    "Invalid", 1920, 1080, 27, 240, "acescg"
+)
+assert(get(wrong_fps, "status", "") == "error", "unsupported frame rate is rejected")
+
+make frames := timeline["dind_seconds_to_frames"](2.5, 24)
+assert(frames[0] and frames[1] == 60, "seconds convert to the exact frame grid")
+
+make key_a := timeline["dind_keyframe_create"](0, 0, "linear")
+make key_b := timeline["dind_keyframe_create"](10, 10, "linear")
+make evaluated := timeline["dind_evaluate_keyframes"]([key_a[1], key_b[1]], 5)
+assert(evaluated[0] and evaluated[1] == 5, "linear interpolation evaluates midpoint")
+
+make exposure := animation["dind_inbetween_plan"](0, 9, 3)
+assert(exposure[0] and exposure[1] == [3, 6], "inbetween plan respects drawing exposure")
+
+make pose := core["dind_map_with"]([
+    ["character_id", "hero-a"],
+    ["design_revision", "v1"],
+    ["frame", 1],
+    ["joints", [["elbow_l", 90], ["elbow_r", 100], ["knee_l", 110], ["knee_r", 105]]]
+])
+assert(animation["dind_pose_valid"](pose), "pose channels validate against joint constraints")
+
+assert(camera["dind_lens_profile"]("Helios-44-2")[0], "Helios-44-2 profile is registered")
+assert(camera["dind_lens_profile"]("Industar-61 L/Z")[0], "Industar-61 L/Z profile is registered")
+assert(not camera["dind_lens_profile"]("Imaginary-Glass")[0], "unknown lens profiles are rejected")
+
+make source_node := composite["dind_composite_node"]("source", "footage", [])
+make grade_node := composite["dind_composite_node"]("grade", "color_grade", ["source"])
+make output_node := composite["dind_composite_node"]("output", "output", ["grade"])
+make valid_graph := composite["dind_composite_graph_validate"]([
+    source_node[1], grade_node[1], output_node[1]
+])
+assert(valid_graph[0], "acyclic compositor graph is accepted")
+
+make cycle_a := composite["dind_composite_node"]("cycle_a", "transform", ["cycle_b"])
+make cycle_b := composite["dind_composite_node"]("cycle_b", "transform", ["cycle_a"])
+assert(not composite["dind_composite_graph_validate"]([cycle_a[1], cycle_b[1]])[0],
+    "compositor dependency cycles are rejected")
+
+make grade := color["dind_grade_create"](0.5, 1.1, 1.0, 3, -2)
+assert(grade[0] and color["dind_grade_valid"](grade[1]), "grade parameter descriptor validates")
+assert(color["dind_mastering_valid"]("rec2020_pq", 10, true),
+    "HDR mastering requires and accepts a ten-bit HDR profile")
+assert(not color["dind_mastering_valid"]("rec2020_pq", 8, true),
+    "HDR mastering rejects eight-bit output")
+
+make render_request := core["dind_map_with"]([
+    ["start_frame", 0],
+    ["end_frame", 240],
+    ["codec", "prores_4444"],
+    ["output_uri", "renders/shot_001.mov"],
+    ["bit_depth", 16],
+    ["hdr_enabled", false]
+])
+make render_result := render["dind_render_plan"](film, render_request, map_new())
+assert(get(get(render_result, "data", map_new()), "executed", true) == false,
+    "render planning never claims execution without a renderer")
+
+assert(studio["dind_studio_scene_valid"](), "DIND semantic workspace passes RGUI scene validation")
+assert(get(app["dind_studio_info"](), "source_language", "") == "Reaper .rpr only",
+    "DIND application declares its canonical source language")
+
+emit "DIND_RPR_CONFORMANCE:PASS"
