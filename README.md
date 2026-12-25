@@ -103,3 +103,33 @@ Reaper-native still-image orchestration is exposed in \`src/ai_image_v1/dind_ima
 ~~~sh
 python -m reaper tests/test_dind_imageforge.rpr
 ~~~
+
+## Unified Reaper Cinema Production Engine v1
+
+The new `cinema/engine.rpr` module unifies DIND's existing video, ImageForge, animation, timeline, compositing and QC contracts into a single Reaper-native sequence compiler. It produces frame-accurate sequence placements, exposure sheets, approved keyframe work orders, dependent frame-generation chunks, temporal-QC jobs, QC-gated compositing jobs, master encoding and final master-QC work orders.
+
+The public facade is exposed through `src/dind_main.rpr`:
+
+~~~rpr
+import "src/dind_main.rpr" as dind
+
+make plan := dind.compile_cinema_sequence(
+    project,
+    "sequence-main",
+    shots,
+    providers,
+    approval_ref,
+    "h264",
+    24
+)
+
+assert(plan[0] == "PLAN_READY", "cinema production plan must validate")
+make dispatch := dind.cinema_dispatch_manifest(plan)
+assert(dispatch[0] == "OK", "host dispatch must be ready")
+~~~
+
+The engine uses zero-based, half-open frame ranges, deterministic job IDs and idempotency keys, explicit chunk dependencies, provider capability routing, approval references and a host preflight gate. Providers must be configured as qualified and declare the required DIND Host Contract capability. Credentials stay in the host secret store.
+
+`PLAN_READY` is a validated work graph, not a claim that a model ran or an MP4 exists. Actual AI inference, GPU execution, media transfer, compositing, encoding and evidence collection remain the responsibility of the separately installed and permissioned DIND Host Adapter. Master delivery is accepted only after media metadata/decode checks, a SHA-256 receipt and temporal-QC evidence pass.
+
+See [Cinema Production Engine v1](docs/CINEMA_PRODUCTION_ENGINE_V1.md), [acceptance test](tests/test_cinema_engine.rpr) and [example](examples/cinema_sequence.rpr).
