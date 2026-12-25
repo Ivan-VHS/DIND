@@ -1,0 +1,34 @@
+import "bridge.rpr" as bridge
+import "validation.rpr" as validation
+import "session.rpr" as session
+
+export craft native_gui_startup_report() {
+    make report := validation.native_gui_report()
+    yield ["native-ui-contract-ready", report[1], report[2], "host-library-required"]
+}
+
+export craft launch_native_studio(library_path, request_id) {
+    when not validation.native_gui_ready_for_host() {
+        yield ["error", "DIND-NGUI-0020", "Native GUI scene failed its Reaper-side validation.", []]
+    }
+    make opened := bridge.open_native_bridge(library_path)
+    when opened[0] != "ok" { yield opened }
+    make current := session.session_create(request_id)
+    make submitted := bridge.submit_native_open(opened, request_id)
+    when submitted[0] != "opened" {
+        bridge.close_native_bridge(opened)
+        yield ["host-unconfirmed", submitted[1], current]
+    }
+    yield ["host-open-acknowledged", submitted[1], current]
+}
+
+export craft native_gui_connection_policy() {
+    yield [
+        "opt-in",
+        "native FFI permission required",
+        "trusted host adapter required",
+        "adapter must use Reaper RGUI native host ABI v1",
+        "no automatic library loading",
+        "no false visible state before host acknowledgement"
+    ]
+}
