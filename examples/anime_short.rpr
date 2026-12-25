@@ -4,6 +4,7 @@ import "../src/domain/project.rpr" as projects
 import "../src/timeline/timeline.rpr" as timeline
 import "../src/animation/keyframes.rpr" as animation
 import "../src/animation/storyboard.rpr" as storyboard
+import "../src/animation/exposure.rpr" as exposure
 import "../src/render/compositor.rpr" as compositor
 import "../src/render/pipeline.rpr" as render
 
@@ -17,6 +18,15 @@ make shots := [
     ["shot-03", "scene-crossing", 336, 240, "Tracking shot through the neon street", "industar-61-lz", "tracking", ["hero", "support"]]
 ]
 assert(storyboard["dind_storyboard_validate"](shots, project.duration_frames)[0] == "OK", "storyboard must validate")
+
+make exposure_cells := [
+    ["hero-a", "hero-genga-0001", 0, 0, 2, "key", "hero"],
+    ["hero-b", "hero-douga-0002", 0, 2, 2, "inbetween", "hero"],
+    ["hero-c", "hero-douga-0003", 0, 4, 2, "inbetween", "hero"],
+    ["hero-d", "hero-douga-0004", 0, 6, 2, "inbetween", "hero"],
+    ["bg-hold", "background-0001", 1, 0, 576, "hold", "background"]
+]
+assert(exposure["dind_exposure_sheet_validate"](exposure_cells, project.duration_frames, 8)[0] == "OK", "exposure sheet must validate")
 
 make position_x := animation["dind_keyframes_evaluate"](
     [[0, -120, "linear"], [72, 0, "ease_out"], [144, 24, "smoothstep"]], 108
@@ -51,6 +61,7 @@ make plan := render["dind_render_plan"](project, clips, 8, nodes, edges, profile
 
 emit "DIND ANIME SHORT — SOURCE PLAN"
 emit "Storyboard shots: " ++ text(size(shots))
+emit "Exposure cells: " ++ text(size(exposure_cells))
 emit "Hero X at frame 108: " ++ text(position_x[1])
 emit "Focus distance at frame 96: " ++ text(camera_focus[1])
 emit "Compositor preflight: " ++ plan[0]
