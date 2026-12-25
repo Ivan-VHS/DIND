@@ -228,9 +228,12 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
     make frame_plan := cinema_build_frame_plan(project, shot)
     when frame_plan[0] != "OK" { yield frame_plan }
     make image_provider := cinema_resolve_provider(providers, "image.keyframe_generation")
-    make motion_provider := cinema_resolve_provider(providers, "video.image_to_video")
+    make motion_provider := cinema_resolve_provider(providers, "animation.frame_generation")
+    when motion_provider[0] == "OK" and max_frames_per_job > motion_provider[1]["max_frames_per_job"] {
+        yield ["ERR", "DIND-CINEMA-0103", "requested chunk size exceeds the qualified animation provider limit"]
+    }
     make qc_provider := cinema_resolve_provider(providers, "video.temporal_analysis")
-    make composite_provider := cinema_resolve_provider(providers, "compositing.graph_render")
+    make composite_provider := cinema_resolve_provider(providers, "compositing.graph")
 
     vary jobs := []
     vary keyframe_job_ids := []
