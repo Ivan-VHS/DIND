@@ -166,6 +166,41 @@ make no_approval_plan := cinema.cinema_compile_sequence(project, "sequence-no-ap
 assert(no_approval_plan[0] == "PLAN_READY", "approval preflight should still produce an inspectable plan")
 assert(no_approval_plan[1]["blocked_job_count"] == no_approval_plan[1]["job_count"], "all inference and render jobs require approval")
 
+make master_result := {
+    "provider_status": "completed",
+    "frame_count": 96,
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "artifact_uri": "file:///dind/deliveries/cinema-acceptance-001.mp4",
+    "artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "decode_ok": true,
+    "missing_frames": 0,
+    "black_frames": 0
+}
+make master_qc_report := {
+    "schema": "dind.master_qc_report.v1",
+    "decision": "PASS",
+    "frame_count": 96,
+    "artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "checksum_verified": true,
+    "color_metadata_valid": true,
+    "decode_ok": true
+}
+make master_acceptance := cinema.cinema_validate_master_acceptance(project, plan[1]["sequence"], master_result, master_qc_report)
+assert(master_acceptance[0] == "PASS", "a matching verified master and QC report must be publishable")
+assert(master_acceptance[1]["publishable"] == true, "master publication must require the full evidence gate")
+make mismatched_qc := {
+    "schema": "dind.master_qc_report.v1",
+    "decision": "PASS",
+    "frame_count": 96,
+    "artifact_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "checksum_verified": true,
+    "color_metadata_valid": true,
+    "decode_ok": true
+}
+assert(cinema.cinema_validate_master_acceptance(project, plan[1]["sequence"], master_result, mismatched_qc)[0] == "REJECT", "master QC evidence must match the encoded artifact checksum")
+
 make repair_plan := cinema.cinema_plan_temporal_repair(
     project,
     "sequence-main",
