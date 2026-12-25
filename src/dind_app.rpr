@@ -12,6 +12,8 @@ import "ui/shell.rpr" as shell
 import "quality/gates.rpr" as quality
 import "dind_ai.rpr" as ai
 import "dind_ai_video.rpr" as ai_video
+import "animation/prompt.rpr" as anime_prompt
+import "animation/generation.rpr" as anime_generation
 import "../integrations/dind_ecosystem_hub.rpr" as ecosystem
 import "../integrations/dind_media_hub.rpr" as media_hub
 import "../integrations/peer_runtime.rpr" as peers
@@ -25,11 +27,11 @@ export make DIND_COMMANDS := [
     "animation-new", "animation-key", "animation-sample",
     "exposure-check", "rig-check", "storyboard-check", "composite-check",
     "render-preflight", "ai-request", "ai-video-plan", "studio",
-    "ecosystem", "ecosystem-check", "media-hub", "peer-smoke"
+    "ecosystem", "ecosystem-check", "media-hub", "peer-smoke", "anime-plan"
 ]
 
 export craft dind_app_contract_valid() {
-    when DIND_APP_SCHEMA != "dind.app.v1" or size(DIND_COMMANDS) != 37 { yield false }
+    when DIND_APP_SCHEMA != "dind.app.v1" or size(DIND_COMMANDS) != 38 { yield false }
     yield size(unique(DIND_COMMANDS)) == size(DIND_COMMANDS)
 }
 
@@ -165,6 +167,7 @@ export craft dind_print_help() {
     emit "PROJECT: summary | show | check | capabilities | save | help"
     emit "ECOSYSTEM: ecosystem | ecosystem-check | media-hub"
     emit "PEER RUNTIME: peer-smoke"
+    emit "ANIME AI: anime-plan"
     emit "PIPELINE: scene | shot | track | asset | clip"
     emit "EDIT: move-clip | trim-left | trim-right | split-clip | remove-clip"
     emit "ANIMATION: animation-new | animation-key | animation-sample | exposure-check | rig-check"
@@ -485,6 +488,38 @@ export craft dind_command(state, project_path, command) {
             emit "STATUS: awaiting_provider_host — inference has not started"
         } otherwise {
             emit "AI video plan rejected: " ++ text(result)
+        }
+        yield state
+    }
+    when command == "anime-plan" {
+        make job_path := dind_ask_text("Anime generation job JSON path: ")
+        make output_path := dind_ask_text("Plan output JSON path: ")
+        make job := read_json(job_path)
+        when not anime_generation["dind_generation_job_valid"](job) {
+            emit "ANIME GENERATION REJECTED: invalid job, prompt, anchors, phases, controls or temporal window"
+            yield state
+        }
+        make compiled_prompt := anime_prompt["dind_prompt_compile"](job.prompt)
+        when compiled_prompt[0] != "OK" {
+            emit "ANIME PROMPT REJECTED: " ++ text(compiled_prompt)
+            yield state
+        }
+        make required := anime_generation["dind_generation_required_capabilities"](job)
+        make plan := anime_generation["dind_generation_plan"](job, [], false)
+        when plan[0] == "ERR" {
+            emit "ANIME GENERATION PREFLIGHT ERROR: " ++ text(plan)
+            yield state
+        }
+        emit "ANIME PROMPT COMPILED — " ++ text(compiled_prompt[1].sections) ++ " structured sections"
+        emit "POSITIVE PROMPT: " ++ compiled_prompt[1].positive
+        emit "NEGATIVE PROMPT: " ++ compiled_prompt[1].negative
+        emit "REQUIRED HOST CAPABILITIES: " ++ text(required)
+        emit "GENERATION STATUS: " ++ plan[0]
+        when plan[0] == "BLOCKED" {
+            emit "MISSING HOST CAPABILITIES: " ++ text(plan[1])
+            make saved := write_json(output_path, plan[2])
+            emit "Plan-only manifest saved: " ++ saved
+            emit "No model was loaded and no frame was generated."
         }
         yield state
     }
