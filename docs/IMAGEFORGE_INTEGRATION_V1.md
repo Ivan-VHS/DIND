@@ -24,6 +24,12 @@ Project / Visual Bible / Shot Brief
    Separate animation and video pipeline
 ~~~
 
+## Reaper-native DIND entry points
+
+The Reaper orchestration module is `src/ai_image_v1/dind_imageforge.rpr`. It validates requests, builds approval-bound `dind.job.v1` actions, composes character model-sheet and shot-keyframe prompts, and validates the returned artifact metadata. Both `src/dind_studio.rpr` and `src/ai_video_v4/dind_main.rpr` expose these image-generation operations. The executable contract fixture is `tests/test_dind_imageforge.rpr`.
+
+The Reaper source module plans and validates a local job; only the separately permissioned host adapter can submit it to the Reaper ImageForge HTTP service. Planning is not represented as a completed inference.
+
 ## API lifecycle
 
 1. Query GET /v1/health.
