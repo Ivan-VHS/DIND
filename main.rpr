@@ -2,12 +2,15 @@
 import "studio/boot.rpr" as boot
 import "generation/orchestrator.rpr" as generation
 import "generation/host_bridge.rpr" as host_bridge
+import "generation/anime_pipeline.rpr" as anime
 import "src/dind_main.rpr" as prompt_video
 import "native_gui/boot.rpr" as native_gui
 
 craft main() {
     make report := boot.startup_report()
     make native_report := native_gui.native_gui_startup_report()
+    make anime_stages := anime.anime_pipeline_state()
+    make anime_boundary := anime.anime_execution_boundary()
     emit "DIND — Digital Image & Narrative Director"
     emit "CINEMATIC NOIR / Reaper .rpr"
     emit "Studio state: " ++ text(report[0])
@@ -18,6 +21,9 @@ craft main() {
     emit "Prompt-to-video stages: " ++ text(report[6])
     emit "Video inference state: " ++ text(generation.generation_dispatch_boundary()[0])
     emit "Host dispatch state: " ++ text(host_bridge.host_dispatch_state()[0])
+    emit "Anime pipeline stages: " ++ text(len(anime_stages))
+    emit "Anime source language: " ++ anime_boundary["source_language"]
+    emit "Anime MP4 execution: host adapter and evidence required"
     emit "Prompt video engine: " ++ prompt_video.dind_version()
     emit "Advanced video engine: " ++ prompt_video.advanced_engine_version()
     emit "Prompt storyboard schema: " ++ prompt_video.health_contract()["prompt_schema"]
