@@ -148,6 +148,7 @@ assert(plan[1]["nle_timeline"]["clip_placements"][0]["shot_id"] == "shot_001", "
 assert(plan[1]["delivery_plan"]["container"] == "mp4", "the existing Reaper delivery planner must agree with the MP4 master container")
 assert(plan[1]["character_bible"]["locks"][0]["revision"] == 3, "character revision must be locked")
 assert(length(plan[1]["shot_plans"][0]["keyframes"]["jobs"]) == 2, "each authored keyframe needs a generation job")
+assert(plan[1]["shot_plans"][0]["keyframes"]["jobs"][0]["depends_on_job_keys"][0] == "hero@3:model_sheet", "shot keyframes must wait for the character model-sheet artifact")
 assert(plan[1]["shot_plans"][0]["motion_and_inbetweens"]["interpolation_segments"][0]["inbetween_count"] == 46, "inbetween count must exclude both keyframes")
 assert(length(plan[1]["shot_plans"][0]["video_chunks"]["chunks"]) == 2, "video generation must respect provider chunk limits")
 assert(plan[1]["shot_plans"][0]["video_chunks"]["chunks"][1]["job"]["depends_on_job_keys"][3] == "dind_acceptance_001:shot_001:video:0", "second video chunk must wait for the previous chunk and retain exact frame handoff dependency")
