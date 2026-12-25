@@ -17,6 +17,7 @@ export craft cinema_required_capabilities() {
         "host.preflight",
         "image.keyframe_generation",
         "animation.frame_generation",
+        "video.sequence_assembly",
         "video.temporal_analysis",
         "compositing.graph",
         "render.timeline",
@@ -31,6 +32,7 @@ export craft cinema_pipeline_stages() {
         ["frame_animation", "animation.frame_generation", "frame_complete_shot_chunks"],
         ["temporal_quality", "video.temporal_analysis", "identity_anatomy_and_flicker_evidence"],
         ["shot_compositing", "compositing.graph", "graded_composite_shots"],
+        ["sequence_assembly", "video.sequence_assembly", "ordered_sequence_video"],
         ["master_delivery", "render.timeline", "verified_movie_master"],
         ["master_quality", "render.master_qc", "decode_metadata_and_master_integrity_evidence"]
     ]
@@ -381,18 +383,39 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
         change shot_terminal_ids := push(shot_terminal_ids, shot_plan[1]["final_shot_job_id"])
     }
 
-    make encoder_provider := cinema_resolve_provider(providers, "render.timeline")
-    make encode_job := cinema_build_work_order(
-        project, sequence_id, "delivery.encode_master", "master",
-        "render.timeline", encoder_provider, approval_ref, shot_terminal_ids,
+    make assembly_provider := cinema_resolve_provider(providers, "video.sequence_assembly")
+    make assembly_job := cinema_build_work_order(
+        project, sequence_id, "video.assemble_sequence", "sequence",
+        "video.sequence_assembly", assembly_provider, approval_ref, shot_terminal_ids,
         {
             "sequence_id": sequence_id,
+            "timeline_clips": timeline[1]["clips"],
+            "shot_terminal_job_ids": shot_terminal_ids,
             "frame_count": timeline[1]["frame_count"],
             "fps": project["fps"],
-            "codec": codec_id,
+            "frame_indexing": "zero_based_half_open",
+            "assembly_policy": "timeline_order_no_implicit_overlap"
+        }
+    )
+    change jobs := push(jobs, assembly_job)
+
+    make encoder_provider := cinema_resolve_provider(providers, "render.timeline")
+    make encode_job := cinema_build_work_order(
+        project, sequence_id, "render.timeline_master", "master",
+        "render.timeline", encoder_provider, approval_ref, [assembly_job["job_id"]],
+        {
+            "video_from_job": assembly_job["job_id"],
+            "audio_job_ids": [],
+            "caption_job_ids": [],
+            "output_path": project["output_path"],
             "container": delivery["container"],
             "width": project["width"],
             "height": project["height"],
+            "fps": project["fps"],
+            "duration_frames": timeline[1]["frame_count"],
+            "timebase": "integer_frames",
+            "range_convention": "half_open",
+            "codec": codec_id,
             "color_space": project["color_space"],
             "delivery_plan": delivery,
             "atomic_output_required": true,
@@ -403,10 +426,12 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
 
     make master_qc_provider := cinema_resolve_provider(providers, "render.master_qc")
     make master_qc_job := cinema_build_work_order(
-        project, sequence_id, "delivery.validate_master", "final",
+        project, sequence_id, "render.validate_master", "final",
         "render.master_qc", master_qc_provider, approval_ref, [encode_job["job_id"]],
         {
-            "sequence_id": sequence_id,
+            "depends_on_job": encode_job["job_id"],
+            "output_path": project["output_path"],
+            "checks": ["frame_count", "dropped_frames", "black_frames", "audio_sync", "container", "checksum"],
             "expected_frame_count": timeline[1]["frame_count"],
             "expected_fps": project["fps"],
             "expected_width": project["width"],
