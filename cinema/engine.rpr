@@ -268,6 +268,17 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "pose_or_value": keyframe[1],
             "prompt": shot["prompt"] ++ " Canonical key pose: " ++ str(keyframe[1]),
             "negative_prompt": shot["negative_prompt"],
+            "style_id": shot["style_id"],
+            "global_look": project["global_look"],
+            "camera_id": shot["camera_id"],
+            "lens_profile": shot["lens_profile"],
+            "lighting": shot["lighting"],
+            "composition": shot["composition"],
+            "model_id": shot["model_id"],
+            "sampler": shot["sampler"],
+            "steps": shot["steps"],
+            "guidance": shot["guidance"],
+            "denoise": shot["denoise"],
             "character_lock": shot["character_lock"],
             "reference_images": shot["reference_images"],
             "seed": shot["seed"] + keyframe[0],
@@ -306,6 +317,24 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "identity_lock": shot["character_lock"],
             "reference_images": shot["reference_images"],
             "motion_prompt": shot["motion"],
+            "style_id": shot["style_id"],
+            "global_look": project["global_look"],
+            "camera_id": shot["camera_id"],
+            "lens_profile": shot["lens_profile"],
+            "lighting": shot["lighting"],
+            "composition": shot["composition"],
+            "model_id": shot["model_id"],
+            "sampler": shot["sampler"],
+            "steps": shot["steps"],
+            "guidance": shot["guidance"],
+            "denoise": shot["denoise"],
+            "simulation_flags": {
+                "cloth": shot["simulate_cloth"],
+                "hair": shot["simulate_hair"],
+                "particles": shot["simulate_particles"],
+                "fluid": shot["simulate_fluid"],
+                "destruction": shot["simulate_destruction"]
+            },
             "keyframe_job_ids": keyframe_job_ids,
             "inbetween_mode": shot["inbetween_mode"],
             "timing_curve": shot["timing_curve"],
@@ -363,7 +392,14 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "pass_through_if_no_effects": true,
             "working_space": "scene_linear",
             "preserve_alpha": true,
-            "required_aovs": ["beauty", "emission", "depth", "motion_vector", "cryptomatte"]
+            "required_aovs": ["beauty", "emission", "depth", "motion_vector", "cryptomatte"],
+            "simulation_flags": {
+                "cloth": shot["simulate_cloth"],
+                "hair": shot["simulate_hair"],
+                "particles": shot["simulate_particles"],
+                "fluid": shot["simulate_fluid"],
+                "destruction": shot["simulate_destruction"]
+            }
         }
     )
     change vfx_job["required_capabilities"] := ["compositing.graph", "vfx.render_graph"]
@@ -413,6 +449,8 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
     }
     make timeline := cinema_compile_timeline(project, sequence_id, shots)
     when timeline[0] != "OK" { yield timeline }
+    make edit_plan := nle["build_edit_plan"](project, shots)
+    when kind(edit_plan) == "list" { yield edit_plan }
     when timeline[1]["frame_count"] > 86400 {
         yield ["ERR", "DIND-CINEMA-0204", "sequence exceeds the host preflight duration limit"]
     }
@@ -486,6 +524,7 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
         {
             "sequence_id": sequence_id,
             "timeline_clips": timeline[1]["clips"],
+            "nle_edit_plan": edit_plan,
             "shot_terminal_job_ids": shot_terminal_ids,
             "frame_count": timeline[1]["frame_count"],
             "fps": project["fps"],
@@ -561,6 +600,7 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
         "plan_is_not_execution": true,
         "plan_state": plan_state,
         "sequence": timeline[1],
+        "edit_plan": edit_plan,
         "pipeline_stages": cinema_pipeline_stages(),
         "required_host_capabilities": cinema_required_capabilities(),
         "jobs": jobs,
@@ -623,6 +663,33 @@ export craft cinema_validate_shot_acceptance(project, shot, video_result, tempor
         yield ["REPAIR_REQUIRED", temporal_check]
     }
     yield ["REVIEW", temporal_check]
+}
+
+export craft cinema_plan_temporal_repair(project, sequence_id, shot_id, source_job_id, report_job_id, providers, approval_ref, repair_attempt) {
+    when repair_attempt < 0 or repair_attempt >= 2 {
+        yield ["REVIEW_REQUIRED", "DIND-CINEMA-0501: the bounded temporal repair budget is exhausted"]
+    }
+    when len(sequence_id) == 0 or len(shot_id) == 0 or len(source_job_id) == 0 or len(report_job_id) == 0 {
+        yield ["ERR", "DIND-CINEMA-0502", "sequence, shot, source job and QC report IDs are required"]
+    }
+    make repair_provider := cinema_resolve_provider(providers, "video.temporal_repair")
+    make repair_job := cinema_build_work_order(
+        project, sequence_id ++ "::" ++ shot_id, "video.temporal_repair", str(repair_attempt + 1),
+        "video.temporal_repair", repair_provider, approval_ref, [source_job_id, report_job_id],
+        {
+            "shot_id": shot_id,
+            "video_from_job": source_job_id,
+            "report_from_job": report_job_id,
+            "repair_round": repair_attempt + 1,
+            "repair_budget": 2,
+            "repair_targets": ["identity_drift", "anatomy", "flicker", "motion_jitter", "camera_jitter", "style_drift"],
+            "preserve_original": true,
+            "require_before_after_report": true,
+            "revalidate_every_output_frame": true
+        }
+    )
+    change repair_job["outputs"] := {"media_type": "video", "container": "provider_intermediate", "require_before_after_report": true}
+    yield ["PLAN_READY", repair_job]
 }
 
 export craft cinema_engine_health() {
