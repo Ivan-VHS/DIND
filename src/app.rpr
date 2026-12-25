@@ -96,6 +96,22 @@ export craft dind_run(request) {
             get(request, "start_frame", 0), get(request, "duration_frames", 1)
         )
     }
+    when action == "shot.create" {
+        yield project["dind_shot_create"](
+            get(request, "id", ""),
+            get(request, "scene_id", ""),
+            get(request, "name", ""),
+            get(request, "start_frame", 0),
+            get(request, "duration_frames", 1),
+            get(request, "description", ""),
+            get(request, "camera_profile_id", "")
+        )
+    }
+    when action == "project.add_shot" {
+        yield project["dind_project_add_shot"](
+            get(request, "project", nothing), get(request, "shot", nothing)
+        )
+    }
     when action == "project.add_scene" {
         yield project["dind_project_add_scene"](
             get(request, "project", nothing), get(request, "scene", nothing)
