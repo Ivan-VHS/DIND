@@ -6,6 +6,7 @@ import "dind_host_contract.rpr" as host
 import "dind_host_ffi.rpr" as host_ffi
 import "../generation/feature_pipeline.rpr" as feature
 import "ai_video_v4/dind_main.rpr" as advanced
+import "../generation/anime_short_12s.rpr" as anime_short
 
 export craft dind_version() {
     yield "DIND AI Video Studio 4.2.0"
@@ -58,6 +59,26 @@ export craft close_host_bridge(bridge) {
 
 export craft advanced_engine_version() {
     yield advanced["studio_version"]()
+}
+
+export craft anime_short_12s_plan() {
+    yield anime_short["anime_short_generation_plan"]()
+}
+
+export craft anime_short_12s_pipeline_manifest() {
+    yield anime_short["anime_short_pipeline_manifest"]()
+}
+
+export craft anime_short_12s_summary() {
+    yield anime_short["anime_short_summary"]()
+}
+
+export craft anime_short_12s_audio_handoff() {
+    yield anime_short["anime_short_audio_handoff"]()
+}
+
+export craft anime_short_12s_production_mesh() {
+    yield anime_short["anime_short_production_mesh"]()
 }
 
 export craft advanced_capabilities() {
@@ -143,6 +164,8 @@ export craft health_contract() {
         "prompt_schema": "dind.ai_storyboard_request.v1",
         "advanced_plan_schema": "dind.video_generation_plan.v1",
         "prompt_to_video": "host_storyboard_then_provider_generation",
-        "generic_provider": "generic.async.http.v1"
+        "generic_provider": "generic.async.http.v1",
+        "anime_short_preset": "generation/anime_short_12s.rpr",
+        "anime_short_delivery": "12s; 24fps; 1920x1080; H.264 MP4; host-and-workflow-required"
     }
 }
