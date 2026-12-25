@@ -17,3 +17,15 @@ export craft build_vfx_and_look_plan(project, shot, grade) { yield studio["build
 export craft build_scene_sound_jobs(project, scene, audio) { yield studio["build_scene_sound_jobs"](project, scene, audio) }
 export craft build_master_plan(project, scenes, audio, delivery, shot_count) { yield studio["build_master_plan"](project, scenes, audio, delivery, shot_count) }
 export craft build_director_production_plan(request) { yield studio["build_director_production_plan"](request) }
+
+
+export craft neural_integration_contract() { yield studio["neural_integration_contract"]() }
+export craft neural_provider_catalog() { yield studio["neural_provider_catalog"]() }
+export craft route_neural_task(task, modality) { yield studio["route_neural_task"](task, modality) }
+export craft validate_neural_request(request) { yield studio["validate_neural_request"](request) }
+export craft prepare_neural_inference(request, model) { yield studio["prepare_neural_inference"](request, model) }
+export craft validate_neural_result(expected, result) { yield studio["validate_neural_result"](expected, result) }
+export craft prepare_neural_training(model, dataset, policy, approval) { yield studio["prepare_neural_training"](model, dataset, policy, approval) }
+export craft prepare_neural_tensor_action(request, operation, operand_refs, output_ref, output_shape) { yield studio["prepare_neural_tensor_action"](request, operation, operand_refs, output_ref, output_shape) }
+export craft validate_neural_tensor_result(expected, result) { yield studio["validate_neural_tensor_result"](expected, result) }
+
