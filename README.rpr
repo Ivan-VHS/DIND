@@ -55,6 +55,7 @@
 # Studio identity: studio/brand.rpr
 # Workspace layout: studio/layout.rpr
 # Production blueprint: docs/production_vision.rpr
+# Milestone plan: docs/roadmap.rpr
 #
 export craft repository_profile() {
     yield [
