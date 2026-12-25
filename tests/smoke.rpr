@@ -8,6 +8,7 @@ import "../animation/exposure.rpr" as exposure
 import "../compositing/graph.rpr" as graph
 import "../generation/consistency.rpr" as consistency
 import "../studio/layout.rpr" as layout
+import "generation_smoke.rpr" as generation_smoke
 
 make valid_project := project.project_create("demo-001", "Anime Short", 24, 1, 1920, 1080)
 assert(project.project_valid(valid_project), "valid project must pass")
@@ -26,4 +27,5 @@ assert(graph.graph_valid([[["node-a", "source", []]], []]), "single-node graph m
 assert(not graph.graph_valid([[], [["a", "b", -1]]]), "negative graph input index must fail")
 assert(consistency.continuity_check(["hero", "style-a", "palette-a", [], "fixed"], ["hero", "style-a", "palette-a", [], "fixed"])[0] == "consistent", "stable continuity packet must pass")
 assert(layout.panel_catalog_valid(), "studio panels must pass")
+assert(generation_smoke.run_generation_smoke(), "prompt-to-video generation contracts must pass")
 emit "DIND Reaper smoke contracts: PASS"
