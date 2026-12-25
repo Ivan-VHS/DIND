@@ -1,0 +1,445 @@
+# DIND Cinema Production Engine v1.
+# Reaper is the sole application-logic language. Providers, GPU workers, media
+# codecs and network transports are permissioned host capabilities, never faked
+# by this planner.
+
+import "../src/ai_video_v4/dind_animation.rpr" as animation
+import "../src/ai_video_v4/dind_nle.rpr" as nle
+import "../src/ai_video_v4/dind_quality.rpr" as quality
+import "../generation/temporal_qc.rpr" as temporal
+
+export craft cinema_engine_version() {
+    yield "DIND Cinema Production Engine 1.0.0"
+}
+
+export craft cinema_required_capabilities() {
+    yield [
+        "director.storyboard",
+        "image.keyframe_generation",
+        "video.image_to_video",
+        "vision.temporal_qc",
+        "compositing.graph_render",
+        "media.encode_mux"
+    ]
+}
+
+export craft cinema_pipeline_stages() {
+    yield [
+        ["creative_direction", "director.storyboard", "reviewable_storyboard_and_shot_plan"],
+        ["canonical_keyframes", "image.keyframe_generation", "approved_frame_assets"],
+        ["frame_animation", "video.image_to_video", "frame_complete_shot_chunks"],
+        ["temporal_quality", "vision.temporal_qc", "identity_anatomy_and_flicker_evidence"],
+        ["shot_compositing", "compositing.graph_render", "graded_composite_shots"],
+        ["master_delivery", "media.encode_mux", "verified_movie_master"]
+    ]
+}
+
+export craft cinema_project_valid(project) {
+    when len(project["project_id"]) == 0 { yield false }
+    when project["fps"] < 1 or project["fps"] > 240 { yield false }
+    when project["width"] < 64 or project["width"] > 16384 { yield false }
+    when project["height"] < 64 or project["height"] > 16384 { yield false }
+    when project["width"] % 2 != 0 or project["height"] % 2 != 0 { yield false }
+    when len(project["color_space"]) == 0 { yield false }
+    yield true
+}
+
+export craft cinema_provider_profile_valid(provider) {
+    when len(provider["provider_id"]) == 0 { yield false }
+    when provider["state"] != "qualified" { yield false }
+    when provider["transport"] != "local" and provider["transport"] != "https" { yield false }
+    when len(provider["credential_ref"]) == 0 { yield false }
+    when kind(provider["capabilities"]) != "list" or len(provider["capabilities"]) == 0 { yield false }
+    when provider["max_frames_per_job"] < 1 or provider["max_frames_per_job"] > 10000 { yield false }
+    yield true
+}
+
+export craft cinema_resolve_provider(providers, required_capability) {
+    when kind(providers) != "list" { yield ["BLOCKED", required_capability, "provider registry must be a list"] }
+    each provider in providers {
+        when cinema_provider_profile_valid(provider) and contains(provider["capabilities"], required_capability) {
+            yield ["OK", provider]
+        }
+    }
+    yield ["BLOCKED", required_capability, "no qualified provider advertises the required capability"]
+}
+
+export craft cinema_exposure_step(exposure_mode) {
+    when exposure_mode == "on_ones" { yield ["OK", 1] }
+    when exposure_mode == "on_twos" { yield ["OK", 2] }
+    when exposure_mode == "on_threes" { yield ["OK", 3] }
+    when exposure_mode == "on_fours" { yield ["OK", 4] }
+    yield ["ERR", "DIND-CINEMA-0101", "unsupported exposure mode"]
+}
+
+export craft cinema_build_exposure_sheet(frame_count, exposure_mode) {
+    when frame_count < 1 or frame_count > 1000000 {
+        yield ["ERR", "DIND-CINEMA-0102", "frame count is outside the supported range"]
+    }
+    make step := cinema_exposure_step(exposure_mode)
+    when step[0] != "OK" { yield step }
+    vary exposures := []
+    each frame_index in range(0, frame_count) {
+        when frame_index % step[1] == 0 {
+            make end_frame := min(frame_index + step[1], frame_count)
+            change exposures := push(exposures, {
+                "first_frame": frame_index,
+                "end_frame_exclusive": end_frame,
+                "held_frames": end_frame - frame_index
+            })
+        }
+    }
+    yield ["OK", exposures]
+}
+
+export craft cinema_compile_timeline(project, sequence_id, shots) {
+    when not cinema_project_valid(project) {
+        yield ["ERR", "DIND-CINEMA-0001", "project profile is invalid"]
+    }
+    when len(sequence_id) == 0 {
+        yield ["ERR", "DIND-CINEMA-0002", "sequence id is required"]
+    }
+    when kind(shots) != "list" or len(shots) == 0 {
+        yield ["ERR", "DIND-CINEMA-0003", "sequence must contain at least one shot"]
+    }
+    vary cursor := 0
+    vary clips := []
+    each shot in shots {
+        when len(shot["id"]) == 0 {
+            yield ["ERR", "DIND-CINEMA-0004", "shot id is required"]
+        }
+        when shot["duration_seconds"] <= 0 {
+            yield ["ERR", "DIND-CINEMA-0005", "shot duration must be positive"]
+        }
+        make exact_frames := shot["duration_seconds"] * project["fps"]
+        when exact_frames % 1 != 0 {
+            yield ["ERR", "DIND-CINEMA-0006", "shot duration must resolve to a whole frame count"]
+        }
+        each existing in clips {
+            when existing["shot_id"] == shot["id"] {
+                yield ["ERR", "DIND-CINEMA-0007", "duplicate shot id " ++ shot["id"]]
+            }
+        }
+        make frame_count := int(exact_frames)
+        make clip := {
+            "schema": "dind.timeline-clip.v1",
+            "sequence_id": sequence_id,
+            "shot_id": shot["id"],
+            "track_id": "V1_GENERATED",
+            "order": len(clips),
+            "start_frame": cursor,
+            "end_frame_exclusive": cursor + frame_count,
+            "frame_count": frame_count,
+            "fps": project["fps"],
+            "edit": "straight_cut"
+        }
+        change clips := push(clips, clip)
+        change cursor := cursor + frame_count
+    }
+    yield ["OK", {
+        "schema": "dind.cinema-sequence.v1",
+        "sequence_id": sequence_id,
+        "fps": project["fps"],
+        "frame_indexing": "zero_based_half_open",
+        "frame_count": cursor,
+        "duration_seconds": cursor / project["fps"],
+        "clips": clips,
+        "transition_policy": "explicit_only_no_implicit_overlap"
+    }]
+}
+
+export craft cinema_build_frame_plan(project, shot) {
+    make keyframe_check := animation["validate_keyframes"](project, shot)
+    when keyframe_check[0] != "OK" { yield keyframe_check }
+    make frame_count := int(shot["duration_seconds"] * project["fps"])
+    make exposure := cinema_build_exposure_sheet(frame_count, shot["exposure_mode"])
+    when exposure[0] != "OK" { yield exposure }
+    yield ["OK", {
+        "schema": "dind.frame-plan.v1",
+        "shot_id": shot["id"],
+        "fps": project["fps"],
+        "frame_count": frame_count,
+        "frame_range": [0, frame_count],
+        "frame_indexing": "zero_based_half_open",
+        "evaluation_mode": "every_output_frame",
+        "exposure_mode": shot["exposure_mode"],
+        "exposure_sheet": exposure[1],
+        "keyframe_plan": animation["build_keyframe_plan"](project, shot),
+        "inbetween_mode": shot["inbetween_mode"],
+        "timing_curve": shot["timing_curve"],
+        "identity_lock": shot["character_lock"],
+        "reference_images": shot["reference_images"],
+        "seed_policy": "project_shot_frame"
+    }]
+}
+
+export craft cinema_build_work_order(project, scope_id, operation, discriminator, capability, provider_result, approval_ref, dependencies, payload) {
+    make job_id := project["project_id"] ++ "::" ++ scope_id ++ "::" ++ operation ++ "::" ++ discriminator
+    vary provider_id := "unassigned"
+    vary credential_ref := "none"
+    vary transport := "none"
+    vary job_state := "BLOCKED_PROVIDER_UNAVAILABLE"
+    when provider_result[0] == "OK" {
+        change provider_id := provider_result[1]["provider_id"]
+        change credential_ref := provider_result[1]["credential_ref"]
+        change transport := provider_result[1]["transport"]
+        change job_state := "READY_FOR_HOST"
+    }
+    when len(approval_ref) == 0 {
+        change job_state := "BLOCKED_APPROVAL_REQUIRED"
+    }
+    yield {
+        "schema": "dind.job.v1",
+        "job_id": job_id,
+        "idempotency_key": job_id,
+        "operation": operation,
+        "required_host_capability": capability,
+        "provider_id": provider_id,
+        "provider_transport": transport,
+        "credential_ref": credential_ref,
+        "inputs": payload,
+        "outputs": [{"role": operation, "schema": "dind.media-artifact.v1"}],
+        "depends_on_job_ids": dependencies,
+        "requires_user_approval": true,
+        "approval_ref": approval_ref,
+        "state": job_state,
+        "attempt": 0,
+        "max_attempts": 2,
+        "source_language": "Reaper",
+        "source_extension": ".rpr",
+        "plan_is_not_execution": true
+    }
+}
+
+export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers, approval_ref, max_frames_per_job) {
+    make scope_id := sequence_id ++ "::" ++ shot["id"]
+    make frame_plan := cinema_build_frame_plan(project, shot)
+    when frame_plan[0] != "OK" { yield frame_plan }
+    make image_provider := cinema_resolve_provider(providers, "image.keyframe_generation")
+    make motion_provider := cinema_resolve_provider(providers, "video.image_to_video")
+    make qc_provider := cinema_resolve_provider(providers, "vision.temporal_qc")
+    make composite_provider := cinema_resolve_provider(providers, "compositing.graph_render")
+
+    vary jobs := []
+    vary keyframe_job_ids := []
+    each keyframe in shot["keyframes"] {
+        make discriminator := str(keyframe[0])
+        make job_id := project["project_id"] ++ "::" ++ scope_id ++ "::image.generate_keyframe::" ++ discriminator
+        make keyframe_payload := {
+            "project_id": project["project_id"],
+            "sequence_id": sequence_id,
+            "shot_id": shot["id"],
+            "frame_index": keyframe[0],
+            "pose_or_value": keyframe[1],
+            "prompt": shot["prompt"] ++ " Canonical key pose: " ++ str(keyframe[1]),
+            "negative_prompt": shot["negative_prompt"],
+            "character_lock": shot["character_lock"],
+            "reference_images": shot["reference_images"],
+            "seed": shot["seed"] + keyframe[0],
+            "output_role": "approved_genga_keyframe"
+        }
+        make keyframe_job := cinema_build_work_order(
+            project, scope_id, "image.generate_keyframe", discriminator,
+            "image.keyframe_generation", image_provider, approval_ref, [], keyframe_payload
+        )
+        change jobs := push(jobs, keyframe_job)
+        change keyframe_job_ids := push(keyframe_job_ids, job_id)
+    }
+
+    make chunk_plan := animation["build_chunk_plan"](project, shot, max_frames_per_job)
+    when chunk_plan[0] != "OK" { yield chunk_plan }
+    vary chunk_job_ids := []
+    each chunk in chunk_plan[1] {
+        make discriminator := str(chunk["chunk_index"])
+        make chunk_dependencies := keyframe_job_ids
+        when chunk["depends_on_chunk_index"] >= 0 {
+            make previous_chunk_id := project["project_id"] ++ "::" ++ scope_id ++ "::animation.generate_frame_chunk::" ++ str(chunk["depends_on_chunk_index"])
+            change chunk_dependencies := push(chunk_dependencies, previous_chunk_id)
+        }
+        make chunk_payload := {
+            "project_id": project["project_id"],
+            "sequence_id": sequence_id,
+            "shot_id": shot["id"],
+            "frame_range": [chunk["first_frame"], chunk["end_frame_exclusive"]],
+            "frame_count": chunk["frame_count"],
+            "seed": chunk["seed"],
+            "depends_on_chunk_index": chunk["depends_on_chunk_index"],
+            "overlap_frames": chunk["overlap_frames"],
+            "dependency_policy": chunk["dependency_policy"],
+            "preceding_chunk_final_frame_required": chunk["carry_first_frame"],
+            "identity_lock": shot["character_lock"],
+            "reference_images": shot["reference_images"],
+            "motion_prompt": shot["motion"],
+            "keyframe_job_ids": keyframe_job_ids,
+            "inbetween_mode": shot["inbetween_mode"],
+            "timing_curve": shot["timing_curve"],
+            "exposure_mode": shot["exposure_mode"],
+            "evaluate_every_output_frame": true
+        }
+        make chunk_job := cinema_build_work_order(
+            project, scope_id, "animation.generate_frame_chunk", discriminator,
+            "video.image_to_video", motion_provider, approval_ref, chunk_dependencies, chunk_payload
+        )
+        change jobs := push(jobs, chunk_job)
+        change chunk_job_ids := push(chunk_job_ids, chunk_job["job_id"])
+    }
+
+    make qc_job := cinema_build_work_order(
+        project, scope_id, "vision.temporal_qc", "final",
+        "vision.temporal_qc", qc_provider, approval_ref, chunk_job_ids,
+        {
+            "shot_id": shot["id"],
+            "expected_frame_count": frame_plan[1]["frame_count"],
+            "identity_lock": shot["character_lock"],
+            "checks": ["identity", "anatomy", "flicker", "motion", "camera", "style", "environment"],
+            "repair_budget": 2,
+            "preserve_original_source": true
+        }
+    )
+    change jobs := push(jobs, qc_job)
+
+    make composite_job := cinema_build_work_order(
+        project, scope_id, "compositing.render_shot", "final",
+        "compositing.graph_render", composite_provider, approval_ref, [qc_job["job_id"]],
+        {
+            "shot_id": shot["id"],
+            "source_chunks": chunk_job_ids,
+            "qc_gate": "temporal_qc_must_be_accept",
+            "preserve_source_layers": true,
+            "color_space": project["color_space"],
+            "grade_policy": "project_finishing_profile"
+        }
+    )
+    change jobs := push(jobs, composite_job)
+
+    yield ["OK", {
+        "jobs": jobs,
+        "frame_plan": frame_plan[1],
+        "keyframe_job_ids": keyframe_job_ids,
+        "chunk_job_ids": chunk_job_ids,
+        "quality_job_id": qc_job["job_id"],
+        "final_shot_job_id": composite_job["job_id"]
+    }]
+}
+
+export craft cinema_compile_sequence(project, sequence_id, shots, providers, approval_ref, codec_id, max_frames_per_job) {
+    when not cinema_project_valid(project) {
+        yield ["ERR", "DIND-CINEMA-0201", "project profile is invalid"]
+    }
+    when kind(providers) != "list" {
+        yield ["ERR", "DIND-CINEMA-0202", "provider registry must be a list"]
+    }
+    when max_frames_per_job < 1 or max_frames_per_job > 10000 {
+        yield ["ERR", "DIND-CINEMA-0203", "max_frames_per_job is outside the supported range"]
+    }
+    make timeline := cinema_compile_timeline(project, sequence_id, shots)
+    when timeline[0] != "OK" { yield timeline }
+    make delivery := nle["build_delivery_plan"](project, codec_id)
+    when kind(delivery) == "list" { yield delivery }
+
+    vary jobs := []
+    vary shot_terminal_ids := []
+    each shot in shots {
+        make shot_plan := cinema_build_shot_work_orders(project, sequence_id, shot, providers, approval_ref, max_frames_per_job)
+        when shot_plan[0] != "OK" { yield shot_plan }
+        each job in shot_plan[1]["jobs"] {
+            change jobs := push(jobs, job)
+        }
+        change shot_terminal_ids := push(shot_terminal_ids, shot_plan[1]["final_shot_job_id"])
+    }
+
+    make encoder_provider := cinema_resolve_provider(providers, "media.encode_mux")
+    make encode_job := cinema_build_work_order(
+        project, sequence_id, "delivery.encode_master", "master",
+        "media.encode_mux", encoder_provider, approval_ref, shot_terminal_ids,
+        {
+            "sequence_id": sequence_id,
+            "frame_count": timeline[1]["frame_count"],
+            "fps": project["fps"],
+            "codec": codec_id,
+            "container": delivery["container"],
+            "width": project["width"],
+            "height": project["height"],
+            "color_space": project["color_space"],
+            "delivery_plan": delivery,
+            "atomic_output_required": true,
+            "verify_decode_after_encode": true
+        }
+    )
+    change jobs := push(jobs, encode_job)
+
+    vary blocked_count := 0
+    each job in jobs {
+        when job["state"] != "READY_FOR_HOST" {
+            change blocked_count := blocked_count + 1
+        }
+    }
+
+    vary plan_state := "READY_FOR_HOST"
+    when blocked_count > 0 {
+        change plan_state := "BLOCKED_EXTERNAL_REQUIREMENTS"
+    }
+
+    yield ["PLAN_READY", {
+        "schema": "dind.cinema-production.v1",
+        "plan_id": project["project_id"] ++ "::" ++ sequence_id ++ "::cinema-v1",
+        "project_id": project["project_id"],
+        "sequence_id": sequence_id,
+        "application_logic_language": "Reaper",
+        "execution_status": "NOT_SUBMITTED",
+        "plan_is_not_execution": true,
+        "plan_state": plan_state,
+        "sequence": timeline[1],
+        "pipeline_stages": cinema_pipeline_stages(),
+        "required_host_capabilities": cinema_required_capabilities(),
+        "jobs": jobs,
+        "job_count": len(jobs),
+        "blocked_job_count": blocked_count,
+        "provider_profile_count": len(providers),
+        "approval_ref": approval_ref,
+        "delivery": delivery,
+        "frame_evaluation": "every_output_frame",
+        "frame_indexing": "zero_based_half_open_ranges",
+        "failure_policy": "fail_closed_preserve_sources_require_evidence",
+        "publish_policy": "no_master_without_verified_media_and_quality_receipts"
+    }]
+}
+
+export craft cinema_validate_shot_acceptance(project, shot, video_result, temporal_report, repair_attempt) {
+    make expected := quality["build_quality_gate"](project, shot)
+    make media_check := quality["validate_video_result"](expected, video_result)
+    when media_check[0] != "PASS" { yield media_check }
+    when len(video_result["artifact_sha256"]) != 64 {
+        yield ["REJECT", "DIND-CINEMA-0301: a 64-character artifact SHA-256 receipt is required"]
+    }
+    make temporal_check := temporal["quality_decision"](temporal_report, repair_attempt, 2)
+    when temporal_check[0] == "accept" {
+        yield ["PASS", {
+            "shot_id": shot["id"],
+            "artifact_uri": video_result["artifact_uri"],
+            "artifact_sha256": video_result["artifact_sha256"],
+            "frame_count": video_result["frame_count"],
+            "temporal_qc": temporal_check,
+            "publishable": true
+        }]
+    }
+    when temporal_check[0] == "targeted-repair" {
+        yield ["REPAIR_REQUIRED", temporal_check]
+    }
+    yield ["REVIEW", temporal_check]
+}
+
+export craft cinema_engine_health() {
+    yield {
+        "application_logic": "Reaper .rpr",
+        "engine_version": cinema_engine_version(),
+        "sequence_schema": "dind.cinema-sequence.v1",
+        "frame_plan_schema": "dind.frame-plan.v1",
+        "production_schema": "dind.cinema-production.v1",
+        "job_schema": "dind.job.v1",
+        "execution": "permissioned_host_adapter_required",
+        "provider_defaults": "none_unconfigured_until_qualified",
+        "media_completion": "verified_receipts_required",
+        "automatic_repair_budget": 2
+    }
+}
