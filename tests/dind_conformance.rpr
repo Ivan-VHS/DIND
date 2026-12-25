@@ -28,6 +28,20 @@ make scene_result := project["dind_scene_create"]("SC-001", "Opening", 0, 240)
 assert(scene_result[0] == true, "valid scene must be created")
 make project_with_scene := project["dind_project_add_scene"](project_record, scene_result[1])
 assert(project_with_scene[0] == true, "scene must be added within project range")
+make shot_result := project["dind_shot_create"](
+    "SH-001", "SC-001", "Opening Wide", 24, 48, "Opening establishing shot", "CAM-001"
+)
+assert(shot_result[0] == true, "valid scene shot must be created")
+make project_with_shot := project["dind_project_add_shot"](
+    project_with_scene[1], shot_result[1]
+)
+assert(project_with_shot[0] == true, "shot must be inserted inside its parent scene")
+make out_of_scene_shot := project["dind_shot_create"](
+    "SH-002", "SC-001", "Out of Range", 230, 48, "", ""
+)
+assert(project["dind_project_add_shot"](
+    project_with_scene[1], out_of_scene_shot[1]
+)[0] == false, "shot must not extend beyond its scene")
 
 make track_result := project["dind_track_create"]("V1", "Main Animation", "animation_2d", "normal")
 assert(track_result[0] == true, "valid animation track must be created")
