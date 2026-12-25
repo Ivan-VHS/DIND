@@ -1,8 +1,24 @@
 # Stable DIND entry point. Reaper is the application/control plane.
 import "src/dind_studio.rpr" as studio
+import "src/dind_federation.rpr" as federation
+import "src/dind_execution.rpr" as execution
 
 export craft studio_version() { yield studio["studio_version"]() }
 export craft studio_capabilities() { yield studio["studio_capabilities"]() }
+export craft subsystem_registry() { yield federation["subsystem_registry"]() }
+export craft build_mp4_delivery_profile(project, audio) { yield execution["build_mp4_delivery_profile"](project, audio) }
+export craft validate_mp4_delivery_profile(delivery) { yield execution["validate_mp4_delivery_profile"](delivery) }
+export craft collect_plan_jobs(plan) { yield execution["collect_plan_jobs"](plan) }
+export craft build_execution_manifest(plan, host_adapter, approvals) { yield execution["build_execution_manifest"](plan, host_adapter, approvals) }
+export craft validate_job_receipt(job, receipt) { yield execution["validate_job_receipt"](job, receipt) }
+export craft evaluate_release_gate(plan, receipts, master_evidence) { yield execution["evaluate_release_gate"](plan, receipts, master_evidence) }
+export craft imageforge_contract() { yield studio["imageforge_contract"]() }
+export craft imageforge_capabilities() { yield studio["imageforge_capabilities"]() }
+export craft validate_imageforge_request(request) { yield studio["validate_imageforge_request"](request) }
+export craft build_imageforge_job(project_id, target_id, target_role, request, approval_id) { yield studio["build_imageforge_job"](project_id, target_id, target_role, request, approval_id) }
+export craft build_character_model_sheet_job(project_id, character_lock, model_id, approval_id) { yield studio["build_character_model_sheet_job"](project_id, character_lock, model_id, approval_id) }
+export craft build_image_edit_job(project_id, target_id, target_role, source_image, mask_image, model_id, task, prompt, approval_id) { yield studio["build_image_edit_job"](project_id, target_id, target_role, source_image, mask_image, model_id, task, prompt, approval_id) }
+export craft validate_imageforge_result(request, result) { yield studio["validate_imageforge_result"](request, result) }
 export craft validate_project(project, scenes, shots, characters) { yield studio["validate_project"](project, scenes, shots, characters) }
 export craft build_character_lock(character) { yield studio["build_character_lock"](character) }
 export craft build_character_bible(characters, image_provider_id) { yield studio["build_character_bible"](characters, image_provider_id) }
