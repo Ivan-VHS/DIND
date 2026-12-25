@@ -25,7 +25,8 @@ DIND integrates the existing Reaper neural ecosystem by stable contract identifi
 | Director reasoning, storyboard analysis, script summary, shot-prompt refinement, Studio chat and code assistance | reaper.rvoid.runtime.v1 | Text/code route; actual weights and tokenizer must be bound. |
 | Dense Reaper-source prediction | reaper.neural.systems.v1 | Deterministic bounded dense-network record; reference Reaper runtime required. |
 | Classification/regression/sequence/reconstruction/clustering | reaper.neural.reference.v1 | Selects one of the eight Python CPU model families by bound model ID; not image/video generation. |
-| Tensor graph and bounded numerical operations | reaper.rcf.reference.v1 or dak.neuro.runtime.v1 | Primitives only; a model graph and execution provider are still needed. |
+| DAK CPU tensor primitives (matmul, softmax, attention, layer norm, conv1d, pooling) | dak.neuro.runtime.v1 | User-space CPU host ABI and policy handoff are integrated. |
+| Reaper Compute Fabric graph/quantization/KV operations | reaper.rcf.reference.v1 | Catalog-only in this increment; a dedicated DIND host adapter is still required. |
 | Image generation/editing/restoration/upscale | dind.media.image.provider.v1 | Separate image model/provider and approved host action required. |
 | Video generation/editing/inpainting | dind.media.video.provider.v1 | Separate video model/provider and approved host action required. |
 | Vision, segmentation, detection and tracking | dind.media.vision.provider.v1 | Separate vision model/provider required. |
