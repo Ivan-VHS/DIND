@@ -265,6 +265,11 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "project_id": project["project_id"],
             "sequence_id": sequence_id,
             "shot_id": shot["id"],
+            "shot": shot,
+            "width": project["width"],
+            "height": project["height"],
+            "fps": project["fps"],
+            "frame_count": frame_plan[1]["frame_count"],
             "frame_index": keyframe[0],
             "pose_or_value": keyframe[1],
             "prompt": shot["prompt"] ++ " Canonical key pose: " ++ str(keyframe[1]),
@@ -274,7 +279,9 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "camera_id": shot["camera_id"],
             "lens_profile": shot["lens_profile"],
             "lighting": shot["lighting"],
+            "lighting_prompt": shot["lighting"],
             "composition": shot["composition"],
+            "references": shot["reference_images"],
             "model_id": shot["model_id"],
             "sampler": shot["sampler"],
             "steps": shot["steps"],
@@ -308,8 +315,16 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "project_id": project["project_id"],
             "sequence_id": sequence_id,
             "shot_id": shot["id"],
+            "shot": shot,
+            "mode": "frame_animation",
             "frame_range": [chunk["first_frame"], chunk["end_frame_exclusive"]],
+            "start_frame": chunk["first_frame"],
+            "end_frame": chunk["end_frame_exclusive"],
             "frame_count": chunk["frame_count"],
+            "duration_frames": chunk["frame_count"],
+            "width": project["width"],
+            "height": project["height"],
+            "fps": project["fps"],
             "seed": chunk["seed"],
             "depends_on_chunk_index": chunk["depends_on_chunk_index"],
             "overlap_frames": chunk["overlap_frames"],
@@ -323,7 +338,9 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "camera_id": shot["camera_id"],
             "lens_profile": shot["lens_profile"],
             "lighting": shot["lighting"],
+            "lighting_prompt": shot["lighting"],
             "composition": shot["composition"],
+            "references": shot["reference_images"],
             "model_id": shot["model_id"],
             "sampler": shot["sampler"],
             "steps": shot["steps"],
@@ -360,6 +377,11 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "chunk_job_ids": chunk_job_ids,
             "frame_count": frame_plan[1]["frame_count"],
             "fps": project["fps"],
+            "shot_job_ids": chunk_job_ids,
+            "shot_plan": [{"shot_id": shot["id"], "prompt": shot["prompt"], "start_frame": 0, "end_frame": frame_plan[1]["frame_count"]}],
+            "timeline_timebase": "integer_frames",
+            "range_convention": "half_open",
+            "preserve_shot_order": true,
             "assembly_policy": "chunk_index_order_resolve_overlap"
         }
     )
@@ -372,6 +394,7 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
         {
             "shot_id": shot["id"],
             "video_from_job": shot_assembly_job["job_id"],
+            "reference_assets": shot["reference_images"],
             "expected_frame_count": frame_plan[1]["frame_count"],
             "identity_lock": shot["character_lock"],
             "checks": ["identity", "anatomy", "flicker", "motion", "camera", "style", "environment"],
@@ -439,6 +462,28 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
     }]
 }
 
+export craft cinema_build_host_shot_plan(shots, clips) {
+    vary host_shot_plan := []
+    each clip in clips {
+        vary matched := false
+        each shot in shots {
+            when shot["id"] == clip["shot_id"] {
+                change host_shot_plan := push(host_shot_plan, {
+                    "shot_id": shot["id"],
+                    "prompt": shot["prompt"],
+                    "start_frame": clip["start_frame"],
+                    "end_frame": clip["end_frame_exclusive"]
+                })
+                change matched := true
+            }
+        }
+        when not matched {
+            yield ["ERR", "DIND-CINEMA-0206", "timeline clip has no matching shot record"]
+        }
+    }
+    yield ["OK", host_shot_plan]
+}
+
 export craft cinema_compile_sequence(project, sequence_id, shots, providers, approval_ref, codec_id, max_frames_per_job) {
     when not cinema_project_valid(project) {
         yield ["ERR", "DIND-CINEMA-0201", "project profile is invalid"]
@@ -451,6 +496,9 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
     }
     make timeline := cinema_compile_timeline(project, sequence_id, shots)
     when timeline[0] != "OK" { yield timeline }
+    make host_shot_plan_result := cinema_build_host_shot_plan(shots, timeline[1]["clips"])
+    when host_shot_plan_result[0] != "OK" { yield host_shot_plan_result }
+    make host_shot_plan := host_shot_plan_result[1]
     make edit_plan := nle["build_edit_plan"](project, shots)
     when kind(edit_plan) == "list" { yield edit_plan }
     when timeline[1]["frame_count"] > 86400 {
@@ -487,7 +535,7 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
                 "provider_id": "auto",
                 "model_id": "auto",
                 "references": [],
-                "shot_plan": [],
+                "shot_plan": host_shot_plan,
                 "audio_mode": "none",
                 "output_format": delivery["container"],
                 "output_path": project["output_path"],
@@ -529,6 +577,11 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
             "timeline_clips": timeline[1]["clips"],
             "nle_edit_plan": edit_plan,
             "shot_terminal_job_ids": shot_terminal_ids,
+            "shot_job_ids": shot_terminal_ids,
+            "shot_plan": host_shot_plan,
+            "timeline_timebase": "integer_frames",
+            "range_convention": "half_open",
+            "preserve_shot_order": true,
             "frame_count": timeline[1]["frame_count"],
             "fps": project["fps"],
             "frame_indexing": "zero_based_half_open",
