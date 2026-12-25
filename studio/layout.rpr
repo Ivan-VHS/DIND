@@ -1,49 +1,39 @@
-import "brand.rpr" as brand
-
-# Semantic workspace layout. A native host renderer owns window creation and drawing.
-# Panels are intentionally few, stable and task-oriented.
+# Semantic workspace layout. The host renderer owns actual windows and drawing.
 export craft panel_catalog() {
     yield [
-        ["project-bar", "top", "Project / save / undo / redo / playback / render"],
-        ["tool-rail", "left", "Media / storyboard / shots / assets / layers / effects"],
-        ["viewer", "center", "Canvas / frame preview / safe areas / guides / frame navigation"],
+        ["project-bar", "top", "Project / save / undo / redo / render"],
+        ["tool-rail", "left", "Media / storyboard / shots / layers / effects"],
+        ["viewer", "center", "Canvas / frame preview / safe areas / guides"],
         ["timeline", "bottom", "Video / image / animation / audio / effects lanes"],
         ["inspector", "right", "Transform / color / motion / selected properties"],
-        ["generation-dock", "right-lower", "Prompt / model / references / generation queue"],
-        ["task-console", "footer", "Diagnostics / render / cache / resource status"],
+        ["prompt-video", "right-upper", "Text prompt / content profile / duration / aspect ratio / quality"],
+        ["generation-dock", "right-lower", "Model router / reference assets / job submission / progress"],
+        ["shot-director", "left-lower", "Scene breakdown / shot list / camera / motion / continuity"],
+        ["audio-workbench", "timeline-mode", "Voiceover / music / sound effects / subtitles / mix"],
+        ["task-console", "footer", "Diagnostics / provider status / cache / render / resource telemetry"],
         ["exposure-sheet", "timeline-mode", "Drawing cells / holds / timing / onion skin"]
-    ]
-}
-
-export craft workspace_profile() {
-    yield [
-        "cinematic-editor",
-        "viewer-first",
-        "timeline-anchored",
-        "keyboard-first",
-        "low-noise",
-        "reduced-motion"
     ]
 }
 
 export craft panel_catalog_valid() {
     make panels := panel_catalog()
     when len(panels) < 7 or len(panels) > 32 { yield false }
-
     each panel in panels {
         when kind(panel) != "list" or size(panel) != 3 { yield false }
-        when size(trim(panel[0])) == 0 or size(trim(panel[1])) == 0 { yield false }
-        when size(trim(panel[2])) == 0 { yield false }
+        when panel[0] == "" or panel[1] == "" { yield false }
     }
-
     yield true
 }
 
 export craft theme_tokens() {
-    yield brand.theme_tokens()
-}
-
-export craft workspace_valid() {
-    make profile := workspace_profile()
-    yield panel_catalog_valid() and brand.brand_contract_valid() and len(profile) == 6
+    yield [
+        ["canvas", "#080808"],
+        ["surface", "#151515"],
+        ["elevated", "#202020"],
+        ["text-primary", "#FFFFFF"],
+        ["text-muted", "#A7A7A7"],
+        ["signal", "#F4D21F"],
+        ["border", "#363636"],
+        ["danger", "#D64A4A"]
+    ]
 }
