@@ -156,11 +156,14 @@ assert(generation["dind_temporal_window_seed"](424242, 2, "controlled_jitter") !
 make required_generation_capabilities := generation["dind_generation_required_capabilities"](job)
 make blocked_generation := generation["dind_generation_plan"](job, [], true)
 assert(blocked_generation[0] == "BLOCKED", "generation is blocked without an actual model host")
+assert(blocked_generation[2].admission_status == "BLOCKED", "blocked host preflight cannot later be treated as an authorized dispatch")
 make ready_without_confirmation := generation["dind_generation_plan"](job, required_generation_capabilities, false)
 assert(ready_without_confirmation[0] == "AWAITING_CONFIRMATION", "model dispatch requires explicit confirmation")
+assert(ready_without_confirmation[2].admission_status == "AWAITING_CONFIRMATION", "unconfirmed model plan remains non-dispatchable")
 make generation_plan := generation["dind_generation_plan"](job, required_generation_capabilities, true)
 assert(generation_plan[0] == "READY_TO_SUBMIT", "explicit host grants permit submission planning")
 assert(generation_plan[2].dispatch_started == false and generation_plan[2].state == "plan-only", "a preflight plan never claims inference has run")
+assert(generation_plan[2].admission_status == "READY_TO_SUBMIT", "only confirmed, capability-complete model plans are dispatchable")
 
 # A host completion must match the requested frame contract and pass a caller-defined QA policy.
 make quality_policy := {
@@ -287,12 +290,53 @@ make export_capabilities := [
 ]
 make blocked_export := sequence["dind_export_plan"](manifest, export_profile, atlas, [], true)
 assert(blocked_export[0] == "BLOCKED", "export is blocked without real frame/atlas writers")
+assert(blocked_export[2].admission_status == "BLOCKED", "missing writers keep export plan blocked")
 make export_awaiting := sequence["dind_export_plan"](manifest, export_profile, atlas, export_capabilities, false)
 assert(export_awaiting[0] == "AWAITING_CONFIRMATION", "export requires explicit confirmation")
+assert(export_awaiting[2].admission_status == "AWAITING_CONFIRMATION", "export plan is not authorized before confirmation")
 make export_plan := sequence["dind_export_plan"](manifest, export_profile, atlas, export_capabilities, true)
 assert(export_plan[0] == "READY_TO_SUBMIT", "valid export capabilities permit submission planning")
 assert(contains(export_plan[2].artifacts, "sprite_atlas") and contains(export_plan[2].artifacts, "json_manifest"), "package includes sprite atlas and JSON manifest")
 assert(export_plan[2].export_started == false, "export plan never claims files were written")
+assert(export_plan[2].admission_status == "READY_TO_SUBMIT", "export only becomes dispatchable after host and confirmation checks")
+make export_host_result := {
+    "state": "completed",
+    "sequence_id": "sequence-scene-001",
+    "frame_count": 48,
+    "fps_num": 24,
+    "fps_den": 1,
+    "width": 1920,
+    "height": 1080,
+    "artifact_refs": {
+        "frame_sequence": "renders/scene-001/frames/frame-%06d.png",
+        "json_manifest": "renders/scene-001/manifest.json",
+        "sprite_atlas": "renders/scene-001/atlas.png",
+        "exr_sequence": "renders/scene-001/exr/frame-%06d.exr",
+        "webp_sequence": "renders/scene-001/webp/frame-%06d.webp"
+    },
+    "round_trip_verified": true,
+    "integrity_verified": true
+}
+make accepted_export := sequence["dind_export_execution_result"](export_plan[2], export_host_result)
+assert(accepted_export[0] == "OK" and accepted_export[1].status == "completed_verified", "export completion requires every artifact reference and host verification")
+make incomplete_export_result := {
+    "state": "completed",
+    "sequence_id": "sequence-scene-001",
+    "frame_count": 48,
+    "fps_num": 24,
+    "fps_den": 1,
+    "width": 1920,
+    "height": 1080,
+    "artifact_refs": {
+        "frame_sequence": "renders/scene-001/frames/frame-%06d.png",
+        "json_manifest": "renders/scene-001/manifest.json",
+        "sprite_atlas": "renders/scene-001/atlas.png",
+        "exr_sequence": "renders/scene-001/exr/frame-%06d.exr"
+    },
+    "round_trip_verified": true,
+    "integrity_verified": true
+}
+assert(sequence["dind_export_execution_result"](export_plan[2], incomplete_export_result)[0] == "ERR", "incomplete export packages cannot be reported as verified")
 
 # Anime-specific line-art and cel-shading operators share the existing compositor DAG.
 make anime_nodes := [
