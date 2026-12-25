@@ -72,6 +72,14 @@ export craft dind_peer_audio_callback_policy() {
     yield ventu_shell["audio_callback_admission"]([false, false, false, false, 512, 64])
 }
 
+# This returns VentuSample's bounded native-worker plan only. It does not invoke
+# the C++ DSP engine or claim that a WAV file was rendered.
+export craft dind_peer_audio_render_plan(local_destination, user_approved) {
+    make profile := [48000, 2, "s24le", 512, 35, 65]
+    make job := ["dind-audio-preview", 48000, 2, 30000, true, false]
+    yield ventu_audio["render_pipeline_plan"](job, profile, local_destination, user_approved)
+}
+
 export craft dind_peer_oplague_read_limit_valid(read_capabilities) {
     yield oplague_readonly["validate_read_capability_count"](read_capabilities) == "ACCEPT"
 }
