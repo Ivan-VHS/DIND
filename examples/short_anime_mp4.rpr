@@ -172,6 +172,7 @@ make grade := {
 }
 
 make audio := {
+    "provider_id": "ventusample.offline.v1",
     "sample_rate": 48000,
     "bit_depth": 24,
     "channels": 2,
@@ -235,7 +236,7 @@ make host_adapter := {
         "media.encode",
         "media.mux"
     ],
-    "provider_ids": ["comfyui.local.server.v1", "ventusample.offline.v1"],
+    "provider_ids": ["comfyui.local.server.v1", "ventusample.offline.v1", "dind.host.vision.v1", "dind.host.render.v1", "dind.host.color.v1", "dind.host.media.v1"],
     "max_concurrency": 2,
     "artifact_store_id": "local.dind.artifacts"
 }
