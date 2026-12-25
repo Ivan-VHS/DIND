@@ -11,7 +11,12 @@ Canonical .rpr source bundle for DIND's rendering and finishing departments.
 - src/engines/delivery.rpr — OpenEXR half/float, DPX 10/16-bit, ProRes 4444 XQ and 2K/4K flat DCP delivery profiles, preflight and master manifest.
 - src/engines/optics.rpr — Helios-44-2 58mm f/2 and Industar-61 L/Z 50mm f/2.8 starter profiles, radial warp, swirl approximation, vignetting and calibration contracts.
 - src/engines/studio.rpr — capability report, self-test entrypoint and explicit DIND host-provider requirements.
+- src/engines/host_dispatch.rpr — explicit dispatch and polling through DIND's optional trusted native host bridge.
 - tests/dind_rendering_conformance.rpr — conformance entrypoint.
+
+## Host integration
+
+Load studio.rpr as the engine entrypoint. Bind the declared native providers in the DIND host. When the application needs to submit a render job, open the existing DIND bridge explicitly with the approved host adapter, serialize a validated job manifest, then call host_dispatch.rpr. The bridge is never auto-loaded and should only run with the Reaper native-FFI permission enabled and a trusted adapter configured.
 
 ## Important implementation boundary
 
