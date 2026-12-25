@@ -1,0 +1,69 @@
+# DIND — Reaper application entry point for prompt-driven video creation.
+
+import "dind_video_registry.rpr" as registry
+import "dind_video_pipeline.rpr" as pipeline
+import "dind_host_contract.rpr" as host
+import "dind_host_ffi.rpr" as host_ffi
+
+export craft dind_version() {
+    yield "DIND AI Video Studio 4.1.0"
+}
+
+export craft request_template() {
+    yield registry["request_template"]()
+}
+
+export craft compile_prompt_to_video(request) {
+    yield pipeline["compile_prompt_to_video"](request)
+}
+
+export craft make_dispatch_manifest(plan) {
+    yield pipeline["make_dispatch_manifest"](plan)
+}
+
+export craft validate_video_request(request) {
+    yield registry["validate_request"](request)
+}
+
+export craft capability_catalog() {
+    yield registry["provider_capabilities"]()
+}
+
+export craft operation_catalog() {
+    yield registry["operation_catalog"]()
+}
+
+export craft verify_host_evidence(response, expected_job) {
+    yield host["validate_host_evidence"](response, expected_job)
+}
+
+export craft open_host_bridge(library_path) {
+    yield host_ffi["open_host_bridge"](library_path)
+}
+
+export craft submit_serialized_manifest(bridge, manifest_json) {
+    yield host_ffi["submit_serialized_manifest"](bridge, manifest_json)
+}
+
+export craft poll_plan(bridge, plan_id) {
+    yield host_ffi["poll_plan"](bridge, plan_id)
+}
+
+export craft close_host_bridge(bridge) {
+    yield host_ffi["close_host_bridge"](bridge)
+}
+
+export craft health_contract() {
+    yield {
+        "application_logic": "Reaper .rpr",
+        "entry_point": "src/dind_main.rpr",
+        "request_schema": "dind.video_request.v1",
+        "plan_schema": "dind.generation_plan.v1",
+        "job_schema": "dind.job.v1",
+        "host_schema": "dind.host_dispatch.v1",
+        "host_response_schema": "dind.host_response.v1",
+        "provider_calls": "permissioned_host_adapter_required",
+        "video_generation_in_reference_runtime": false,
+        "media_completion": "requires_verified_host_evidence"
+    }
+}
