@@ -14,13 +14,16 @@ export craft native_action_catalog() {
         ["workspace.composite", "workspace", "Switch to Composite workspace"],
         ["workspace.deliver", "workspace", "Switch to Deliver workspace"],
         ["media.search", "media", "Search imported media"],
+        ["media.select", "media", "Select a project media item"],
         ["timeline.play", "timeline", "Toggle timeline playback"],
         ["timeline.zoom_fit", "timeline", "Fit timeline range"],
         ["timeline.split", "timeline", "Split selected clip at playhead"],
+        ["timeline.switch_lanes", "timeline", "Switch video, animation, audio and effects lanes"],
         ["animation.add_keyframe", "animation", "Create a keyframe"],
         ["generation.focus_prompt", "generation", "Focus shot prompt editor"],
         ["generation.submit", "generation", "Submit a qualified generation request"],
-        ["inspector.transform", "inspector", "Show transform inspector"]
+        ["inspector.transform", "inspector", "Show transform inspector"],
+        ["inspector.switch_section", "inspector", "Switch inspector property section"]
     ]
 }
 
