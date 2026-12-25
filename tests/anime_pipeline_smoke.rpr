@@ -107,6 +107,8 @@ export craft run_anime_pipeline_smoke() {
     assert(found_vfx and found_color, "VFX and color finishing jobs must be planned")
     assert(found_master and found_qc, "MP4 master and master QC must be planned")
     assert(found_kaskad and found_sam and found_kungen, "Kaskad, SAM and Kungen follow-up jobs must be planned")
+    assert(not contains(manifest["required_host_capabilities"], "docs.kungen.production_record"), "Kungen is documentation-only and must not block MP4 delivery")
+    assert(contains(manifest["optional_post_release_capabilities"], "docs.kungen.production_record"), "Kungen production records must remain an optional post-release projection")
 
     make optional_motion_job := mesh.motion_import_job(
         "last-light-courier-v1",
