@@ -136,6 +136,8 @@ assert(plan[1]["blocked_job_count"] == 0, "qualified fixture provider and approv
 assert(plan[1]["execution_status"] == "NOT_SUBMITTED", "planning must not claim inference was submitted")
 assert(plan[1]["plan_is_not_execution"], "manifest must identify itself as a plan")
 assert(plan[1]["jobs"][0]["operation"] == "host.validate_request", "sequence must start with host preflight")
+assert(plan[1]["jobs"][0]["inputs"]["request"]["schema"] == "dind.video_request.v1", "host preflight must use the registered request contract")
+assert(plan[1]["jobs"][0]["inputs"]["request"]["style_id"] == "anime_cinematic", "anime style alias must map to the host style registry")
 assert(plan[1]["jobs"][5]["depends_on_job_ids"][3] == plan[1]["jobs"][4]["job_id"], "second animation chunk must depend on the first chunk")
 assert(plan[1]["jobs"][4]["depends_on_job_ids"][3] == plan[1]["jobs"][0]["job_id"], "first animation chunk must depend on host preflight")
 assert(plan[1]["jobs"][6]["operation"] == "video.assemble_sequence", "animation chunks must assemble into a shot")
