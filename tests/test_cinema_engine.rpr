@@ -88,11 +88,13 @@ make provider := {
     "max_frames_per_job": 24,
     "capabilities": [
         "host.preflight",
-        "image.keyframe_generation",
+        "animation.keyframe_generation",
         "animation.frame_generation",
         "video.sequence_assembly",
         "video.temporal_analysis",
         "compositing.graph",
+        "vfx.render_graph",
+        "color.aces_transform",
         "render.timeline",
         "render.master_qc"
     ]
@@ -102,7 +104,9 @@ make providers := [provider]
 assert(cinema.cinema_engine_version() == "DIND Cinema Production Engine 1.0.0", "cinema engine version mismatch")
 assert(cinema.cinema_project_valid(project), "valid project profile rejected")
 assert(cinema.cinema_provider_profile_valid(provider), "qualified provider profile rejected")
-assert(cinema.cinema_resolve_provider(providers, "animation.frame_generation")[0] == "OK", "qualified video provider was not resolved")
+assert(cinema.cinema_resolve_provider(providers, "animation.keyframe_generation")[0] == "OK", "qualified keyframe provider was not resolved")
+assert(cinema.cinema_resolve_provider(providers, "animation.frame_generation")[0] == "OK", "qualified animation provider was not resolved")
+assert(cinema.cinema_resolve_provider(providers, "color.aces_transform")[0] == "OK", "qualified color provider was not resolved")
 assert(cinema.cinema_resolve_provider([], "animation.frame_generation")[0] == "BLOCKED", "missing provider was not blocked")
 
 make exposure := cinema.cinema_build_exposure_sheet(5, "on_twos")
@@ -127,18 +131,22 @@ make plan := cinema.cinema_compile_sequence(project, "sequence-main", shots, pro
 assert(plan[0] == "PLAN_READY", "cinema sequence compiler failed")
 assert(plan[1]["application_logic_language"] == "Reaper", "application logic must remain Reaper-native")
 assert(plan[1]["sequence"]["frame_count"] == 96, "compiled sequence duration mismatch")
-assert(plan[1]["job_count"] == 18, "two-shot work-order count mismatch")
+assert(plan[1]["job_count"] == 22, "two-shot work-order count mismatch")
 assert(plan[1]["blocked_job_count"] == 0, "qualified fixture provider and approval should resolve the plan")
 assert(plan[1]["execution_status"] == "NOT_SUBMITTED", "planning must not claim inference was submitted")
 assert(plan[1]["plan_is_not_execution"], "manifest must identify itself as a plan")
-assert(plan[1]["jobs"][0]["operation"] == "host.preflight", "sequence must start with host preflight")
+assert(plan[1]["jobs"][0]["operation"] == "host.validate_request", "sequence must start with host preflight")
 assert(plan[1]["jobs"][5]["depends_on_job_ids"][3] == plan[1]["jobs"][4]["job_id"], "second animation chunk must depend on the first chunk")
-assert(plan[1]["jobs"][4]["depends_on_job_ids"][4] == plan[1]["jobs"][0]["job_id"], "animation must depend on host preflight")
-assert(plan[1]["jobs"][15]["operation"] == "video.assemble_sequence", "shots must be assembled in timeline order")
-assert(plan[1]["jobs"][16]["operation"] == "render.timeline_master", "penultimate work order must encode the movie master")
-assert(plan[1]["jobs"][17]["operation"] == "render.validate_master", "final work order must validate the master")
-assert(plan[1]["jobs"][16]["inputs"]["video_from_job"] == plan[1]["jobs"][15]["job_id"], "master render must consume assembled sequence")
-assert(plan[1]["jobs"][17]["depends_on_job_ids"][0] == plan[1]["jobs"][16]["job_id"], "master QC must follow encoded master")
+assert(plan[1]["jobs"][4]["depends_on_job_ids"][3] == plan[1]["jobs"][0]["job_id"], "first animation chunk must depend on host preflight")
+assert(plan[1]["jobs"][6]["operation"] == "video.assemble_sequence", "animation chunks must assemble into a shot")
+assert(plan[1]["jobs"][7]["operation"] == "video.temporal_consistency", "shot assembly must pass temporal QC")
+assert(plan[1]["jobs"][8]["operation"] == "compositing.render_graph", "VFX graph must run after temporal QC")
+assert(plan[1]["jobs"][9]["operation"] == "color.transform_sequence", "ACES color transform must follow compositing")
+assert(plan[1]["jobs"][19]["operation"] == "video.assemble_sequence", "graded shots must be assembled in timeline order")
+assert(plan[1]["jobs"][20]["operation"] == "render.timeline_master", "penultimate work order must encode the movie master")
+assert(plan[1]["jobs"][21]["operation"] == "render.validate_master", "final work order must validate the master")
+assert(plan[1]["jobs"][20]["inputs"]["video_from_job"] == plan[1]["jobs"][19]["job_id"], "master render must consume assembled sequence")
+assert(plan[1]["jobs"][21]["depends_on_job_ids"][0] == plan[1]["jobs"][20]["job_id"], "master QC must follow encoded master")
 make dispatch := cinema.cinema_make_dispatch_manifest(plan)
 assert(dispatch[0] == "OK", "ready cinema plan must convert to the standard host manifest")
 assert(dispatch[1]["schema"] == "dind.host_dispatch.v1", "cinema dispatch must use the standard host contract")
