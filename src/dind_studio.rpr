@@ -48,6 +48,21 @@ export craft validate_project(project, scenes, shots, characters) {
     when length(scenes) == 0 or length(shots) == 0 or length(characters) == 0 {
         yield ["ERR", "DIND-PROJECT-004: scenes, shots and character bible are required"]
     }
+    vary shot_ids := []
+    each shot in shots {
+        when length(shot["id"]) == 0 or length(shot["shot_id"]) == 0 {
+            yield ["ERR", "DIND-PROJECT-006: every shot needs unique NLE id and DIND shot_id"]
+        }
+        when shot["duration_seconds"] <= 0 {
+            yield ["ERR", "DIND-PROJECT-007: shot duration must be positive"]
+        }
+        each known_id in shot_ids {
+            when known_id == shot["id"] {
+                yield ["ERR", "DIND-PROJECT-008: duplicate NLE shot id " ++ shot["id"]]
+            }
+        }
+        change shot_ids := push(shot_ids, shot["id"])
+    }
     yield ["OK", {"project_id": project["project_id"], "scenes": length(scenes), "shots": length(shots), "characters": length(characters)}]
 }
 
@@ -614,7 +629,16 @@ export craft build_director_production_plan(request) {
     when storyboard_result[0] != "OK" { yield storyboard_result }
 
     make nle_timeline := video_engine["prepare_edit_plan"](project, shots)
+    when nle_timeline["schema"] != "dind.nle_timeline.v1" {
+        yield ["ERR", "DIND-NLE-001: Reaper AI Video Engine failed to produce a valid edit timeline"]
+    }
+    when length(nle_timeline["clip_placements"]) != length(shots) {
+        yield ["ERR", "DIND-NLE-002: NLE timeline must contain exactly one clip placement per authored shot"]
+    }
     make delivery_plan := video_engine["prepare_delivery_plan"](project, delivery["codec"])
+    when delivery_plan["schema"] != "dind.delivery_plan.v1" or delivery_plan["container"] != delivery["container"] {
+        yield ["ERR", "DIND-NLE-003: Reaper delivery plan must match the approved MP4 master profile"]
+    }
     vary shot_plans := []
     each shot in shots {
         vary shot_locks := []
