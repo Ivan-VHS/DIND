@@ -186,7 +186,8 @@ export craft compile_short_anime(video_brief, story_plan_value, shots, models, p
     )
     change manifest["required_host_capabilities"] := append_unique(manifest["required_host_capabilities"], kaskad_job["required_capabilities"])
     change manifest["required_host_capabilities"] := append_unique(manifest["required_host_capabilities"], sam_job["required_capabilities"])
-    change manifest["required_host_capabilities"] := append_unique(manifest["required_host_capabilities"], kungen_job["required_capabilities"])
+    change manifest["optional_post_release_capabilities"] := kungen_job["required_capabilities"]
+    change manifest["optional_documentation_job_ids"] := [kungen_job["job_id"]]
     change manifest["production_mesh"] := mesh.production_mesh_contract()
     change manifest["required_peer_repositories"] := mesh.production_mesh_repositories()
     change manifest["source_language"] := "Reaper"
