@@ -12,11 +12,11 @@ assert(project["dind_frame_rate_supported"](24000, 1001), "fractional film rate 
 assert(not project["dind_frame_rate_supported"](23, 1), "unknown frame rate must be rejected")
 
 make footage := ["dind.media.v1", "media-001", "video", 240, 1920, 1080, 0, true]
-make music := ["dind.media.v1", "media-002", "audio", 48000, 0, 0, 2, true]
+make music := ["dind.media.v1", "media-002", "audio", 240, 0, 0, 2, true]
 make first_clip := ["dind.clip.v1", "clip-001", "media-001", "video-1", 0, 120, 0, true]
 make second_clip := ["dind.clip.v1", "clip-002", "media-001", "video-1", 120, 240, 120, true]
 make video_track := ["dind.track.v1", "video-1", "V1", "video", true, 0, [first_clip, second_clip]]
-make audio_clip := ["dind.clip.v1", "clip-003", "media-002", "audio-1", 0, 24000, 0, true]
+make audio_clip := ["dind.clip.v1", "clip-003", "media-002", "audio-1", 0, 240, 0, true]
 make audio_track := ["dind.track.v1", "audio-1", "A1", "audio", true, 1, [audio_clip]]
 assert(timeline["dind_timeline_valid"]([video_track, audio_track], [footage, music]), "valid mixed timeline must pass")
 
@@ -24,7 +24,7 @@ make overlap_clip := ["dind.clip.v1", "clip-004", "media-001", "video-1", 90, 18
 make overlapping_track := ["dind.track.v1", "video-1", "V1", "video", true, 0, [first_clip, overlap_clip]]
 assert(not timeline["dind_timeline_valid"]([overlapping_track], [footage]), "overlapping clips on one lane must be rejected")
 assert(not timeline["dind_timeline_valid"]([video_track], [footage, footage]), "duplicate media identities must be rejected")
-assert(not timeline["dind_timeline_valid"]([audio_track], [music]), "audio clips must not be placed on a missing video lane")
+make misplaced_audio_clip := ["dind.clip.v1", "clip-005", "media-002", "video-1", 0, 120, 0, true]\nmake wrong_lane := ["dind.track.v1", "video-1", "V1", "video", true, 0, [misplaced_audio_clip]]\nassert(not timeline["dind_timeline_valid"]([wrong_lane], [music]), "audio media must not be placed on a video lane")
 
 make keys := [
     ["dind.keyframe.v1", 0, 0, "linear"],
