@@ -35,3 +35,19 @@ A production release must not be declared until all of the following are evidenc
 8. The exact release commit and its CI evidence are recorded.
 
 Until those gates pass, capabilities that depend on absent host services remain planned/integration-required, not implemented.
+
+
+## AI anime and video generation
+
+The Reaper source layer now validates prompt blueprints, diffusion/flow-matching jobs, ControlNet/LoRA/reference conditioning, locked anchor seeds, phase tracks, temporal windows, frame-sequence manifests and sprite-atlas layouts. It also exposes capability-gated compositing and export plans.
+
+Additional release evidence is required before this area can be described as an operational generator:
+
+1. A model host must load real diffusion or flow-matching weights and return a complete frame sequence for a submitted job.
+2. Pose/depth/canny ControlNet and LoRA/reference-atlas conditioning must be verified against real fixtures.
+3. Long shots must pass anchor-identity, pose-drift, flicker and cross-window seam checks.
+4. Optical-flow and morph interpolation must pass frame-difference and motion-continuity checks.
+5. PNG/EXR/WebP sequence, alpha channel, JSON manifest and sprite atlas must be written and reopened from disk.
+6. GPU memory, throughput, thermal behavior, cancellation and interrupted-window resume must be measured on supported hardware.
+
+The planner's `ready_for_model_dispatch` and `ready_for_export_dispatch` statuses mean only that contracts and advertised host capabilities passed preflight. They do not mean inference or export has run.
