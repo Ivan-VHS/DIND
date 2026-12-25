@@ -92,3 +92,43 @@ make result_report := neural["validate_neural_result"](expected, result)
 assert(result_report[0] == "OK", "Matching provenance-bearing neural result must pass.")
 
 emit "DIND_REAPER_NEURAL_INTEGRATION:PASS"
+
+
+make classical_route := neural["route_for"]("tabular_classify", "tabular")
+assert(classical_route[0] == "OK", "Classical Reaper neural frameworks must be routable.")
+assert(classical_route[1]["provider_id"] == "reaper.neural.reference.v1", "Classical model tasks must use the reference neural runtime.")
+
+make tensor_request := {
+    "schema": "dind.reaper-neural-request.v1",
+    "request_id": "dind-nn-tensor-001",
+    "task_id": "attention-001",
+    "task": "tensor_attention",
+    "modality": "tensor",
+    "payload_ref": "project://acceptance/attention-inputs",
+    "input_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "privacy_mode": "local_only",
+    "batch_size": 1,
+    "deadline_ms": 30000,
+    "memory_mib": 128,
+    "external_transfer": false,
+    "operator_approved": false,
+    "rights_ref": ""
+}
+make tensor_action := neural["prepare_tensor_action"](
+    tensor_request,
+    "attention_f32",
+    ["artifact://query", "artifact://keys", "artifact://values"],
+    "artifact://attention-output",
+    [1, 64]
+)
+assert(tensor_action[0] == "HOST_ACTION_REQUIRED", "DAK CPU tensor primitives must be reachable as a host action.")
+assert(tensor_action[1]["provider_id"] == "dak.neuro.runtime.v1", "Tensor action must target the DAK Neuro Runtime ABI.")
+
+make bad_tensor_action := neural["prepare_tensor_action"](
+    tensor_request,
+    "attention_f32",
+    ["artifact://query"],
+    "artifact://attention-output",
+    [1, 64]
+)
+assert(bad_tensor_action[0] == "ERR", "Attention must reject an incomplete operand list.")
