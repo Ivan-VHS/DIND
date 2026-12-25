@@ -128,14 +128,14 @@ The workflow deliberately targets a self-hosted GPU runner. A normal GitHub-host
 
 ### Windows self-hosted GPU runner
 
-For a Windows workstation with ComfyUI already installed, use the companion workflow `.github/workflows/render-short-anime-windows.yml`.
+For a Windows workstation with ComfyUI already installed, use the companion workflow \`.github/workflows/render-short-anime-windows.yml\`.
 
 Prepare the persistent paths:
 
-    C:\\DIND\\host.local.json
-    C:\\DIND\\projects\\short-anime\\workflows\\anime_t2v_api.json
-    C:\\DIND\\projects\\short-anime\\audio\\short_anime_premix.wav
+    C:\DIND\host.local.json
+    C:\DIND\projects\short-anime\workflows\anime_t2v_api.json
+    C:\DIND\projects\short-anime\audio\short_anime_premix.wav
 
-Copy `config/host.example.json` to `C:\\DIND\\host.local.json` and set `project_root` to the JSON-escaped absolute path `C:\\\\DIND\\\\projects\\\\short-anime`. Keep this local config outside the repository. Put the ComfyUI API prompt export and mastered VentuSample WAV at the paths above. Add the `gpu` label to the Windows self-hosted runner in GitHub Settings → Actions → Runners. Make sure Python (with Reaper installed), ComfyUI, FFmpeg, ffprobe and FFmpeg's `libmp3lame` encoder are available in the runner's PATH.
+Copy \`config/host.example.json\` to \`C:\DIND\host.local.json\` and set \`project_root\` to the JSON-escaped absolute path \`C:\\DIND\\projects\\short-anime\`. Keep this local config outside the repository. Put the ComfyUI API prompt export and mastered VentuSample WAV at the paths above. Add the \`gpu\` label to the Windows self-hosted runner in GitHub Settings → Actions → Runners. Make sure Python (with Reaper installed), ComfyUI, FFmpeg, ffprobe and FFmpeg's \`libmp3lame\` encoder are available in the runner's PATH.
 
-After the workflow is merged into the default branch, select Actions → **Render short anime (Windows GPU)**. Dry-run is the default; enable `approve_generation` only after reviewing the workflow/model/seed configuration and confirming the local GPU is available.
+After the workflow is merged into the default branch, select Actions → **Render short anime (Windows GPU)**. Dry-run is the default; enable \`approve_generation\` only after reviewing the workflow/model/seed configuration and confirming the local GPU is available.
