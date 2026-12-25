@@ -1,0 +1,252 @@
+# Original 8-second anime short. All production/application decisions live in Reaper.
+# Run from the DIND repository root after creating the output/ directory.
+import "../../dind_studio.rpr" as dind
+
+make project := {
+    "project_id": "moon_signal_001",
+    "title": "The Moon Signal",
+    "kind": "anime",
+    "style_id": "cinematic_anime_noir",
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "color_space": "ACEScg"
+}
+
+make character := {
+    "character_id": "aya_courier",
+    "revision": 1,
+    "name": "Aya",
+    "design_prompt": "Original adult anime courier, lean athletic build, short midnight-blue hair, amber eyes, weatherproof charcoal coat with a bright saffron scarf and a small brass compass. Refined hand-drawn 2D anime linework, painterly night backgrounds, cinematic cel shading.",
+    "face_design": "adult face, amber eyes, straight brows, small mole below the right eye",
+    "body_design": "lean athletic adult proportions, long-legged silhouette, natural anatomy",
+    "silhouette": "raised coat collar, short hair, long saffron scarf, compact courier satchel",
+    "costume": "charcoal weatherproof coat, dark trousers, worn boots, saffron scarf, brass compass on a leather cord",
+    "palette": "midnight navy, charcoal, warm saffron, brass gold, rain silver",
+    "signature_features": ["amber eyes", "mole below right eye", "saffron scarf", "brass compass"],
+    "props": ["brass compass", "weathered courier satchel"],
+    "reference_images": [],
+    "invariants": ["scarf remains saffron", "compass remains brass", "mole remains below right eye", "coat silhouette stays unchanged"],
+    "negative_constraints": ["no costume redesign", "no eye color change", "no extra fingers", "no limb duplication", "no chibi proportions", "no photorealistic skin"],
+    "seed": 4107
+}
+
+make scene_rooftop := {
+    "scene_id": "rooftop_night",
+    "dramatic_beat": "Aya hears a signal beneath the storm and discovers that her compass is responding.",
+    "location": "dense elevated city rooftops above a rain-soaked neon avenue",
+    "time_of_day": "blue hour night",
+    "mood": "quiet mystery, restrained urgency, wet neon reflections",
+    "dialogue": "Aya, under her breath: It is calling again.",
+    "foley": "Rain on metal, two wet boot steps, coat fabric, a small brass compass click.",
+    "ambience": "Distant traffic wash, rooftop wind, rain hiss, a faint electrical hum.",
+    "score": "Sparse low strings and a single warm bell-like motif; leave space for sound design."
+}
+
+make scene_dawn := {
+    "scene_id": "signal_dawn",
+    "dramatic_beat": "The compass points beyond the skyline and a ribbon of light opens in the clouds.",
+    "location": "high rooftop ledge overlooking the sleeping city",
+    "time_of_day": "storm clearing before dawn",
+    "mood": "wonder, release, intimate heroic resolve",
+    "dialogue": "Aya: I found you.",
+    "foley": "Boot landing on wet concrete, scarf snap in the wind, soft compass resonance.",
+    "ambience": "Rain fading, wind opening, distant city waking, a rising airy tone.",
+    "score": "A restrained orchestral swell with warm strings and a soft low drum; resolve gently."
+}
+
+make shot_01 := {
+    "shot_id": "shot_01_rooftop_establish",
+    "scene_id": "rooftop_night",
+    "duration_seconds": 2,
+    "prompt": "Wide cinematic anime shot: Aya stands alone on a rain-slick rooftop, tiny against a layered neon city skyline. Her saffron scarf moves in the wind. Slow camera push-in, stable architecture, hand-drawn cel animation, atmospheric rain, elegant composition.",
+    "negative_prompt": "identity drift, extra limbs, malformed hands, changing costume, flicker, warped skyline, text, watermark, photorealism",
+    "character_ids": ["aya_courier"],
+    "reference_images": [],
+    "seed": 5110,
+    "shot_size": "wide",
+    "composition": "Aya in the lower-left third, skyline depth on the right, clear roofline and horizon",
+    "staging": "Aya holds still while scarf and coat edges react to the wind",
+    "blocking": "one small step toward the ledge, then a quiet stop",
+    "acting_note": "alert but controlled; eyes search the skyline",
+    "camera_move": "slow_dolly_in",
+    "camera_axis": "left_to_right",
+    "screen_direction": "left_to_right",
+    "eyeline": "distant rooftop beacon",
+    "lens": "cinematic_32mm",
+    "transition_out": "cut_on_compass_sound",
+    "keyframes": [
+        {"frame": 0, "pose": "full-body still stance, scarf trailing right", "expression": "quiet alertness", "frame_intent": "establish hero silhouette"},
+        {"frame": 47, "pose": "weight shifted forward, chin lifts slightly", "expression": "recognition beginning", "frame_intent": "lead into the signal"}
+    ],
+    "interpolation": "pose_conditioned_flow",
+    "timing_curve": "ease_in_out",
+    "motion": {"rig": "2d_skeletal_plus_root", "body_action": "one careful step and stop", "facial_action": "eyes scan, then settle on the signal", "root_path": [[0, 0, 0], [47, 0.15, 0]], "camera_path": [[0, 0, 0], [47, 0.35, 0]], "velocity_profile": "slow_ease_out", "physics_notes": "feet remain grounded; scarf and coat lag subtly behind wind changes"},
+    "vfx": [{"id": "rain_01", "kind": "layered_rain", "prompt": "fine rain streaks with occasional near-lens drops", "blend_mode": "screen"}],
+    "lighting": {"key": "cool moonlight from camera-left", "fill": "soft cyan city bounce", "rim": "thin silver edge on scarf and coat", "mood": "noir rain"}
+}
+
+make shot_02 := {
+    "shot_id": "shot_02_compass_closeup",
+    "scene_id": "rooftop_night",
+    "duration_seconds": 2,
+    "prompt": "Cinematic anime close-up of Aya's gloved hand opening a small brass compass. The needle trembles, then points toward a distant gap in the clouds. Warm gold reflection against cool rain, crisp hand anatomy, shallow depth of field, gentle rack focus.",
+    "negative_prompt": "extra fingers, fused fingers, warped compass, unreadable text, identity drift, flicker, watermark",
+    "character_ids": ["aya_courier"],
+    "reference_images": [],
+    "seed": 5111,
+    "shot_size": "insert_closeup",
+    "composition": "compass centered, scarf bokeh in upper background, fingers fully in frame",
+    "staging": "thumb releases the compass lid; needle rotates and settles",
+    "blocking": "one controlled hand action, no unnecessary finger motion",
+    "acting_note": "the hand pauses as the needle finds its direction",
+    "camera_move": "micro_push_in",
+    "camera_axis": "left_to_right",
+    "screen_direction": "left_to_right",
+    "eyeline": "compass needle",
+    "lens": "cinematic_macro",
+    "transition_out": "match_cut_to_eye_line",
+    "keyframes": [
+        {"frame": 0, "pose": "compass closed in steady gloved hand", "expression": "focused", "frame_intent": "establish brass prop"},
+        {"frame": 47, "pose": "compass open, needle pointing upper-right", "expression": "surprised realization", "frame_intent": "reveal direction"}
+    ],
+    "interpolation": "pose_conditioned_flow",
+    "timing_curve": "ease_out",
+    "motion": {"rig": "hand_prop_control", "body_action": "hand opens compass lid with a single thumb motion", "facial_action": "subtle eye reflection only", "root_path": [[0, 0, 0], [47, 0, 0]], "camera_path": [[0, 0, 0], [47, 0.08, 0]], "velocity_profile": "precise_ease_out", "physics_notes": "compass hinge remains rigid; no finger merging or prop morphing"},
+    "vfx": [{"id": "compass_glint", "kind": "specular_glint", "prompt": "small warm brass glint as the needle settles", "blend_mode": "screen"}],
+    "lighting": {"key": "warm compass bounce", "fill": "cool rainy ambient", "rim": "soft gold edge on glove", "mood": "intimate discovery"}
+}
+
+make shot_03 := {
+    "shot_id": "shot_03_rooftop_leap",
+    "scene_id": "signal_dawn",
+    "duration_seconds": 2,
+    "prompt": "Dynamic hand-drawn anime action shot: Aya runs and leaps across a narrow rooftop gap toward the signal. Strong readable silhouette, clear takeoff and landing arc, scarf streams behind her, camera tracks laterally, city parallax stays coherent, expressive but anatomically grounded movement.",
+    "negative_prompt": "extra limbs, twisted joints, floating feet, costume changes, camera-axis break, flicker, warped buildings, text, watermark",
+    "character_ids": ["aya_courier"],
+    "reference_images": [],
+    "seed": 5112,
+    "shot_size": "medium_wide_action",
+    "composition": "full figure visible through the jump, roof edges define the gap, skyline layers remain stable",
+    "staging": "Aya enters from left, jumps across frame and lands toward right",
+    "blocking": "two running steps, one clear takeoff, one controlled landing",
+    "acting_note": "determination replaces uncertainty; movement remains economical",
+    "camera_move": "lateral_tracking_shot",
+    "camera_axis": "left_to_right",
+    "screen_direction": "left_to_right",
+    "eyeline": "light opening beyond the ledge",
+    "lens": "cinematic_28mm",
+    "transition_out": "impact_cut",
+    "keyframes": [
+        {"frame": 0, "pose": "compressed takeoff crouch, rear foot planted", "expression": "determined", "frame_intent": "prepare leap"},
+        {"frame": 47, "pose": "stable landing stance, knees flexed, scarf in follow-through", "expression": "focused relief", "frame_intent": "complete jump cleanly"}
+    ],
+    "interpolation": "pose_conditioned_flow",
+    "timing_curve": "fast_slow_fast",
+    "motion": {"rig": "2d_skeletal_plus_root", "body_action": "two steps, takeoff, airborne arc, controlled landing", "facial_action": "brow tightens, eyes fixed on destination", "root_path": [[0, 0, 0], [18, 0.35, 0.2], [32, 0.85, 0.4], [47, 1.2, 0]], "camera_path": [[0, 0, 0], [47, 0.9, 0]], "velocity_profile": "fast_slow_fast", "physics_notes": "clear center-of-mass arc; knees absorb landing; scarf follows body momentum"},
+    "vfx": [{"id": "wind_streaks", "kind": "wind_accents", "prompt": "sparse directional wind lines on takeoff and landing", "blend_mode": "screen"}],
+    "lighting": {"key": "softening blue dawn key", "fill": "warm city bounce below", "rim": "bright pale-gold rim from cloud break", "mood": "rising hope"}
+}
+
+make shot_04 := {
+    "shot_id": "shot_04_signal_reveal",
+    "scene_id": "signal_dawn",
+    "duration_seconds": 2,
+    "prompt": "Final cinematic anime reveal: Aya stands at the rooftop edge as a narrow ribbon of warm light opens through the storm clouds above the distant skyline. The brass compass glows softly; her saffron scarf lifts in the new wind. Camera eases back to reveal scale, painterly cloud layers, restrained luminous particles, emotional quiet ending.",
+    "negative_prompt": "identity drift, extra fingers, costume redesign, flicker, blown highlights, unstable skyline, text, watermark, photorealism",
+    "character_ids": ["aya_courier"],
+    "reference_images": [],
+    "seed": 5113,
+    "shot_size": "wide_final_reveal",
+    "composition": "Aya silhouette in foreground, light ribbon above center, skyline recedes into atmospheric perspective",
+    "staging": "Aya holds her ground and looks upward as the light opens",
+    "blocking": "one small head lift, then stillness",
+    "acting_note": "quiet wonder, no exaggerated expression",
+    "camera_move": "slow_dolly_out",
+    "camera_axis": "left_to_right",
+    "screen_direction": "left_to_right",
+    "eyeline": "light ribbon in the clouds",
+    "lens": "cinematic_35mm",
+    "transition_out": "fade_to_black",
+    "keyframes": [
+        {"frame": 0, "pose": "Aya in grounded three-quarter stance, compass held at chest", "expression": "wonder beginning", "frame_intent": "re-establish hero and horizon"},
+        {"frame": 47, "pose": "still silhouette, scarf lifted, chin raised", "expression": "peaceful resolve", "frame_intent": "hold final image"}
+    ],
+    "interpolation": "pose_conditioned_flow",
+    "timing_curve": "ease_in_out",
+    "motion": {"rig": "2d_skeletal_plus_root", "body_action": "minimal head lift and breath", "facial_action": "eyes widen slightly, settle", "root_path": [[0, 0, 0], [47, 0, 0]], "camera_path": [[0, 0, 0], [47, -0.5, 0]], "velocity_profile": "slow_ease_out", "physics_notes": "hold silhouette; scarf reacts to a steady rising wind; light remains a background event"},
+    "vfx": [{"id": "signal_ribbon", "kind": "volumetric_light_ribbon", "prompt": "thin warm light ribbon through layered storm clouds with restrained particles", "blend_mode": "screen"}],
+    "lighting": {"key": "warm dawn shaft through clouds", "fill": "cool blue-gray city ambience", "rim": "soft gold silhouette edge", "mood": "quiet transcendence"}
+}
+
+make director := {
+    "name": "DIND Reaper Director",
+    "creative_intent": "a compact visual story about following a signal through a storm",
+    "performance_style": "restrained_cinematic_anime",
+    "pacing": "measured mystery, one decisive action, quiet reveal"
+}
+
+make grade := {
+    "look_id": "moon_signal_noir_to_dawn",
+    "contrast": "filmic_moderate",
+    "saturation": "restrained_with_saffron_accent",
+    "highlight_rolloff": "soft",
+    "shadow_tint": "cool_navy",
+    "highlight_tint": "warm_gold",
+    "grain": "fine_35mm",
+    "lut_id": "anime_noir_dawn",
+    "display_transform": "ACES_Rec709"
+}
+
+make audio := {
+    "sample_rate": 48000,
+    "bit_depth": 24,
+    "channels": 2,
+    "target_lufs": -16,
+    "true_peak_dbfs": -1.5
+}
+
+make provider := {
+    "provider_id": "comfyui.local.video.v1",
+    "image_provider_id": "comfyui.local.image.v1",
+    "motion_provider_id": "comfyui.local.motion.v1",
+    "animation_provider_id": "comfyui.local.animation.v1",
+    "max_frames_per_job": 24
+}
+
+make workflow := {
+    "workflow_id": "dind_comfyui_anime_v1",
+    "workflow_payload": {"adapter": "dind.comfyui-bindings.v1", "workflow_bundle": "workflows/dind-image-api.json+workflows/dind-video-api.json"}
+}
+
+make delivery := {"codec": "h264", "container": "mp4"}
+make request := {
+    "project": project,
+    "scenes": [scene_rooftop, scene_dawn],
+    "shots": [shot_01, shot_02, shot_03, shot_04],
+    "characters": [character],
+    "director": director,
+    "grade": grade,
+    "audio": audio,
+    "provider": provider,
+    "workflow": workflow,
+    "delivery": delivery
+}
+
+make plan := dind["build_director_production_plan"](request)
+assert(plan[0] == "PLAN_READY", "the short-anime production plan must validate")
+assert(length(plan[1]["shot_plans"]) == 4, "the storyboard must preserve four authored shots")
+
+# Keep these false until the operator has reviewed the ComfyUI workflows and wants generation.
+# Set all four to true before running the host adapter with --execute.
+make approvals := {
+    "image_generation": false,
+    "video_generation": false,
+    "master_encode": false,
+    "external_provider_calls": false
+}
+
+make execution := dind["build_render_execution"](plan, "moon_signal_short_001", approvals)
+assert(execution["schema"] == "dind.execution_request.v1", "Reaper must build the versioned execution contract")
+make written := dind["write_render_execution"](execution, "output/moon_signal.execution.json")
+emit "DIND execution request written: " ++ text(written)
