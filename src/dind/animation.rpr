@@ -1,59 +1,37 @@
-# Scalar animation curves with explicit frame indices and deterministic interpolation.
-
-export craft dind_keyframe_new(frame, value, interpolation) {
-    yield [frame, value, interpolation]
-}
-
+# Scalar animation curves. Keyframes are ordered by integer frame index.
+export craft dind_keyframe_new(frame, value, interpolation) { yield [frame, value, interpolation] }
 export craft dind_keyframe_valid(keyframe) {
-    when kind(keyframe) != "list" or size(keyframe) != 3 {
-        yield false
-    }
-    when kind(keyframe[0]) != "number" or keyframe[0] < 0 or keyframe[0] % 1 != 0 {
-        yield false
-    }
-    when kind(keyframe[1]) != "number" {
-        yield false
-    }
-    when not contains(["hold", "linear", "smooth"], keyframe[2]) {
-        yield false
-    }
+    when kind(keyframe) != "list" or size(keyframe) != 3 { yield false }
+    when kind(keyframe[0]) != "number" or keyframe[0] < 0 or keyframe[0] % 1 != 0 { yield false }
+    when kind(keyframe[1]) != "number" { yield false }
+    when not contains(["hold", "linear", "smooth"], keyframe[2]) { yield false }
     yield true
 }
-
 export craft dind_keyframes_valid(keyframes) {
-    when kind(keyframes) != "list" or size(keyframes) == 0 {
-        yield false
-    }
+    when kind(keyframes) != "list" or size(keyframes) == 0 { yield false }
     vary previous_frame := -1
     each keyframe in keyframes {
-        when not dind_keyframe_valid(keyframe) {
-            yield false
-        }
-        when keyframe[0] <= previous_frame {
-            yield false
-        }
+        when not dind_keyframe_valid(keyframe) or keyframe[0] <= previous_frame { yield false }
         change previous_frame := keyframe[0]
     }
     yield true
 }
-
 export craft dind_animation_sample(left, right, frame) {
-    when not dind_keyframe_valid(left) or not dind_keyframe_valid(right) {
-        yield nothing
-    }
-    when kind(frame) != "number" or frame < left[0] or frame > right[0] {
-        yield nothing
-    }
-    when right[0] <= left[0] {
-        yield nothing
-    }
-    when left[2] == "hold" {
-        yield left[1]
-    }
-
+    when not dind_keyframe_valid(left) or not dind_keyframe_valid(right) { yield nothing }
+    when kind(frame) != "number" or frame < left[0] or frame > right[0] { yield nothing }
+    when right[0] <= left[0] { yield nothing }
+    when left[2] == "hold" { yield left[1] }
     vary progress := (frame - left[0]) / (right[0] - left[0])
-    when left[2] == "smooth" {
-        change progress := progress * progress * (3 - 2 * progress)
-    }
+    when left[2] == "smooth" { change progress := progress * progress * (3 - 2 * progress) }
     yield left[1] + (right[1] - left[1]) * progress
+}
+export craft dind_keyframes_sample(keyframes, frame) {
+    when not dind_keyframes_valid(keyframes) or kind(frame) != "number" { yield nothing }
+    when frame <= keyframes[0][0] { yield keyframes[0][1] }
+    vary previous := keyframes[0]
+    each current in keyframes {
+        when frame >= previous[0] and frame <= current[0] and current[0] > previous[0] { yield dind_animation_sample(previous, current, frame) }
+        change previous := current
+    }
+    yield previous[1]
 }
