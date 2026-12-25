@@ -469,6 +469,9 @@ def generate_shot_media(
         "first_frame": str(keyframes["first"]),
         "last_frame": str(keyframes["last"]),
     }
+    intermediate = [entry["id"] for entry in shot["keyframes"] if entry["id"] not in {"first", "last"}]
+    for index, keyframe_id in enumerate(intermediate, start=1):
+        context[f"phase_frame_{index}"] = str(keyframes[keyframe_id])
     outputs = client.run_operation(operation, context, shot_dir / "motion" / "provider")
     videos = video_outputs(outputs)
     destination = shot_dir / "raw_motion.mp4"
