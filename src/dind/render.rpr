@@ -1,73 +1,31 @@
-# Render-profile metadata. This module does not render or encode pixels.
-
+# Output-profile validation only. No pixels, frames or encoded media are produced.
 export make DIND_RENDER_SCHEMA := "dind.render-profile.v1"
-
 export craft dind_render_profile_new(width, height, fps_num, fps_den, first_frame, end_frame, container, codec, color_profile, bit_depth) {
-    yield [
-        DIND_RENDER_SCHEMA,
-        width,
-        height,
-        fps_num,
-        fps_den,
-        first_frame,
-        end_frame,
-        container,
-        codec,
-        color_profile,
-        bit_depth
-    ]
+    yield [DIND_RENDER_SCHEMA, width, height, fps_num, fps_den, first_frame, end_frame, container, codec, color_profile, bit_depth]
 }
-
 export craft dind_render_profile_valid(profile) {
-    when kind(profile) != "list" or size(profile) != 11 {
-        yield false
-    }
-    when profile[0] != DIND_RENDER_SCHEMA {
-        yield false
-    }
-    when kind(profile[1]) != "number" or profile[1] < 16 or profile[1] > 16384 or profile[1] % 1 != 0 {
-        yield false
-    }
-    when kind(profile[2]) != "number" or profile[2] < 16 or profile[2] > 16384 or profile[2] % 1 != 0 {
-        yield false
-    }
-    when kind(profile[3]) != "number" or kind(profile[4]) != "number" or profile[3] <= 0 or profile[4] <= 0 {
-        yield false
-    }
-    when profile[3] > 240 * profile[4] or profile[4] > 10000 {
-        yield false
-    }
-    when kind(profile[5]) != "number" or kind(profile[6]) != "number" {
-        yield false
-    }
-    when profile[5] < 0 or profile[6] <= profile[5] or profile[5] % 1 != 0 or profile[6] % 1 != 0 {
-        yield false
-    }
-    when not contains(["mov", "mp4", "mkv", "png-sequence", "exr-sequence"], profile[7]) {
-        yield false
-    }
-    when not contains(["H264", "HEVC", "AV1", "ProRes", "OpenEXR", "PNG"], profile[8]) {
-        yield false
-    }
-    when not contains(["Rec.709", "sRGB", "Display-P3", "ACEScg", "linear-sRGB"], profile[9]) {
-        yield false
-    }
-    when not contains([8, 10, 12, 16, 32], profile[10]) {
-        yield false
-    }
+    when kind(profile) != "list" or size(profile) != 11 { yield false }
+    when profile[0] != DIND_RENDER_SCHEMA { yield false }
+    when kind(profile[1]) != "number" or profile[1] < 16 or profile[1] > 16384 or profile[1] % 1 != 0 { yield false }
+    when kind(profile[2]) != "number" or profile[2] < 16 or profile[2] > 16384 or profile[2] % 1 != 0 { yield false }
+    when kind(profile[3]) != "number" or kind(profile[4]) != "number" or profile[3] <= 0 or profile[4] <= 0 { yield false }
+    when profile[3] > 240 * profile[4] or profile[4] > 10000 { yield false }
+    when kind(profile[5]) != "number" or kind(profile[6]) != "number" { yield false }
+    when profile[5] < 0 or profile[6] <= profile[5] or profile[5] % 1 != 0 or profile[6] % 1 != 0 { yield false }
+    when not contains(["mov", "mp4", "mkv", "png-sequence", "exr-sequence"], profile[7]) { yield false }
+    when not contains(["H264", "HEVC", "AV1", "ProRes", "OpenEXR", "PNG"], profile[8]) { yield false }
+    when not contains(["Rec.709", "sRGB", "Display-P3", "ACEScg", "linear-sRGB"], profile[9]) { yield false }
+    when not contains([8, 10, 12, 16, 32], profile[10]) { yield false }
     yield true
 }
-
 export craft dind_render_frame_count(profile) {
-    when not dind_render_profile_valid(profile) {
-        yield 0
-    }
+    when not dind_render_profile_valid(profile) { yield 0 }
     yield profile[6] - profile[5]
 }
-
 export craft dind_render_duration_seconds(profile) {
-    when not dind_render_profile_valid(profile) {
-        yield 0
-    }
+    when not dind_render_profile_valid(profile) { yield 0 }
     yield dind_render_frame_count(profile) * profile[4] / profile[3]
+}
+export craft dind_render_profile_is_8k(profile) {
+    yield dind_render_profile_valid(profile) and profile[1] == 7680 and profile[2] == 4320
 }

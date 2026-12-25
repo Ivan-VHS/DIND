@@ -1,0 +1,46 @@
+# Production pipeline contract and capability ledger.
+export craft dind_pipeline_stages() {
+    yield [
+        ["project-and-timeline", "implemented", "DIND/Reaper", "project, clip and frame contracts"],
+        ["anime-exposure-sheet", "implemented", "DIND/Reaper", "genga, douga and exposure timing records"],
+        ["keyframe-curves", "implemented", "DIND/Reaper", "scalar curves and camera-path sampling"],
+        ["optics-catalog", "implemented", "DIND/Reaper", "lens metadata presets only"],
+        ["rig-guardrails", "implemented", "DIND/Reaper", "numeric joint-limit validation only"],
+        ["composite-stack", "implemented", "DIND/Reaper", "layer and blend metadata validation"],
+        ["point-particle-kinematics", "implemented", "DIND/Reaper", "deterministic 2D constant-gravity point motion"],
+        ["audio-cue-model", "implemented", "DIND/Reaper", "track and clip metadata only"],
+        ["media-probe-decode", "planned", "host-media-service", "container probing and media decoding"],
+        ["desktop-editor", "planned", "DIND/Reaper plus UI host", "viewer, bin, timeline and panels"],
+        ["pixel-compositor", "planned", "GPU host-service", "real image compositing and masks"],
+        ["color-management", "planned", "color host-service", "ACES transforms, HDR and display output"],
+        ["advanced-simulation", "planned", "simulation host-service", "cloth, fluids, rigid bodies and hair"],
+        ["cgi-renderer", "planned", "GPU renderer", "3D scene, materials, path tracing and AOV output"],
+        ["audio-engine", "planned", "audio host-service", "PCM playback, mixing, sync and DSP"],
+        ["video-encoder", "planned", "codec host-service", "video and image-sequence encoding"]
+    ]
+}
+export craft dind_pipeline_validate() {
+    make stages := dind_pipeline_stages()
+    vary identifiers := []
+    each stage in stages {
+        when kind(stage) != "list" or size(stage) != 4 { yield false }
+        when not contains(["implemented", "planned"], stage[1]) { yield false }
+        change identifiers := push(identifiers, stage[0])
+    }
+    yield size(unique(identifiers)) == size(identifiers)
+}
+export craft dind_pipeline_all_production_ready() {
+    when not dind_pipeline_validate() { yield false }
+    each stage in dind_pipeline_stages() { when stage[1] != "implemented" { yield false } }
+    yield true
+}
+export craft dind_pipeline_implemented_count() {
+    vary count := 0
+    each stage in dind_pipeline_stages() { when stage[1] == "implemented" { change count := count + 1 } }
+    yield count
+}
+export craft dind_pipeline_planned_count() {
+    vary count := 0
+    each stage in dind_pipeline_stages() { when stage[1] == "planned" { change count := count + 1 } }
+    yield count
+}
