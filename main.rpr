@@ -2,6 +2,7 @@
 import "studio/boot.rpr" as boot
 import "generation/orchestrator.rpr" as generation
 import "generation/host_bridge.rpr" as host_bridge
+import "src/dind_main.rpr" as prompt_video
 
 craft main() {
     make report := boot.startup_report()
@@ -15,6 +16,8 @@ craft main() {
     emit "Prompt-to-video stages: " ++ text(report[6])
     emit "Video inference state: " ++ text(generation.generation_dispatch_boundary()[0])
     emit "Host dispatch state: " ++ text(host_bridge.host_dispatch_state()[0])
+    emit "Prompt video engine: " ++ prompt_video.dind_version()
+    emit "Video job schema: " ++ prompt_video.health_contract()["job_schema"]
     yield report
 }
 
