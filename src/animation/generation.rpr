@@ -251,6 +251,7 @@ export craft dind_generation_plan(job, granted_capabilities, confirmed) {
         "overlap": job.window.overlap,
         "required_capabilities": required,
         "state": "plan-only",
+        "admission_status": admission_status,
         "dispatch_started": false
     }
     when size(missing_result[1]) > 0 { yield ["BLOCKED", missing_result[1], plan] }
@@ -310,7 +311,7 @@ export craft dind_generation_quality_gate(report, policy, expected_frames) {
 }
 
 export craft dind_generation_execution_result(plan, host_result, policy) {
-    when kind(plan) != "map" or plan.schema != "dind.generation-plan.v1" or plan.state != "plan-only" {
+    when kind(plan) != "map" or plan.schema != "dind.generation-plan.v1" or plan.state != "plan-only" or plan.admission_status != "READY_TO_SUBMIT" {
         yield ["ERR", "DIND-GEN-008", "generation plan is invalid or already transitioned"]
     }
     when kind(host_result) != "map" or not ("state" in host_result) or not ("job_id" in host_result) {
