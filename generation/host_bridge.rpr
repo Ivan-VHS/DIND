@@ -6,6 +6,7 @@ import "../src/dind_main.rpr" as dind
 import "../src/dind_video_registry.rpr" as video_registry
 import "../src/dind_host_contract.rpr" as host_contract
 import "../src/dind_video_pipeline.rpr" as video_pipeline
+import "../src/dind_host_ffi.rpr" as native_host
 
 export craft host_mode(mode) {
     when mode == "text-to-video" or mode == "script-to-video" { yield "text_to_video" }
@@ -126,6 +127,22 @@ export craft host_job_manifest(video_brief, shots, model, audio_plan, request_id
     when plan_result[0] != "ok" { yield plan_result }
     make manifest := dind.make_dispatch_manifest(plan_result[1])
     yield ["ok", manifest]
+}
+
+export craft host_open_native_bridge(library_path) {
+    yield native_host.open_host_bridge(library_path)
+}
+
+export craft host_submit_generation_manifest(bridge, manifest_json) {
+    yield native_host.submit_serialized_manifest(bridge, manifest_json)
+}
+
+export craft host_poll_generation_plan(bridge, plan_id) {
+    yield native_host.poll_plan(bridge, plan_id)
+}
+
+export craft host_close_native_bridge(bridge) {
+    yield native_host.close_host_bridge(bridge)
 }
 
 export craft host_dispatch_state() {
