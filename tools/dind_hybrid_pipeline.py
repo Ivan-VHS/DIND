@@ -225,9 +225,13 @@ class ComfyClient:
             elif cast == "str":
                 value = str(value)
             if node_id not in graph or not isinstance(graph[node_id], dict):
+                if not binding.get("required", True):
+                    continue
                 raise PipelineError(f"Workflow {operation.get('file')} has no node {node_id} for binding {name}")
             inputs = graph[node_id].get("inputs")
             if not isinstance(inputs, dict) or input_name not in inputs:
+                if not binding.get("required", True):
+                    continue
                 raise PipelineError(f"Workflow node {node_id} has no input {input_name} for binding {name}")
             inputs[input_name] = value
         return graph
@@ -659,7 +663,8 @@ def verify_config(config: dict[str, Any], project_root: Path) -> tuple[ComfyClie
         for binding in operation.get("bindings", {}).values():
             node_id = str(binding.get("node", ""))
             input_name = binding.get("input")
-            if node_id not in graph or input_name not in graph[node_id].get("inputs", {}):
+            valid = node_id in graph and input_name in graph[node_id].get("inputs", {})
+            if not valid and binding.get("required", True):
                 raise PipelineError(f"{name} has an invalid binding to node={node_id}, input={input_name}")
     lut = config.get("finishing", {}).get("lut_file")
     lut_path = safe_child(project_root, lut, must_exist=True) if lut else None
@@ -708,8 +713,21 @@ def execute(manifest: dict[str, Any], config: dict[str, Any], project_root: Path
                     path = matches[0]
             if path.exists():
                 artifacts[f"shots/{shot['id']}/keyframes/{keyframe['id']}"] = {"path": str(path.relative_to(run_root)), "sha256": sha256_file(path)}
+    for shot, clip in zip(manifest["shots"], finished_clips):
+        artifacts[f"shots/{shot['id']}/finished.mp4"] = {
+            "path": str(clip.relative_to(run_root)), "sha256": sha256_file(clip), "bytes": clip.stat().st_size
+        }
     for path in (mp4, mp3, audio_mix):
         artifacts[path.name] = {"path": str(path.relative_to(run_root)), "sha256": sha256_file(path), "bytes": path.stat().st_size}
+
+    workflow_provenance = {}
+    for name, operation in client.operations.items():
+        workflow_path = safe_child(project_root, operation["file"], must_exist=True)
+        workflow_provenance[name] = {
+            "path": operation["file"],
+            "sha256": sha256_file(workflow_path),
+            "output_nodes": operation.get("output_nodes", []),
+        }
 
     provenance = {
         "schema": "dind.hybrid_run_manifest.v1",
@@ -718,6 +736,7 @@ def execute(manifest: dict[str, Any], config: dict[str, Any], project_root: Path
         "status": "TECHNICAL_QC_PASSED_PERCEPTUAL_REVIEW_REQUIRED",
         "pipeline": "image_first_hybrid_anime_v1",
         "model_revision": config.get("model_revision", "operator-configured"),
+        "workflow_graphs": workflow_provenance,
         "fps": fps,
         "width": width,
         "height": height,
