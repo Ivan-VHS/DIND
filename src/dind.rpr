@@ -3,6 +3,7 @@
 
 import "core.rpr" as core
 import "project.rpr" as project
+import "project_io.rpr" as project_io
 import "timeline.rpr" as timeline
 import "animation.rpr" as animation
 import "pipeline.rpr" as pipeline
@@ -11,7 +12,7 @@ import "delivery.rpr" as delivery
 export craft dind_build_info() {
     yield [
         "DIND",
-        "0.2.0",
+        "0.3.0",
         "Reaper-only application core",
         "dind.application.v1"
     ]
@@ -21,6 +22,14 @@ export craft dind_new_project(name, width, height, fps, duration_frames, color_p
     yield project["dind_project_create"](
         name, width, height, fps, duration_frames, color_pipeline
     )
+}
+
+export craft dind_project_save(project_record, path) {
+    yield project_io["dind_project_save"](project_record, path)
+}
+
+export craft dind_project_load(path) {
+    yield project_io["dind_project_load"](path)
 }
 
 export craft dind_project_validate(project_record) {
@@ -52,7 +61,7 @@ export craft dind_capability_matrix() {
     vary capabilities := []
     change capabilities := push(capabilities, dind_capability(
         "Project and scene model", "implemented_contract", "DIND",
-        "Validated metadata; durable save/load still needs a filesystem host."))
+        "Project data is validated and saved through the Reaper bounded JSON host API; native file-picker UI remains host work."))
     change capabilities := push(capabilities, dind_capability(
         "Frame-accurate timeline", "implemented_contract", "DIND",
         "Clip, track and timebase rules; editing surface and playback host are separate."))
