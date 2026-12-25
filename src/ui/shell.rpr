@@ -1,13 +1,15 @@
 # Semantic DIND studio shell; the native host owns actual rendering.
 export make DIND_STUDIO_PAGES := [
     "home", "media", "storyboard", "timeline", "animation",
-    "compositor", "ai-generation", "prompt-lab", "sprite-atlas",\n    "color", "audio", "render", "settings"
+    "compositor", "ai-generation", "prompt-lab", "sprite-atlas",
+    "color", "audio", "render", "settings"
 ]
 
 export make DIND_STUDIO_REGIONS := [
     "project-browser", "viewer", "asset-bin", "storyboard-board",
     "timeline-editor", "animation-editor", "node-graph",
-    "inspector", "color-panel", "render-queue",\n    "prompt-editor", "generation-queue", "sprite-atlas-viewer"
+    "inspector", "color-panel", "render-queue",
+    "prompt-editor", "generation-queue", "sprite-atlas-viewer"
 ]
 
 export craft dind_studio_shell_model() {
