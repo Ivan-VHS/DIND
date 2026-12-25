@@ -1,0 +1,49 @@
+# DIND production style profiles for anime, live-action film and cartoons.
+# These are prompt contracts. Actual pixels are produced by a qualified render provider.
+
+export craft supported_genres() {
+    yield ["anime", "film", "cartoon"]
+}
+
+export craft style_prompt(genre) {
+    when genre == "anime" {
+        yield "premium Japanese 2D anime production, stable character model sheets, deliberate genga key poses, clean expressive line art, controlled cel shading, painted environment layers, cinematic staging, consistent facial construction"
+    }
+    when genre == "film" {
+        yield "cinematic live-action feature film, physically plausible materials, motivated lighting, restrained camera movement, coherent production design, natural motion blur, controlled depth of field, filmic highlight rolloff"
+    }
+    when genre == "cartoon" {
+        yield "high-end character animation, readable silhouettes, appealing shape language, expressive poses, clear staging, consistent proportions, polished 2D or 3D cartoon rendering"
+    }
+    yield "custom visual direction, preserve approved reference artwork and the supplied production brief"
+}
+
+export craft negative_prompt(genre) {
+    yield "identity drift, character redesign, costume change, face change, inconsistent proportions, extra limbs, missing limbs, extra fingers, fused fingers, broken joints, unstable anatomy, duplicate subject, temporal flicker, frame texture popping, ghosting, unintended morphing, warped geometry, unstable background, random camera shake, inconsistent shadows, watermark, logo, unreadable text"
+}
+
+export craft camera_prompt(camera_id) {
+    when camera_id == "locked" { yield "locked-off camera, no unintended camera drift" }
+    when camera_id == "dolly_in" { yield "smooth controlled dolly in, stable horizon and subject identity" }
+    when camera_id == "dolly_out" { yield "smooth controlled dolly out, stable horizon and subject identity" }
+    when camera_id == "tracking" { yield "motivated tracking shot, stable subject framing and coherent parallax" }
+    when camera_id == "crane" { yield "controlled crane movement, continuous spatial orientation" }
+    when camera_id == "orbit" { yield "measured camera orbit, preserve subject scale and scene geometry" }
+    otherwise { yield "camera movement follows the approved shot description without random jitter" }
+}
+
+export craft compile_prompt(genre, shot, global_negative) {
+    when length(shot["prompt"]) == 0 {
+        yield ["ERR", "DIND-PROD-001", "shot prompt is required"]
+    }
+    make positive := style_prompt(genre) ++ ". " ++ shot["prompt"] ++ ". " ++ camera_prompt(shot["camera_id"])
+    make negative := negative_prompt(genre) ++ ". " ++ global_negative
+    yield ["OK", {
+        "genre": genre,
+        "positive": positive,
+        "negative": negative,
+        "camera_id": shot["camera_id"],
+        "character_lock": shot["character_lock"],
+        "prompt_contract": "dind.production_prompt.v1"
+    }]
+}

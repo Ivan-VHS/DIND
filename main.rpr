@@ -8,6 +8,7 @@ import "native_gui/boot.rpr" as native_gui
 craft main() {
     make report := boot.startup_report()
     make native_report := native_gui.native_gui_startup_report()
+    make production_caps := prompt_video.production_capabilities()
     emit "DIND — Digital Image & Narrative Director"
     emit "CINEMATIC NOIR / Reaper .rpr"
     emit "Studio state: " ++ text(report[0])
@@ -20,6 +21,7 @@ craft main() {
     emit "Host dispatch state: " ++ text(host_bridge.host_dispatch_state()[0])
     emit "Prompt video engine: " ++ prompt_video.dind_version()
     emit "Video job schema: " ++ prompt_video.health_contract()["job_schema"]
+    emit "Production profile capabilities: " ++ text(length(production_caps))
     emit "Native GUI checks: " ++ text(native_report[1]) ++ "/" ++ text(native_report[2])
     emit "Native GUI state: " ++ text(native_report[0])
 

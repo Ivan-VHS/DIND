@@ -1,0 +1,69 @@
+# Temporal continuity contracts and evidence-based temporal acceptance.
+# This module creates constraints; visual inspection is performed by a trusted host.
+
+export craft build_identity_lock(project, shot, previous_last_frame_ref) {
+    yield {
+        "schema": "dind.identity_lock.v1",
+        "project_seed": project["seed"],
+        "shot_seed": shot["seed"],
+        "character_lock": shot["character_lock"],
+        "reference_images": shot["reference_images"],
+        "previous_last_frame_ref": previous_last_frame_ref,
+        "lock_identity": true,
+        "lock_costume": true,
+        "lock_palette": true,
+        "lock_scene_geometry": true,
+        "preserve_camera_axis": true,
+        "continuity_reference_policy": "character_sheet_and_previous_last_frame"
+    }
+}
+
+export craft build_frame_constraints(project, shot) {
+    yield {
+        "fps": project["fps"],
+        "same_character_model": true,
+        "same_costume": true,
+        "same_color_script": true,
+        "same_location_layout": true,
+        "joint_kinematics": "plausible",
+        "hand_structure": "five_fingers_when_visible",
+        "motion_continuity": "preserve_velocity_and_direction",
+        "style_id": shot["style_id"]
+    }
+}
+
+export craft build_chunk_handoff(previous_chunk, next_chunk) {
+    yield {
+        "schema": "dind.chunk_handoff.v1",
+        "previous_chunk_id": previous_chunk["chunk_id"],
+        "next_chunk_id": next_chunk["chunk_id"],
+        "reference_frame": previous_chunk["last_frame_ref"],
+        "overlap_frames": 8,
+        "inherit_seed": true,
+        "inherit_character_state": true,
+        "submit_policy": "wait_until_reference_frame_is_available"
+    }
+}
+
+export craft validate_temporal_report(expected, report) {
+    when report["missing_frames"] > 0 {
+        yield ["REJECT", "DIND-TEMP-001", "output contains missing frames"]
+    }
+    when report["frame_count"] != expected["frame_count"] {
+        yield ["REJECT", "DIND-TEMP-002", "frame count mismatch"]
+    }
+    when report["identity_consistency"] < expected["minimum_identity_consistency"] {
+        yield ["REVIEW", "DIND-TEMP-003", "identity consistency is below threshold"]
+    }
+    when report["flicker_score"] > expected["maximum_flicker_score"] {
+        yield ["REVIEW", "DIND-TEMP-004", "temporal flicker exceeds threshold"]
+    }
+    when report["camera_jitter_score"] > expected["maximum_camera_jitter"] {
+        yield ["REVIEW", "DIND-TEMP-005", "camera jitter exceeds threshold"]
+    }
+    yield ["PASS", {
+        "identity_consistency": report["identity_consistency"],
+        "flicker_score": report["flicker_score"],
+        "camera_jitter_score": report["camera_jitter_score"]
+    }]
+}
