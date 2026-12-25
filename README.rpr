@@ -15,6 +15,7 @@
 # REPOSITORY MAP
 # core/          results, limits and capability maturity
 # studio/        brand, design system, UI screens, layout, workspaces and UX QA
+# native_gui/    native window, Reaper RGUI scene, theme, action map, lifecycle and FFI
 # project/       project, scene, shot and sequence models
 # timeline/      rational timebase, tracks, clips, keyframes and edit operations
 # animation/     drawing metadata, exposure, interpolation, rigs and cameras
@@ -28,7 +29,7 @@
 # storage/       manifests and recovery snapshots
 # security/      workspace path and destructive action policy
 # integrations/  versioned boundaries to the Ivan-VHS project family
-# tests/         executable Reaper assertions
+# tests/         executable Reaper assertions, including native GUI scene checks
 # examples/      native .rpr production examples
 # docs/          Reaper-native product vision, production pipeline and roadmap
 #
@@ -38,6 +39,14 @@
 # actions. The viewer and timeline lead the hierarchy; panels stay quiet.
 # Inter Display carries hierarchy; IBM Plex Mono carries frame/timecode data.
 # Use a 4px spacing rhythm, thin separators, compact metadata and low-noise motion.
+#
+# NATIVE GUI
+# main.rpr offers an opt-in native-window launch. The Reaper source builds a
+# bounded RGUI scene and submits it through src/dind_host_ffi.rpr to a trusted
+# DIND Host Adapter. The adapter must implement the Reaper RGUI native host ABI
+# v1 callbacks and return a validated dind.native-ui.result.v1 acknowledgement.
+# No native library is auto-loaded. Without that external platform host, the
+# native scene is validated but no OS window is claimed to be open.
 #
 # WORKSPACE MODES
 # Overview / Edit / Animate / Generate / Composite / Deliver.
@@ -50,12 +59,8 @@
 #
 # CAPABILITY HONESTY
 # Reaper modules implement domain contracts, semantic screens and deterministic
-# validation. Native viewer, frame rasterizer, GPU compositor, codecs, audio
-# device, AI inference and production renderer require separate qualified hosts.
-#
-# DOCUMENTATION
-# docs/production_vision.rpr — product vision, visual direction and pipeline.
-# docs/roadmap.rpr — milestones and acceptance gates.
+# validation. Native viewer rasterization, GPU compositor, codecs, audio device,
+# AI inference, event loop and production renderer require separate qualified hosts.
 #
 # ENTRY
 # main.rpr
