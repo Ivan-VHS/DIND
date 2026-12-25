@@ -46,11 +46,13 @@ A provider profile is a Reaper data object with these fields:
     "max_frames_per_job": 24,
     "capabilities": [
         "host.preflight",
-        "image.keyframe_generation",
+        "animation.keyframe_generation",
         "animation.frame_generation",
         "video.sequence_assembly",
         "video.temporal_analysis",
         "compositing.graph",
+        "vfx.render_graph",
+        "color.aces_transform",
         "render.timeline",
         "render.master_qc"
     ]
@@ -59,7 +61,7 @@ A provider profile is a Reaper data object with these fields:
 
 Use one provider profile per independently hosted service when appropriate. credential_ref is a vault/keychain handle; raw API keys and tokens must never be stored in a project, timeline, source file or work order.
 
-A provider is routable only when its profile is marked qualified and declares the requested capability. Missing providers produce blocked work orders rather than synthetic success.
+A provider is routable only when its profile is marked qualified and declares the requested capability. The engine maps the project style alias `anime` to the host's `anime_cinematic` profile; other host-supported style IDs pass through for preflight validation. Missing providers produce blocked work orders rather than synthetic success.
 
 ## Public API
 
