@@ -1,3 +1,17 @@
+import "project.rpr" as dind_project
+
+craft dind_integer_between(value, minimum, maximum) {
+    yield dind_project["dind_integer_between"](value, minimum, maximum)
+}
+
+craft dind_frame_rate_supported(numerator, denominator) {
+    yield dind_project["dind_frame_rate_supported"](numerator, denominator)
+}
+
+craft dind_sample_rate_valid(value) {
+    yield dind_project["dind_sample_rate_valid"](value)
+}
+
 # DIND export contract and fail-closed backend admission v1.
 # Validation of a profile is not a rendered file or codec implementation.
 
