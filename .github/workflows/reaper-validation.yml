@@ -45,7 +45,7 @@ jobs:
             echo "::group::Reaper check: ${source}"
             python -m reaper --check "${source}"
             echo "::endgroup::"
-          done < <(find src tests -type f -name '*.rpr' -print | sort)
+          done < <(find src tests ui -type f -name '*.rpr' -print | sort)
           python -m reaper --check main.rpr
 
       - name: Run DIND Reaper conformance suite
