@@ -61,3 +61,20 @@ Capability states describe repository evidence, not successful execution inside 
 ## Explicit non-claims
 
 This integration foundation does not provide pretrained image/video diffusion weights, a production neural audio model, an integrated 8K/ACES renderer, a complete VFX compositor, or a native video codec implementation. The GitHub scan found one ONNX file used as a DAK test fixture; it is not a production generative model. RVoid has a local Transformer runtime but no pretrained checkpoint is bundled.
+
+
+## Executable peer runtime boundary
+
+integrations/peer_runtime.rpr is the only DIND-owned peer entrypoint. It imports public Reaper modules from the peer checkouts rather than copying their implementations:
+
+- DAK: Mora desktop profile and framebuffer/monitor/backend contracts.
+- Reaper: Glyphloom, Markforge, Surfacecraft, Diagramica and Kinetica procedural/vector modules.
+- Pytyliki: processor-profile bounds.
+- VentuSample: audio profile, callback and offline-render admission.
+- OPlague: read-only inventory guard limits.
+- Kaskad: CASCADE-H OKLCh colour model and its 53-case self-test.
+- Potreby: presentation, VFX, camera, audio-cue and visual-profile contracts.
+- SAM: merge approval constraints.
+- Kungen: source-count and learning-material provenance constraints.
+
+The peer-smoke command verifies the imported contracts and deterministic procedural artifacts. It does not invoke native GPU submission, DSP processing, model inference, driver changes or merge operations. Those remain host-adapter responsibilities and stay fail-closed until a trusted adapter and provenance are supplied.
