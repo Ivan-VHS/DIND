@@ -398,6 +398,12 @@ export craft prepare_inference_action(request, model) {
             "message": "Bind a provenance-checked model artifact before dispatch."
         }]
     }
+    vary tokenizer_id := ""
+    vary tokenizer_sha256 := ""
+    when route["tokenizer_artifact_required"] {
+        change tokenizer_id := model["tokenizer_id"]
+        change tokenizer_sha256 := model["tokenizer_sha256"]
+    }
     yield ["HOST_ACTION_REQUIRED", {
         "schema": "dind.neural-host-action.v1",
         "action": "neuro.infer",
@@ -407,8 +413,8 @@ export craft prepare_inference_action(request, model) {
         "model_id": model["model_id"],
         "model_artifact_ref": model["artifact_ref"],
         "model_sha256": model["artifact_sha256"],
-        "tokenizer_id": model["tokenizer_id"],
-        "tokenizer_sha256": model["tokenizer_sha256"],
+        "tokenizer_id": tokenizer_id,
+        "tokenizer_sha256": tokenizer_sha256,
         "input_ref": request["payload_ref"],
         "input_sha256": request["input_sha256"],
         "input_modality": route["input_modality"],
