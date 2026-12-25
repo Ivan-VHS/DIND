@@ -70,10 +70,10 @@ make pipeline_records := pipeline["dind_pipeline_default"]()
 assert(pipeline["dind_pipeline_valid"](pipeline_records) == true,
     "default production pipeline must be structurally valid")
 assert(pipeline["dind_stage_transition_valid"](
-    "storyboard", "review", "approved", 1, 0
+    "storyboard", "review", "approved", 1, 1
 ) == true, "storyboard can be approved when evidence is present")
 assert(pipeline["dind_stage_transition_valid"](
-    "storyboard", "review", "approved", 0, 0
+    "storyboard", "review", "approved", 0, 1
 ) == false, "approval without evidence must fail")
 assert(pipeline["dind_pipeline_handoff_ready"]("storyboard", pipeline_records) == false,
     "storyboard handoff must wait for development approval")
@@ -95,9 +95,10 @@ make delivery_plan := get(delivery_plan_result, "data", [])
 assert(get(delivery_plan, "encoded", true) == false,
     "planning must never report encoded output")
 
-assert(dind["dind_build_info"]()[0] == "DIND",
-    "application identity must be stable")
-assert(len(dind["dind_capability_matrix"]()) >= 10,
+make build_info := dind["dind_build_info"]()
+make capability_matrix := dind["dind_capability_matrix"]()
+assert(build_info[0] == "DIND", "application identity must be stable")
+assert(len(capability_matrix) >= 10,
     "capability boundaries must be inspectable")
 
 emit "DIND_RPR_CORE_CONFORMANCE_OK"
