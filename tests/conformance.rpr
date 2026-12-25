@@ -9,6 +9,9 @@ import "../src/render/compositor.rpr" as compositor
 import "../src/render/pipeline.rpr" as render
 import "../src/ui/shell.rpr" as shell
 import "../src/quality/gates.rpr" as quality
+import "../src/animation/optical_profiles.rpr" as optics
+import "../src/audio/cues.rpr" as audio
+import "../src/vfx/point_particles.rpr" as particles
 
 make project_ok := projects["dind_project_create"]("fixture-01", "Conformance Fixture", 1920, 1080, 24, 1, 240, "ACEScg")
 assert(project_ok[0] == "OK", "valid project must be accepted")
@@ -109,5 +112,24 @@ make empty_evidence := {
 }
 assert(quality["dind_release_gate"](empty_evidence)[0] == "BLOCKED", "release gate must block missing evidence")
 assert(quality["dind_readiness_summary"]().production_ready == false, "foundation must not claim production readiness")
+
+# Imported archive port: optical presets, editorial audio and bounded particle motion.
+assert(optics["dind_optical_catalogue_valid"](), "optical preset catalogue must validate")
+make helios := optics["dind_optical_profile_summary"]("helios-44-2")
+assert(helios[0] == "OK" and helios[1][1] == 58 and helios[1][2] == 2, "Helios-44-2 optical metadata must resolve")
+make unknown_lens := optics["dind_optical_profile_summary"]("unknown-lens")
+assert(unknown_lens[0] == "ERR", "unknown optical profile must fail closed")
+
+make dialogue_cue := audio["dind_audio_cue_new"]("dlg-001", 12, 48, 1.0, 0.0, true)
+make dialogue_track := audio["dind_audio_track_new"]("A-DLG", "dialogue", 48000, 2, false, false, [dialogue_cue])
+assert(audio["dind_audio_track_valid"](dialogue_track, 240), "dialogue cue track must validate")
+assert(not audio["dind_audio_track_valid"](audio["dind_audio_track_new"]("A-DLG", "dialogue", 48000, 2, false, false, [dialogue_cue, dialogue_cue]), 240), "duplicate audio cue IDs must fail")
+
+make spark := particles["dind_point_particle_new"]("spark-001", 0, 0, 2, 4, 10, 3)
+make spark_position := particles["dind_point_particle_position"](spark, 1)
+assert(spark_position[0] == "OK" and spark_position[1][0] == 2 and spark_position[1][1] == 9, "point-particle kinematics must be deterministic")
+assert(particles["dind_point_particle_alive"](spark, 2), "particle remains alive before its lifetime ends")
+assert(not particles["dind_point_particle_alive"](spark, 3), "particle expires at its lifetime")
+assert(not particles["dind_point_particle_valid"](particles["dind_point_particle_new"]("bad-spark", 0, 0, 1, 1, 10, 0)), "particle lifetime must be positive")
 
 emit "DIND_CONFORMANCE_OK"

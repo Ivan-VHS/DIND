@@ -1,0 +1,49 @@
+name: Reaper source verification
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out DIND source branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Python for the Reaper reference toolchain
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check out pinned Reaper toolchain
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: f19b0b267caee97ea3704f104cefd89ba66979a9
+          path: .toolchain/Reaper
+          persist-credentials: false
+
+      - name: Install Reaper reference runtime
+        working-directory: .toolchain/Reaper
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Check DIND application entry point
+        run: python -m reaper --check main.rpr
+
+      - name: Check DIND conformance suite
+        run: python -m reaper --check tests/conformance.rpr
+
+      - name: Run DIND conformance suite
+        run: python -m reaper tests/conformance.rpr
