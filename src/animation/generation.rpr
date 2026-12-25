@@ -58,7 +58,7 @@ export craft dind_generation_controls_valid(controls) {
 }
 
 export craft dind_generation_anchors_valid(anchors, frame_start, frame_count, seed, seed_policy) {
-    when kind(anchors) != "list" or size(anchors) > 4096 { yield false }
+    when kind(anchors) != "list" or size(anchors) < 1 or size(anchors) > 4096 { yield false }
     vary previous_frame := -1
     each anchor in anchors {
         when kind(anchor) != "map" or size(anchor) != 4 { yield false }
@@ -74,7 +74,7 @@ export craft dind_generation_anchors_valid(anchors, frame_start, frame_count, se
 }
 
 export craft dind_generation_phases_valid(phases, frame_start, frame_count) {
-    when kind(phases) != "list" or size(phases) > 8192 { yield false }
+    when kind(phases) != "list" or size(phases) < 1 or size(phases) > 8192 { yield false }
     vary previous_frame := -1
     each phase in phases {
         when kind(phase) != "map" or size(phase) != 4 { yield false }
