@@ -20,7 +20,8 @@
 # animation/     drawing metadata, exposure, interpolation, rigs and cameras
 # story/         storyboard and shot planning
 # media/         asset metadata, import, proxy and audio clip contracts
-# generation/    video brief, shot director, model routing, prompt and audio plan
+# generation/    prompt brief, semantic scene-plan contract, shot director, model routing,
+#                provider ABI, continuity, audio/subtitle plan and output validation
 # compositing/   layers, node graph, masks and color contracts
 # render/        settings, queue, validation and export profiles
 # pipeline/      production stages and delivery gates
@@ -67,7 +68,7 @@ export craft repository_departments() {
         ["editing", "Video / image / audio timeline"],
         ["cgi", "Scene / camera / lighting / render adapters"],
         ["compositing", "Layers / graph / masks / color"],
-        ["generation", "Prompt / model routing / references / continuity"],
+        ["generation", "Prompt-to-video / scene and shot plans / model routing / references / audio"],
         ["audio", "Dialogue / Foley / music / mix planning"],
         ["finishing", "Render validation / delivery / QC"]
     ]
