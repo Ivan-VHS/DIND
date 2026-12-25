@@ -16,7 +16,7 @@ Reaper-native production control plane for AI anime, animation, cartoons and fil
 4. Approved pose-to-pose keyframe generation (genga).
 5. Root, body, facial and camera motion controls.
 6. Pose-conditioned inbetween animation (douga), chunked video generation and frame handoff.
-7. Identity, anatomy, palette, camera-axis and temporal consistency gates with bounded repair.
+7. Identity, anatomy, palette, camera-axis and temporal consistency gates with bounded two-pass repair and mandatory re-QC.
 8. Layered VFX/CGI, AOVs and compositing plans.
 9. Motivated lighting, color script, grade and display transform.
 10. Dialogue/ADR, Foley, ambience, score, stem mix, picture encode, mux and master QC.
