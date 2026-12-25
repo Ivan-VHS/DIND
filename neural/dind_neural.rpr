@@ -423,7 +423,36 @@ export craft prepare_tensor_action(request, operation, operand_refs, output_ref,
         "required_capabilities": ["compute.tensor", "mem.region"],
         "requires_user_approval": true,
         "execution_status": "HOST_ACTION_REQUIRED",
-        "native_abi": "dak.neuro-runtime.v1"
+        "native_abi": "dak.neuro-runtime.v1",
+        "result_contract": "dind.neural-tensor-result.v1"
+    }]
+}
+
+export craft validate_tensor_result(expected, result) {
+    when result["schema"] != "dind.neural-tensor-result.v1" {
+        yield ["ERR", "DIND-NN-0050", "Tensor result schema is unsupported."]
+    }
+    when result["request_id"] != expected["request_id"] or
+         result["operation"] != expected["operation"] or
+         result["input_sha256"] != expected["input_sha256"] or
+         result["output_ref"] != expected["output_ref"] {
+        yield ["ERR", "DIND-NN-0051", "Tensor result identity does not match the submitted operation."]
+    }
+    when not _digest_shape(result["output_sha256"]) {
+        yield ["ERR", "DIND-NN-0052", "Tensor result output digest is missing or malformed."]
+    }
+    when result["status"] != "complete" and result["status"] != "failed" {
+        yield ["ERR", "DIND-NN-0053", "Tensor result status must be complete or failed."]
+    }
+    when kind(result["evidence_refs"]) != "list" or
+         (result["status"] == "complete" and size(result["evidence_refs"]) == 0) {
+        yield ["ERR", "DIND-NN-0054", "A completed tensor operation requires execution evidence."]
+    }
+    yield ["OK", {
+        "request_id": result["request_id"],
+        "operation": result["operation"],
+        "status": result["status"],
+        "evidence_count": size(result["evidence_refs"])
     }]
 }
 
