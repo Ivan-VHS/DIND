@@ -1,36 +1,49 @@
-# Semantic workspace layout. The host renderer owns actual windows and drawing.
+import "brand.rpr" as brand
+
+# Semantic workspace layout. A native host renderer owns window creation and drawing.
+# Panels are intentionally few, stable and task-oriented.
 export craft panel_catalog() {
     yield [
-        ["project-bar", "top", "Project / save / undo / redo / render"],
-        ["tool-rail", "left", "Media / storyboard / shots / layers / effects"],
-        ["viewer", "center", "Canvas / frame preview / safe areas / guides"],
+        ["project-bar", "top", "Project / save / undo / redo / playback / render"],
+        ["tool-rail", "left", "Media / storyboard / shots / assets / layers / effects"],
+        ["viewer", "center", "Canvas / frame preview / safe areas / guides / frame navigation"],
         ["timeline", "bottom", "Video / image / animation / audio / effects lanes"],
         ["inspector", "right", "Transform / color / motion / selected properties"],
-        ["generation-dock", "right-lower", "Prompt / model / references / generation jobs"],
-        ["task-console", "footer", "Diagnostics / cache / render / resource status"],
+        ["generation-dock", "right-lower", "Prompt / model / references / generation queue"],
+        ["task-console", "footer", "Diagnostics / render / cache / resource status"],
         ["exposure-sheet", "timeline-mode", "Drawing cells / holds / timing / onion skin"]
+    ]
+}
+
+export craft workspace_profile() {
+    yield [
+        "cinematic-editor",
+        "viewer-first",
+        "timeline-anchored",
+        "keyboard-first",
+        "low-noise",
+        "reduced-motion"
     ]
 }
 
 export craft panel_catalog_valid() {
     make panels := panel_catalog()
     when len(panels) < 7 or len(panels) > 32 { yield false }
+
     each panel in panels {
         when kind(panel) != "list" or size(panel) != 3 { yield false }
-        when panel[0] == "" or panel[1] == "" { yield false }
+        when size(trim(panel[0])) == 0 or size(trim(panel[1])) == 0 { yield false }
+        when size(trim(panel[2])) == 0 { yield false }
     }
+
     yield true
 }
 
 export craft theme_tokens() {
-    yield [
-        ["canvas", "#080808"],
-        ["surface", "#151515"],
-        ["elevated", "#202020"],
-        ["text-primary", "#FFFFFF"],
-        ["text-muted", "#A7A7A7"],
-        ["signal", "#F4D21F"],
-        ["border", "#363636"],
-        ["danger", "#D64A4A"]
-    ]
+    yield brand.theme_tokens()
+}
+
+export craft workspace_valid() {
+    make profile := workspace_profile()
+    yield panel_catalog_valid() and brand.brand_contract_valid() and len(profile) == 6
 }
