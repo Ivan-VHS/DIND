@@ -42,8 +42,14 @@ jobs:
       - name: Check DIND application entry point
         run: python -m reaper --check main.rpr
 
-      - name: Check DIND conformance suite
+      - name: Check existing DIND conformance suite
         run: python -m reaper --check tests/conformance.rpr
 
-      - name: Run DIND conformance suite
+      - name: Run existing DIND conformance suite
         run: python -m reaper tests/conformance.rpr
+
+      - name: Check multimedia engine suite
+        run: python -m reaper --check tests/multimedia_engines.rpr
+
+      - name: Run multimedia engine suite
+        run: python -m reaper tests/multimedia_engines.rpr

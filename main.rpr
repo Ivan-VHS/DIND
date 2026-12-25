@@ -1,4 +1,4 @@
-# DIND — Reaper-native video, animation and compositing studio.
+# DIND — Reaper-native video, animation, CGI and multimedia studio.
 import "src/domain/project.rpr" as projects
 import "src/timeline/timeline.rpr" as timeline
 import "src/animation/keyframes.rpr" as animation
@@ -10,10 +10,14 @@ import "src/quality/gates.rpr" as quality
 import "src/animation/optical_profiles.rpr" as optics
 import "src/audio/cues.rpr" as audio
 import "src/vfx/point_particles.rpr" as particles
+import "src/engines/engine_registry.rpr" as engines
+import "src/ui/studio_gui.rpr" as gui
+import "src/color/aces.rpr" as aces
+import "src/media/playback.rpr" as playback
 
-emit "DIND STUDIO — REAPER-NATIVE FOUNDATION"
-emit "Video editing | frame animation | storyboard | VFX graph | color | delivery"
-emit "--------------------------------------------------------------------------"
+emit "DIND STUDIO — REAPER MULTIMEDIA FOUNDATION"
+emit "Video | Anime | CGI | Compositing | Color | Audio integration"
+emit "---------------------------------------------------------------"
 
 make project_result := projects["dind_project_create"]("dind-demo", "DIND Demo Sequence", 1920, 1080, 24, 1, 240, "ACEScg")
 assert(project_result[0] == "OK", "demo project contract must validate")
@@ -43,6 +47,10 @@ make optical_summary := optics["dind_optical_profile_summary"]("helios-44-2")
 make audio_role_count := size(audio["DIND_AUDIO_ROLES"])
 make sample_particle := particles["dind_point_particle_new"]("preview-spark", 0, 0, 2, 4, 10, 3)
 make particle_sample := particles["dind_point_particle_position"](sample_particle, 1)
+make ui_application := gui["dind_gui_application"]()
+make ui_plan := gui["dind_gui_render_plan"](ui_application[1])
+make aces_sample := aces["dind_acescct_encode"]([0.18, 0.18, 0.18])
+make playback_example := playback["dind_playback_session_new"]("preview-example", 24, 1, 0, 240)
 make shell_model := shell["dind_studio_shell_model"]()
 make readiness := quality["dind_readiness_summary"]()
 
@@ -53,6 +61,10 @@ emit "Lens metadata: " ++ lens_profile[1]
 emit "Lens preset data: " ++ text(optical_summary[1])
 emit "Audio editorial roles: " ++ text(audio_role_count)
 emit "Point-particle sample: " ++ text(particle_sample[1])
+emit "Semantic GUI plan: " ++ ui_plan[0]
+emit "ACEScct sample: " ++ text(aces_sample[1])
+emit "Playback scheduler contract: " ++ playback_example[0]
+emit "Engine domains: " ++ text(engines["dind_engine_count"]())
 emit "Semantic shell valid: " ++ text(shell["dind_studio_shell_valid"](shell_model))
 emit "Render preflight: " ++ render_plan[0]
 when render_plan[0] == "BLOCKED" {

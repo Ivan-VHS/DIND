@@ -1,0 +1,161 @@
+# DIND multimedia engine Reaper conformance suite.
+# Contracts and bounded reference math are executable; device/media services remain host-gated.
+
+import "../src/engines/host_abi.rpr" as host
+import "../src/engines/engine_registry.rpr" as engines
+import "../src/media/video_decode.rpr" as decode
+import "../src/media/playback.rpr" as playback
+import "../src/media/video_encode.rpr" as encode
+import "../src/ui/studio_gui.rpr" as gui
+import "../src/render/gpu_compositor.rpr" as gpu
+import "../src/cgi/scene.rpr" as cgi
+import "../src/physics/world.rpr" as physics
+import "../src/color/aces.rpr" as aces
+import "../src/audio/ventusample_bridge.rpr" as ventu
+import "../src/render/pipeline.rpr" as render
+
+make empty_provider := {
+    "schema": "dind.host-provider.v1",
+    "provider_id": "host-empty",
+    "abi_major": 1,
+    "abi_minor": 0,
+    "generation": 1,
+    "capabilities": [],
+    "limits": {}
+}
+assert(host["dind_host_provider_valid"](empty_provider), "zero-capability host provider must validate")
+assert(host["dind_host_capabilities_known"](empty_provider), "empty grant list must be valid")
+assert(host["dind_host_admit"](empty_provider, ["media.decode.video"])[0] == "BLOCKED", "host must deny capabilities it did not grant")
+
+make playback_provider := {
+    "schema": "dind.host-provider.v1",
+    "provider_id": "playback-host",
+    "abi_major": 1,
+    "abi_minor": 0,
+    "generation": 1,
+    "capabilities": ["clock.monotonic_ns", "video.frame.present", "desktop.surface.commit", "media.decode.video"],
+    "limits": {}
+}
+assert(host["dind_host_admit"](playback_provider, ["media.decode.video", "clock.monotonic_ns"])[0] == "ADMITTED", "explicitly granted playback capabilities must admit")
+
+# Media decode: asset and frame requests are validated; actual decode needs a provider.
+make video_asset := decode["dind_video_asset_new"]("asset-001", "media/shot-001.mp4", "mp4", "h264", 1920, 1080, 24, 1, 240)
+assert(decode["dind_video_asset_valid"](video_asset), "valid MP4/H.264 asset descriptor must pass")
+make decode_request := decode["dind_decode_request_new"](video_asset, 12, "rgba16f")
+assert(decode_request[0] == "OK" and decode["dind_decode_request_valid"](decode_request[1]), "decode request must validate")
+assert(decode["dind_decode_preflight"](empty_provider, decode_request[1])[0] == "BLOCKED", "decoder must not run without a granted media host")
+assert(decode["dind_decode_request_new"](video_asset, 240, "rgba16f")[0] == "ERR", "decode must reject frames after asset duration")
+
+make frame_handle := {
+    "schema": "dind.video-frame-handle.v1",
+    "handle_id": "frame-12-g1",
+    "generation": 1,
+    "frame_index": 12,
+    "width": 1920,
+    "height": 1080,
+    "pixel_format": "rgba16f",
+    "pts_ns": 500000000,
+    "byte_length": 16588800
+}
+assert(decode["dind_video_frame_handle_valid"](frame_handle), "host-issued bounded frame handle must validate")
+make decode_response := {
+    "schema": "dind.host-response.v1",
+    "request_id": decode_request[1].request_id,
+    "state": "completed",
+    "error_code": "",
+    "result": {"frame": frame_handle}
+}
+assert(decode["dind_decode_result_validate"](decode_request[1], decode_response)[0] == "OK", "decode receipt must match the requested frame and geometry")
+assert(decode["dind_decode_result_validate"](decode_request[1], {"schema": "dind.host-response.v1", "request_id": "wrong-request", "state": "completed", "error_code": "", "result": {"frame": frame_handle}})[0] == "ERR", "decode response must be correlated to its request")
+
+# Playback: frame scheduling derives from a monotonic host clock and rational FPS.
+make playback_created := playback["dind_playback_session_new"]("preview-001", 24, 1, 0, 240)
+assert(playback_created[0] == "OK", "playback session must be constructible")
+assert(playback["dind_playback_start"](playback_created[1], empty_provider, 1, false)[0] == "BLOCKED", "playback must block until host services are granted")
+make playing := playback["dind_playback_start"](playback_created[1], playback_provider, 1, false)
+assert(playing[0] == "OK", "playback may start with explicit host capabilities")
+make scheduled := playback["dind_playback_schedule"](playing[1], 1000000001)
+assert(scheduled[0] == "FRAME" and scheduled[2] == 24, "24 fps scheduler must select frame 24 after one second")
+make paused := playback["dind_playback_pause"](scheduled[1])
+assert(paused[0] == "OK" and paused[1][6] == "paused", "playback pause must transition state")
+make seeked := playback["dind_playback_seek"](paused[1], 120)
+assert(seeked[0] == "OK" and seeked[1][8] == 120, "seek must update the pending frame")
+assert(playback["dind_playback_seek"](paused[1], 240)[0] == "ERR", "seek must reject the exclusive end frame")
+
+# Semantic interactive GUI: Reaper emits a UI tree and named actions; host renders/dispatches.
+make ui_application := gui["dind_gui_application"]()
+assert(ui_application[0] == "OK", "DIND semantic GUI tree must be built")
+make ui_plan := gui["dind_gui_render_plan"](ui_application[1])
+assert(ui_plan[0] == "OK" and ui_plan[1][0] == "reaper.web.render-plan.v1", "UI tree must compile to a versioned render plan")
+assert(gui["dind_gui_preflight"](empty_provider)[0] == "BLOCKED", "GUI needs a window/surface/input host")
+make ui_state := {"page": "home", "transport": "stopped", "selected_asset": nothing}
+make media_state := gui["dind_ui_nav_media"](ui_state)
+assert(media_state[0] == "OK" and media_state[1].page == "media", "named Reaper UI handler must change semantic route")
+assert(gui["dind_ui_transport_play"](ui_state)[1].transport == "playing", "transport play handler must transition state")
+
+# GPU compositor: linear-light blend reference math is executable on CPU.
+make pixel_mix := gpu["dind_composite_pixel"]([1, 0, 0, 0.5], [0, 0, 1, 1], "normal")
+assert(pixel_mix[0] == "OK", "alpha compositing reference math must execute")
+assert(pixel_mix[1][0] > 0.49 and pixel_mix[1][0] < 0.51, "half-alpha red over blue must produce a half-red channel")
+assert(pixel_mix[1][2] > 0.49 and pixel_mix[1][2] < 0.51, "half-alpha red over blue must preserve half-blue channel")
+make gpu_plan := gpu["dind_gpu_composite_plan_new"](1920, 1080, "rgba16f", 3, "output-surface-1")
+assert(gpu_plan[0] == "OK" and gpu["dind_gpu_composite_plan_valid"](gpu_plan[1]), "GPU surface plan must validate")
+assert(gpu["dind_gpu_composite_preflight"](empty_provider, gpu_plan[1])[0] == "BLOCKED", "GPU execution must block without device/resource/submit grants")
+make gpu_receipt := {"schema": "dind.gpu-composite-result.v1", "state": "completed", "output_handle": "output-surface-1", "width": 1920, "height": 1080, "fence_generation": 1}
+assert(gpu["dind_gpu_composite_result_valid"](gpu_plan[1], gpu_receipt), "GPU receipt must match the requested output surface")
+
+# CGI: deterministic scene geometry and camera projection are Reaper-owned; raster/path tracing is external.
+make identity_matrix := [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+make projected := cgi["dind_mat4_project"](identity_matrix, [2, 3, 4])
+assert(projected[0] == "OK" and projected[1] == [2, 3, 4], "identity camera projection must preserve a vertex")
+make triangle_mesh := {
+    "mesh_id": "triangle-001",
+    "vertices": [[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+    "triangles": [[0, 1, 2]]
+}
+assert(cgi["dind_mesh_valid"](triangle_mesh), "bounded triangle mesh must validate")
+assert(cgi["dind_mesh_project"](identity_matrix, triangle_mesh)[0] == "OK", "mesh projection must produce vertex coordinates")
+make triangle_normal := cgi["dind_triangle_normal"]([0, 0, 0], [1, 0, 0], [0, 1, 0])
+assert(triangle_normal[2] > 0.99, "triangle normal must point along positive Z")
+assert(cgi["dind_cgi_preflight"](empty_provider, "pathtrace")[0] == "BLOCKED", "path tracing requires a qualified GPU renderer")
+
+# Physics: bounded deterministic mass-spring CPU solver performs an integration step.
+make physics_particle := ["cloth-node-001", 0, 1, 0, 0, 0, 0, 1, 0.25]
+make physics_world := physics["dind_physics_world_new"]([0, -10, 0], 1, 0, [physics_particle], [])
+assert(physics["dind_physics_world_valid"](physics_world), "one-node gravity world must validate")
+make stepped_world := physics["dind_physics_world_step"](physics_world, 0.1)
+assert(stepped_world[0] == "OK", "fixed-step mass-spring solver must execute")
+assert(stepped_world[1][4][0][2] < 1 and stepped_world[1][4][0][2] > 0, "gravity step must lower the particle without crossing the ground")
+assert(physics["dind_physics_world_step"](physics_world, 1)[0] == "ERR", "physics must reject oversized time steps")
+assert(physics["dind_physics_provider_preflight"](empty_provider, "fluid")[0] == "BLOCKED", "advanced fluid solver requires a qualified host")
+
+# ACES: AP0/AP1 matrices and ACEScct log encoding are real Reaper reference operations.
+make ap1_white := aces["dind_aces_ap0_to_ap1"]([1, 1, 1])
+assert(ap1_white[0] > 0.99 and ap1_white[0] < 1.01, "AP0 to AP1 should preserve white")
+make cct_encoded := aces["dind_acescct_encode"]([0.18, 0.18, 0.18])
+assert(cct_encoded[0] == "OK", "ACEScct encoding must execute")
+make cct_decoded := aces["dind_acescct_decode"](cct_encoded[1])
+assert(cct_decoded[0] == "OK" and cct_decoded[1][0] > 0.1799 and cct_decoded[1][0] < 0.1801, "ACEScct encode/decode roundtrip must be within tolerance")
+assert(aces["dind_aces_output_preflight"](empty_provider)[0] == "BLOCKED", "RRT/ODT and display output require a qualified color host")
+
+# Audio is not reimplemented in DIND: an offline PCM16 request routes to VentuSample.
+make audio_request := ventu["dind_ventusample_request_new"]("audio-job-1", "project-1", "crate://demo", 1, 48000, 2, 12345, "renders/audio.wav", 0, 240)
+assert(audio_request[0] == "OK" and ventu["dind_ventusample_request_valid"](audio_request[1]), "VentuSample offline-render request must validate")
+assert(ventu["dind_ventusample_preflight"](empty_provider, audio_request[1])[0] == "BLOCKED", "VentuSample bridge requires its explicit peer adapter grant")
+make audio_receipt := {"schema": "dind.ventusample-audio-result.v1", "request_id": "audio-job-1", "project_id": "project-1", "generation": 1, "format": "wav-pcm16", "sample_rate": 48000, "channels": 2, "artifact_path": "renders/audio.wav", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes_written": 96044, "state": "completed"}
+assert(ventu["dind_ventusample_result_valid"](audio_request[1], audio_receipt), "VentuSample receipt must be correlated and format-checked")
+
+# Video encoding: Reaper validates delivery requests and receipts; codec/muxer is external.
+make export_profile := render["dind_render_profile_create"](1920, 1080, 24, 1, 16, "prores_4444", "ACEScg", false, 90)
+assert(export_profile[0] == "OK", "ProRes export profile must be expressible")
+make encode_request := encode["dind_video_encode_request_new"]("project-1", 240, export_profile[1], "renders/master.mov", nothing)
+assert(encode_request[0] == "OK" and encode["dind_video_encode_request_valid"](encode_request[1]), "video encode request must validate")
+assert(encode["dind_video_encode_preflight"](empty_provider, encode_request[1])[0] == "BLOCKED", "encoder/muxer must not execute without a granted codec host")
+make encode_receipt := {"schema": "dind.video-encode-result.v1", "state": "completed", "project_id": "project-1", "frame_count": 240, "artifact_path": "renders/master.mov", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "codec": "prores_4444", "bytes_written": 1000000}
+assert(encode["dind_video_encode_result_valid"](encode_request[1], encode_receipt), "encoded artifact receipt must be verified against request metadata")
+
+assert(engines["dind_engine_registry_valid"](), "multimedia engine registry must validate")
+assert(engines["dind_engine_count"]() == 9, "all nine requested engine domains must be inventoried")
+assert(not engines["dind_engine_all_production_ready"](), "engine registry must never infer host production readiness")
+
+emit "DIND_MULTIMEDIA_CONFORMANCE_OK"

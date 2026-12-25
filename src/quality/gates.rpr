@@ -38,13 +38,23 @@ export craft dind_feature_matrix() {
         ["point-particle-kinematics", "implemented-in-rpr"],
         ["compositor-graph-validation", "implemented-in-rpr"],
         ["render-preflight-and-capability-gates", "implemented-in-rpr"],
-        ["semantic-studio-shell", "implemented-in-rpr-host-renderer-required"],
+        ["video-decode-request-contract", "implemented-in-rpr"],
+        ["rational-frame-playback-scheduler", "implemented-in-rpr"],
+        ["semantic-gui-tree-and-named-actions", "implemented-in-rpr-host-renderer-required"],
+        ["linear-light-blend-reference-math", "implemented-in-rpr"],
+        ["gpu-command-and-surface-provider", "host-not-bound"],
+        ["cgi-mesh-and-camera-projection-math", "implemented-in-rpr"],
+        ["cgi-rasterizer-and-path-tracer", "host-not-bound"],
+        ["mass-spring-cpu-simulation", "implemented-in-rpr"],
+        ["fluid-rigid-body-and-destruction-solvers", "host-not-bound"],
+        ["aces-ap0-ap1-acescct-reference", "implemented-in-rpr"],
+        ["aces-rrt-odt-and-hdr-display-output", "host-not-bound"],
+        ["ventusample-offline-pcm16-peer-contract", "implemented-in-rpr-host-renderer-required"],
+        ["video-encode-and-artifact-contract", "implemented-in-rpr"],
+        ["native-video-codec-and-muxer", "host-not-bound"],
         ["native-windowing-and-realtime-viewer", "host-not-bound"],
-        ["media-demux-and-decode", "host-not-bound"],
-        ["video-and-image-encode", "host-not-bound"],
-        ["gpu-raster-and-path-tracing", "host-not-bound"],
-        ["physical-vfx-simulation", "host-not-bound"],
-        ["aces-transform-and-hdr-display-output", "host-not-bound"],
+        ["media-demux-and-decode-runtime", "host-not-bound"],
+        ["advanced-vfx-simulation-runtime", "host-not-bound"],
         ["crash-safe-render-queue", "not-implemented"]
     ]
 }
@@ -54,7 +64,9 @@ export craft dind_readiness_summary() {
     vary host_required := 0
     vary not_implemented := 0
     each feature in dind_feature_matrix() {
-        when feature[1] == "implemented-in-rpr" or feature[1] == "implemented-in-rpr-host-renderer-required" { change implemented := implemented + 1 }
+        when feature[1] == "implemented-in-rpr" or feature[1] == "implemented-in-rpr-host-renderer-required" {
+            change implemented := implemented + 1
+        }
         when feature[1] == "host-not-bound" { change host_required := host_required + 1 }
         when feature[1] == "not-implemented" { change not_implemented := not_implemented + 1 }
     }
