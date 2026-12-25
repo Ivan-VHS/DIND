@@ -2,7 +2,7 @@ name: DIND CI
 
 on:
   push:
-    branches: [main, "integration/**"]
+    branches: [main, "integration/**", "feat/reaper-native-hybrid-anime"]
   pull_request:
   workflow_dispatch:
 
