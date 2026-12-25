@@ -35,7 +35,6 @@ export craft model_compatible(model, video_brief) {
     when not model_supports_mode(model, video_brief[5]) { yield false }
     when video_brief[6] > model[3] { yield false }
     when video_brief[9] > model[4] or video_brief[10] > model[5] { yield false }
-    when video_brief[13] != "none" and not model[6] { yield false }
     when len(video_brief[15]) > 0 and not model[7] { yield false }
     yield true
 }
@@ -62,5 +61,5 @@ export craft resolve_model(models, video_brief, preferred_model_id) {
         when len(selected) == 0 and model_compatible(model, video_brief) { change selected := model }
     }
     when len(selected) == 9 { yield ["ok", selected] }
-    yield ["error", "DIND-GEN-0306", "No qualified model supports the requested mode, duration, resolution and audio requirements.", []]
+    yield ["error", "DIND-GEN-0306", "No qualified model supports the requested video mode, duration, resolution and reference requirements.", []]
 }
