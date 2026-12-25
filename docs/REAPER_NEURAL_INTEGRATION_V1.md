@@ -38,10 +38,12 @@ RVoid is not silently treated as a text-to-image, video-diffusion, audio or gene
 
 1. DIND builds a dind.reaper-neural-request.v1 envelope with request identity, task, modality, opaque payload reference, SHA-256 input digest, privacy mode and explicit resource limits.
 2. neural/dind_neural.rpr selects a compatible provider and rejects task/modality mismatches.
-3. A model must be in bound lifecycle with artifact, provenance, rights and (for RVoid) tokenizer references and digests.
+3. A model must be in bound lifecycle with artifact, provenance, rights and (for RVoid) tokenizer references and digests. The Python reference families are selected by model ID; their common runtime is not a native Reaper VM backend.
 4. DIND emits neuro.infer or neuro.train as HOST_ACTION_REQUIRED. No .rpr function performs filesystem, network, GPU or model-loader side effects.
 5. The trusted host verifies artifacts and rights again, dispatches only under granted capabilities, and returns dind.reaper-neural-result.v1.
 6. DIND validates request/model/input identity, uncertainty, output references and safety state before importing the output into the production timeline.
+
+For native DAK tensor primitives, DIND emits a nested `dak.neurolink-tensor-request.v1` payload under the `neuro.tensor_op` host action. It carries the operation, opaque input/output references, output shape, aggregate element budget, deadline, memory budget and local-only privacy state. DAK Reaper policy validates this exact schema and returns `dak.neurolink-host.v1`; the trusted host resolves references into caller-owned buffers and invokes the C dispatcher.
 
 ## Training governance
 
