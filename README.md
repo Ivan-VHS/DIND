@@ -106,7 +106,7 @@ python -m reaper tests/test_dind_imageforge.rpr
 
 ## Unified Reaper Cinema Production Engine v1
 
-The new `cinema/engine.rpr` module unifies DIND's existing video, ImageForge, animation, timeline, compositing and QC contracts into a single Reaper-native sequence compiler. It produces frame-accurate sequence placements, exposure sheets, approved keyframe work orders, dependent frame-generation chunks, temporal-QC jobs, QC-gated compositing jobs, timeline-ordered sequence assembly, master encoding and final master-QC work orders.
+The new `cinema/engine.rpr` module unifies DIND's existing video, ImageForge, animation, timeline, compositing and QC contracts into a single Reaper-native sequence compiler. It produces frame-accurate sequence placements, exposure sheets, approved keyframe work orders, dependent frame-generation chunks, temporal-QC jobs, QC-gated VFX graph rendering, ACES color transforms, shot and sequence assembly, master encoding and final master-QC work orders.
 
 The public facade is exposed through `src/dind_main.rpr`:
 
