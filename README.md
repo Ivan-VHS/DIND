@@ -66,3 +66,21 @@ python -m reaper tests/test_dind_studio.rpr
 ```
 
 The compiler/runtime must be present to execute the acceptance test. Structural inspection alone is not a substitute for compiler validation or a real provider render.
+
+## Advanced prompt-to-video engine
+
+The advanced Reaper-native prompt-to-video extension is available at
+`src/ai_video_v4/dind_main.rpr` (engine 4.1.0), with compatibility entry
+points exposed from `src/dind_main.rpr`.
+
+The prompt-first path turns a free-form prompt into an approved storyboard
+request, validates model-produced shot plans, then builds provider-neutral
+generation, continuity, animation, VFX/compositing, NLE and delivery plans.
+Provider contracts include local ComfyUI, Comfy API v2 and generic asynchronous
+HTTP adapters.
+
+See [AI Video Engine 4.1 integration](docs/AI_VIDEO_ENGINE_4_1.md) for the
+source map, examples, test entry point and execution boundaries. The engine
+plans and validates jobs; actual inference, media transfer, compositing and
+encoding remain responsibilities of an explicitly configured and approved
+DIND Host Adapter.
