@@ -110,6 +110,15 @@ export craft run_generation_smoke() {
     assert(host_job[1]["jobs"][5]["operation"] == "render.timeline_master", "video, audio and captions must reach the master render")
     assert(host_job[1]["jobs"][6]["operation"] == "render.validate_master", "master QC must be the last scheduled operation")
     assert(video_registry.frame_rate_valid({"fps": 24000 / 1001, "fps_num": 24000, "fps_den": 1001}), "23.976 cinema timebase must remain rational")
+    make auto_plan := host_bridge.host_generation_plan(video_brief, [], model, audio_plan, "job-auto-003", "deliveries/auto-video.mp4", "mp4")
+    assert(auto_plan[0] == "ok", "a free-form prompt must compile without a manual shot list")
+    assert(auto_plan[1]["jobs"][1]["operation"] == "video.generate_from_prompt", "automatic storyboard requests must route to prompt-to-video")
+    make frame_brief := ["dind.video-brief.v1", "frame-test-001", "A hand-drawn character waves and turns.", "", "anime", "frame-animation", 48, 24, 1, 1920, 1080, "16:9", "high", "none", 17, []]
+    make frame_model := ["frame-model", "provider-test", ["frame-animation"], 1000, 3840, 2160, false, true, "qualified"]
+    make frame_audio := ["none", false, false, false, false, "en", "stereo"]
+    make frame_request := host_bridge.host_video_request(frame_brief, [], frame_model, frame_audio, "frame-job-004", "deliveries/frame-sequence.mp4", "mp4")
+    assert(frame_request[0] == "ok", "frame-animation prompts must translate into the host video registry")
+    assert(frame_request[1]["mode"] == "frame_animation", "frame-animation mode must keep its distinct operation family")
     make host_state := host_bridge.host_dispatch_state()
     assert(host_state[0] == "host-adapter-required", "FFI dispatch must remain permissioned behind the host adapter")
 
