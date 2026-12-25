@@ -6,6 +6,9 @@
 
 ## Reaper capabilities consumed
 
+**Pinned source:** `Ivan-VHS/Reaper@51eddf5d49e48b308cafb85fbce6f746892692a8`. The exact contract identifiers and provider families are recorded in `neural/reaper-neural-dependency.v1.json`; update the pin only with a reviewed compatibility change.
+
+
 DIND integrates the existing Reaper neural ecosystem by stable contract identifiers rather than copying internal model implementations:
 
 - RVoid — Reaper's local decoder-only Transformer family, using rvoid.request.v1, rvoid.transformer.v1 and rvoid.training-policy.v1. Suitable for text reasoning, script analysis, prompt refinement, story and shot planning when a model artifact and tokenizer are actually bound.
