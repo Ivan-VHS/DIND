@@ -1,0 +1,45 @@
+# Native host protocol v1 for the DIND Reaper FFI adapter.
+# The platform adapter consumes JSON arrays, not executable source or native pointers.
+# Request: [schema, request_id, operation, window_spec, theme, scene_contract, nodes].
+# Open acknowledgement must contain: schema dind.native-ui.result.v1,
+# request_id, status opened, surface_id and host_abi=1.
+export craft host_protocol() {
+    yield [
+        "dind.native-ui.host.v1",
+        1,
+        "dind_host_submit_json",
+        "dind_host_poll_json",
+        ["surface.open", "surface.close", "surface.present", "surface.event.poll"],
+        ["display", "input", "accessibility"],
+        "fail-closed"
+    ]
+}
+
+export craft host_request_valid(request) {
+    when kind(request) != "list" or size(request) != 7 { yield false }
+    when request[0] != "dind.native-ui.request.v1" { yield false }
+    when kind(request[1]) != "text" or size(trim(request[1])) == 0 { yield false }
+    when request[2] != "surface.open" and request[2] != "surface.close" and request[2] != "surface.present" and request[2] != "surface.event.poll" { yield false }
+    when kind(request[3]) != "list" or kind(request[4]) != "list" or kind(request[5]) != "list" or kind(request[6]) != "list" { yield false }
+    yield true
+}
+
+export craft host_open_reply_valid(reply, request_id) {
+    when kind(reply) != "text" or size(trim(reply)) == 0 { yield false }
+    when kind(request_id) != "text" or size(trim(request_id)) == 0 { yield false }
+    when not contains(reply, "\"schema\":\"dind.native-ui.result.v1\"") { yield false }
+    when not contains(reply, "\"request_id\":\"" ++ request_id ++ "\"") { yield false }
+    when not contains(reply, "\"status\":\"opened\"") { yield false }
+    when not contains(reply, "\"host_abi\":1") { yield false }
+    when not contains(reply, "\"surface_id\"") { yield false }
+    yield true
+}
+
+export craft host_required_capabilities() {
+    yield ["display", "input", "accessibility"]
+}
+
+export craft native_host_is_ready(host_profile) {
+    when kind(host_profile) != "list" or size(host_profile) != 7 { yield false }
+    yield host_profile[0] == "dind.native-ui.host.v1" and host_profile[1] == 1 and host_profile[6] == "ready"
+}
