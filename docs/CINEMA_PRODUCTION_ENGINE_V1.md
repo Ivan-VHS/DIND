@@ -98,7 +98,7 @@ A shot is publishable only after:
 - an artifact URI and 64-character SHA-256 receipt are present;
 - the temporal-QC report passes the DIND thresholds.
 
-A master is publishable only after the host returns a completed media artifact, frame/geometry/decode checks pass, a SHA-256 receipt is present, and a matching dind.master_qc_report.v1 confirms checksum, color metadata and decode integrity. The Reaper API exposes this as cinema_validate_master_acceptance. A failed temporal report can be passed to cinema_plan_temporal_repair to compile a targeted video.temporal_repair work order. The planner caps the repair budget at two rounds, depends on both the original source and QC report, and preserves source assets. No automatic publish follows a review or reject state.
+A master is publishable only after the host returns a completed media artifact, frame/geometry/decode checks pass, a SHA-256 receipt is present, and a matching dind.master_qc_report.v1 confirms checksum, color metadata and decode integrity. The Reaper API exposes this as cinema_validate_master_acceptance. A failed temporal report can be passed to cinema_plan_temporal_repair to compile a targeted video.temporal_repair work order. The planner caps the repair budget at two rounds, depends on both the original source and QC report, and preserves source assets. Pass the result to cinema_extend_with_temporal_repair to add the approved job to the existing plan and include video.temporal_repair in the host capability requirements; duplicate repair jobs are rejected. No automatic publish follows a review or reject state.
 
 ## Verification
 
