@@ -13,11 +13,12 @@ Reaper owns application logic, project decisions, validation, timeline construct
 3. Exposure-sheet creation (on_ones, on_twos, on_threes, on_fours).
 4. Approved keyframe image work orders, tied to character locks and reference assets.
 5. Chunked frame-sequence generation. Every chunk carries its frame range, seed, keyframe dependencies and continuity dependency on the preceding chunk.
-6. Temporal QC for identity, anatomy, flicker, motion, camera, style and environment.
-7. QC-gated shot compositing.
-8. Timeline-ordered sequence assembly.
-9. Master encoding using the existing `render.timeline_master` host operation.
-10. Master validation using `render.validate_master`, including decode, frame count, dropped/black frames, audio sync and checksum.
+6. Per-shot chunk assembly and temporal QC for identity, anatomy, flicker, motion, camera, style and environment.
+7. VFX graph rendering with declared AOVs and pass-through behavior when no effects are assigned.
+8. ACES/OCIO color transformation with provenance and highlight preservation.
+9. Timeline-ordered sequence assembly.
+10. Master encoding using the existing `render.timeline_master` host operation.
+11. Master validation using `render.validate_master`, including decode, frame count, dropped/black frames, audio sync and checksum.
 
 ## Provider profile
 
@@ -80,7 +81,7 @@ make plan := cinema.cinema_compile_sequence(
 assert(plan[0] == "PLAN_READY", "production plan must validate")
 ~~~
 
-The result uses dind.cinema-production.v1 and contains the timeline, stage catalogue, provider capability requirements, host preflight, per-frame/keyframe/chunk/QC/compositing work orders, sequence assembly, master encode and master-QC jobs, dependencies, idempotency keys, approval references and delivery profile.
+The result uses dind.cinema-production.v1 and contains the timeline, stage catalogue, provider capability requirements, host preflight, per-frame/keyframe/chunk/QC/VFX/ACES work orders, shot and sequence assembly, master encode and master-QC jobs, dependencies, idempotency keys, approval references and delivery profile.
 
 ## Execution and safety boundary
 
