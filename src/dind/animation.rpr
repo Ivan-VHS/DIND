@@ -1,3 +1,13 @@
+import "project.rpr" as dind_project
+
+craft dind_integer_between(value, minimum, maximum) {
+    yield dind_project["dind_integer_between"](value, minimum, maximum)
+}
+
+craft dind_text_valid(value) {
+    yield dind_project["dind_text_valid"](value)
+}
+
 # DIND deterministic numeric keyframe evaluation v1.
 # A track animates one numeric property. Vector properties use one track per axis.
 
