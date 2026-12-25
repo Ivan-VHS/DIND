@@ -1,0 +1,89 @@
+# DIND — Digital Image & Narrative Director
+# Canonical source repository: Reaper (.rpr) only.
+#
+# PRODUCT
+# A cinematic production workspace for anime, frame animation, motion design,
+# editing, AI-assisted video creation, compositing, CGI and finishing.
+#
+# SOURCE POLICY
+# - All tracked project source, contracts, tests and product documentation are .rpr.
+# - Reaper owns application logic, workflow policy and semantic UI descriptors.
+# - No parallel Python / JavaScript / TypeScript / C / C++ / Rust implementation.
+# - Native GPU, windowing, codecs, inference and persistent storage remain explicit
+#   host capabilities; declared capability is never misrepresented as executed.
+#
+# REPOSITORY MAP
+# core/          results, limits and capability maturity
+# studio/        brand, design system, UI screens, layout, workspaces and UX QA
+# project/       project, scene, shot and sequence models
+# timeline/      rational timebase, tracks, clips, keyframes and edit operations
+# animation/     drawing metadata, exposure, interpolation, rigs and cameras
+# story/         storyboard and shot planning
+# media/         asset metadata, import, proxy and audio clip contracts
+# generation/    prompt brief, semantic scene-plan contract, shot director, model routing,
+#                provider ABI, continuity, audio/subtitle plan and output validation
+# compositing/   layers, node graph, masks and color contracts
+# render/        settings, queue, validation and export profiles
+# pipeline/      production stages and delivery gates
+# storage/       manifests and recovery snapshots
+# security/      workspace path and destructive action policy
+# integrations/  versioned boundaries to the Ivan-VHS project family
+# tests/         executable Reaper assertions
+# examples/      native .rpr production examples
+# docs/          Reaper-native product vision, production pipeline and roadmap
+#
+# VISUAL DIRECTION — CINEMATIC NOIR
+# Deep black surfaces, crisp white content, restrained gray metadata and one
+# signal-yellow accent. Yellow is reserved for selection, focus and primary
+# actions. The viewer and timeline lead the hierarchy; panels stay quiet.
+# Inter Display carries hierarchy; IBM Plex Mono carries frame/timecode data.
+# Use a 4px spacing rhythm, thin separators, compact metadata and low-noise motion.
+#
+# WORKSPACE MODES
+# Overview / Edit / Animate / Generate / Composite / Deliver.
+# The inspector follows selection. The viewer remains image-first.
+# Timeline lanes distinguish video, images, animation exposure and audio.
+#
+# ACCESSIBILITY
+# Keyboard-first workflows, visible focus, readable labels, non-color status
+# signals, scalable panels and a reduced-motion mode are product requirements.
+#
+# CAPABILITY HONESTY
+# Reaper modules implement domain contracts, semantic screens and deterministic
+# validation. Native viewer, frame rasterizer, GPU compositor, codecs, audio
+# device, AI inference and production renderer require separate qualified hosts.
+#
+# DOCUMENTATION
+# docs/production_vision.rpr — product vision, visual direction and pipeline.
+# docs/roadmap.rpr — milestones and acceptance gates.
+#
+# ENTRY
+# main.rpr
+#
+export craft repository_profile() {
+    yield ["DIND", "Digital Image & Narrative Director", "CINEMATIC NOIR", "Reaper", ".rpr", "dind.source.v1", "source-only"]
+}
+
+export craft repository_departments() {
+    yield [
+        ["story", "Storyboard / sequence / shot planning"],
+        ["animation", "Frame-by-frame / exposure / drawing / camera"],
+        ["motion", "Keyframes / interpolation / transforms"],
+        ["editing", "Video / image / audio timeline"],
+        ["cgi", "Scene / camera / lighting / render adapters"],
+        ["compositing", "Layers / graph / masks / color"],
+        ["generation", "Prompt-to-video / scene and shot plans / model routing / references / audio"],
+        ["audio", "Dialogue / Foley / music / mix planning"],
+        ["finishing", "Render validation / delivery / QC"]
+    ]
+}
+
+export craft source_policy_valid(extension, language) {
+    yield extension == ".rpr" and language == "Reaper"
+}
+
+export craft repository_profile_valid() {
+    make profile := repository_profile()
+    make departments := repository_departments()
+    yield len(profile) == 7 and len(departments) == 9 and source_policy_valid(profile[4], profile[3])
+}
