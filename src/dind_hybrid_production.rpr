@@ -430,7 +430,8 @@ export craft compile_hybrid_production(request, image_model_id) {
         "schema": DIND_HYBRID_SCHEMA,
         "version": "1.0.0",
         "source_language": "Reaper",
-        "source_file": "src/dind_hybrid_anime.rpr",
+        "source_request_file": "src/dind_hybrid_anime.rpr",
+        "source_compiler_file": "src/dind_hybrid_production.rpr",
         "execution_status": "PLAN_READY_HOST_APPROVAL_REQUIRED",
         "approval": {
             "required": true,
