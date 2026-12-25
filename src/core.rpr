@@ -1,7 +1,7 @@
 # DIND Studio — shared .rpr contracts.
 # Application source of truth: Reaper. No foreign-language application modules.
 
-export make DIND_VERSION := "0.1.0"
+export make DIND_VERSION := "0.4.0"
 export make DIND_RESPONSE_SCHEMA := "dind.response.v1"
 export make DIND_PROJECT_SCHEMA := "dind.project.v1"
 

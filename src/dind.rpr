@@ -6,13 +6,16 @@ import "project.rpr" as project
 import "project_io.rpr" as project_io
 import "timeline.rpr" as timeline
 import "animation.rpr" as animation
+import "animation_generation.rpr" as generation
+import "rig.rpr" as rig
+import "spritesheet.rpr" as spritesheet
 import "pipeline.rpr" as pipeline
 import "delivery.rpr" as delivery
 
 export craft dind_build_info() {
     yield [
         "DIND",
-        "0.3.0",
+        "0.4.0",
         "Reaper-only application core",
         "dind.application.v1"
     ]
@@ -46,6 +49,18 @@ export craft dind_animation_validate(exposures, keyframes, duration_frames) {
 
 export craft dind_delivery_validate(project_record, pipeline_records, profile) {
     yield delivery["dind_delivery_admission"](project_record, pipeline_records, profile)
+}
+
+
+export craft dind_generation_validate(config) { yield generation["dind_generation_config_valid"](config) }
+export craft dind_generation_plan(config) { yield generation["dind_generation_frame_plan"](config) }
+export craft dind_vector_frame(scene, frame) { yield generation["dind_vector_frame_svg"](scene, frame) }
+export craft dind_vector_sequence(scene, start_frame, frame_count) {
+    yield generation["dind_vector_sequence_generate"](scene, start_frame, frame_count)
+}
+export craft dind_rig_validate(bones) { yield rig["dind_rig_validate"](bones) }
+export craft dind_sprite_atlas_validate(atlas) {
+    yield spritesheet["dind_sprite_atlas_valid"](atlas)
 }
 
 craft dind_capability(name, state, owner, limitation) {
@@ -98,6 +113,21 @@ export craft dind_capability_matrix() {
     change capabilities := push(capabilities, dind_capability(
         "Render farm and cloud workers", "not_connected", "DIND",
         "No remote execution, queue service or cloud storage is configured."))
+    change capabilities := push(capabilities, dind_capability(
+        "Diffusion frame-generation planning", "adapter_contract", "DIND",
+        "Prompt, sampler, deterministic seeds, per-frame plans and temporal windows are implemented; the model runtime is not connected."))
+    change capabilities := push(capabilities, dind_capability(
+        "Vector frame and sequence generation", "implemented_svg", "DIND",
+        "Bounded vector scenes evaluate frame keyframes and emit SVG frames; rasterization and video encoding require native host services."))
+    change capabilities := push(capabilities, dind_capability(
+        "Skeleton, IK and motion principles", "implemented_contract", "DIND",
+        "Bone hierarchy, chain continuity, solver parameters and timing principles are validated; a live rig/IK solver is not connected."))
+    change capabilities := push(capabilities, dind_capability(
+        "Sprite atlas and indexed palette", "implemented_contract", "DIND",
+        "Atlas geometry, cell coordinates, palette and dithering modes are validated; raster atlas packing requires a raster backend."))
+    change capabilities := push(capabilities, dind_capability(
+        "Temporal visual quality gates", "implemented_gate", "DIND",
+        "FVD/CLIP/LPIPS/SSIM/PSNR/flicker/identity metrics are accepted as external evidence; DIND does not calculate those metrics itself."))
     yield capabilities
 }
 

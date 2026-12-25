@@ -13,7 +13,9 @@ import "../src/color.rpr" as color
 import "../src/render.rpr" as render
 import "../src/studio.rpr" as studio
 import "../src/app.rpr" as app
-import "../src/app.rpr" as app
+import "../src/animation_generation.rpr" as generation
+import "../src/rig.rpr" as rig
+import "../src/spritesheet.rpr" as spritesheet
 
 make project_record := project["dind_project_create"](
     "DIND Test Film", 7680, 4320, 24, 2400, "acescg"
@@ -227,6 +229,204 @@ change export_request := map_alter(export_request, "alpha", true)
 make export_response := app["dind_run"](export_request)
 assert(get(export_response, "status", "") == "ok",
     "DIND dispatcher must validate a ProRes 4444 delivery profile")
+
+
+# Deterministic diffusion job contracts, seed stability and temporal windows.
+make generation_config := core["dind_map_with"]([
+    ["schema", "dind.frame-generation.v1"],
+    ["model_id", "model/anime-xl"],
+    ["prompt", "A masked fighter turns toward camera; consistent character design"],
+    ["negative_prompt", "identity drift, extra limbs, flicker"],
+    ["style", "cinematic_anime"],
+    ["fps", 24],
+    ["seed", 12345],
+    ["steps", 28],
+    ["guidance", 7.5],
+    ["sampler", "dpmpp_2m"],
+    ["start_frame", 0],
+    ["frame_count", 8],
+    ["window_size", 4],
+    ["overlap", 2],
+    ["controlnet_enabled", false],
+    ["controlnet_model", ""],
+    ["references", []],
+    ["loras", []],
+    ["device", "cpu"]
+])
+assert(generation["dind_generation_config_valid"](generation_config) == true,
+    "valid frame-generation configuration must pass")
+assert(generation["dind_generation_config_valid"](
+    map_alter(generation_config, "sampler", "unknown_solver")
+) == false, "unknown sampler must fail closed")
+assert(generation["dind_generation_seed"](12345, 17, 0) ==
+       generation["dind_generation_seed"](12345, 17, 0),
+    "frame seed must be deterministic")
+assert(generation["dind_generation_seed"](12345, 17, 0) !=
+       generation["dind_generation_seed"](12345, 18, 0),
+    "adjacent frames must receive distinct deterministic seeds")
+make frame_jobs := generation["dind_generation_frame_plan"](generation_config)
+assert(frame_jobs[0] == true and len(frame_jobs[1]) == 8,
+    "generation plan must create exactly one job per frame")
+assert(get(frame_jobs[1][3], "frame", -1) == 3 and
+       get(frame_jobs[1][3], "executed", true) == false,
+    "frame jobs must identify their frame and never claim execution")
+make temporal_windows := generation["dind_generation_window_plan"](0, 10, 4, 2)
+assert(temporal_windows[0] == true and len(temporal_windows[1]) == 4,
+    "overlapped sliding windows must cover the range without a redundant tail window")
+assert(get(temporal_windows[1][3], "end_frame_exclusive", -1) == 10,
+    "last temporal window must reach the exclusive sequence end")
+make no_backend := generation["dind_generation_dispatch_plan"](generation_config, [], true)
+assert(get(no_backend, "status", "") == "blocked",
+    "diffusion dispatch must be blocked without a real backend")
+make base_caps := ["diffusion_runtime", "frame_writer", "image_sequence_io", "temporal_consistency"]
+make unconfirmed_dispatch := generation["dind_generation_dispatch_plan"](
+    generation_config, base_caps, false)
+assert(get(unconfirmed_dispatch, "status", "") == "awaiting_confirmation",
+    "a valid backend still requires an explicit dispatch confirmation")
+make confirmed_dispatch := generation["dind_generation_dispatch_plan"](
+    generation_config, base_caps, true)
+assert(get(confirmed_dispatch, "status", "") == "ready_for_host_dispatch",
+    "host dispatch readiness must not impersonate model execution")
+make control_config := map_alter(generation_config, "controlnet_enabled", true)
+change control_config := map_alter(control_config, "controlnet_model", "control/depth")
+make control_missing := generation["dind_generation_backend_missing"](control_config, base_caps)
+assert(contains(control_missing, "controlnet_runtime"),
+    "ControlNet must be capability-gated")
+
+# Real frame-by-frame vector output from keyframed scene primitives.
+make x0 := timeline["dind_keyframe_create"](0, 8, "linear")
+make x2 := timeline["dind_keyframe_create"](2, 24, "ease_in_out")
+make y0 := timeline["dind_keyframe_create"](0, 12, "linear")
+make y2 := timeline["dind_keyframe_create"](2, 28, "linear")
+make r0 := timeline["dind_keyframe_create"](0, 0, "linear")
+make r2 := timeline["dind_keyframe_create"](2, 45, "linear")
+make s0 := timeline["dind_keyframe_create"](0, 1, "linear")
+make s2 := timeline["dind_keyframe_create"](2, 1.2, "linear")
+make o0 := timeline["dind_keyframe_create"](0, 1, "linear")
+make o2 := timeline["dind_keyframe_create"](2, 1, "linear")
+make vector_layer := core["dind_map_with"]([
+    ["id", "hero-core"],
+    ["shape", "circle"],
+    ["color", "#ffcc00"],
+    ["x_keys", [x0[1], x2[1]]],
+    ["y_keys", [y0[1], y2[1]]],
+    ["rotation_keys", [r0[1], r2[1]]],
+    ["scale_x_keys", [s0[1], s2[1]]],
+    ["scale_y_keys", [s0[1], s2[1]]],
+    ["opacity_keys", [o0[1], o2[1]]],
+    ["width", 20],
+    ["height", 20],
+    ["radius", 10],
+    ["stroke_width", 1]
+])
+make vector_scene := core["dind_map_with"]([
+    ["schema", "dind.vector-scene.v1"],
+    ["width", 64],
+    ["height", 64],
+    ["layers", [vector_layer]]
+])
+assert(generation["dind_vector_scene_valid"](vector_scene) == true,
+    "keyframed vector scene must pass validation")
+make vector_frame := generation["dind_vector_frame_svg"](vector_scene, 1)
+assert(vector_frame[0] == true and contains(vector_frame[1], "<circle"),
+    "vector frame evaluator must emit actual SVG geometry")
+make vector_sequence := generation["dind_vector_sequence_generate"](vector_scene, 0, 3)
+assert(vector_sequence[0] == true and len(vector_sequence[1]) == 3,
+    "vector sequence generator must emit one SVG record per frame")
+assert(get(vector_sequence[1][2], "frame", -1) == 2 and
+       get(vector_sequence[1][2], "rasterized", true) == false,
+    "frame sequence must preserve frame index and output type")
+
+# Rig hierarchy, IK chain and motion-principle contracts.
+make bone_root := core["dind_map_with"]([
+    ["id", "root"], ["parent_id", ""], ["length", 10],
+    ["rest_angle", 0], ["pivot_x", 0], ["pivot_y", 0], ["weight", 1]
+])
+make bone_upper := core["dind_map_with"]([
+    ["id", "upper"], ["parent_id", "root"], ["length", 30],
+    ["rest_angle", 0], ["pivot_x", 0], ["pivot_y", 10], ["weight", 1]
+])
+make bone_lower := core["dind_map_with"]([
+    ["id", "lower"], ["parent_id", "upper"], ["length", 25],
+    ["rest_angle", 0], ["pivot_x", 0], ["pivot_y", 30], ["weight", 1]
+])
+make skeleton := [bone_root, bone_upper, bone_lower]
+assert(rig["dind_rig_validate"](skeleton)[0] == true,
+    "valid connected skeleton must pass hierarchy validation")
+make cycle_a := core["dind_map_with"]([
+    ["id", "a"], ["parent_id", "b"], ["length", 1],
+    ["rest_angle", 0], ["pivot_x", 0], ["pivot_y", 0], ["weight", 1]
+])
+make cycle_b := core["dind_map_with"]([
+    ["id", "b"], ["parent_id", "a"], ["length", 1],
+    ["rest_angle", 0], ["pivot_x", 0], ["pivot_y", 0], ["weight", 1]
+])
+assert(rig["dind_rig_validate"]([cycle_a, cycle_b])[0] == false,
+    "cyclic skeleton hierarchy must be rejected")
+make ik_request := core["dind_map_with"]([
+    ["chain", ["upper", "lower"]],
+    ["solver", "two_bone"],
+    ["target_x", 24],
+    ["target_y", 16],
+    ["iterations", 32],
+    ["tolerance", 0.01]
+])
+assert(rig["dind_ik_request_valid"](skeleton, ik_request) == true,
+    "connected two-bone IK request must pass")
+make motion_profile := core["dind_map_with"]([
+    ["anticipation", 0.25], ["squash", 0.2], ["stretch", 1.1],
+    ["arc", 30], ["inertia", 0.4], ["follow_through", 0.7],
+    ["hitstop_frames", 2], ["timing_curve", "ease_in_out"]
+])
+assert(rig["dind_motion_principles_valid"](motion_profile) == true,
+    "animation timing and motion-principle profile must pass")
+
+# Sprite atlas geometry, palette quantization and temporal QC.
+make atlas := core["dind_map_with"]([
+    ["schema", "dind.sprite-atlas.v1"],
+    ["width", 128], ["height", 64],
+    ["cell_width", 16], ["cell_height", 16],
+    ["columns", 8], ["rows", 4], ["frame_count", 20],
+    ["margin", 0], ["padding", 0],
+    ["order", "row_major"], ["origin", "top_left"],
+    ["pixel_format", "rgba8"], ["alpha_mode", "straight"]
+])
+assert(spritesheet["dind_sprite_atlas_valid"](atlas) == true,
+    "valid atlas geometry must pass")
+make atlas_cell := spritesheet["dind_sprite_cell"](atlas, 9)
+assert(atlas_cell[0] == true and atlas_cell[1] == [16, 16, 16, 16],
+    "row-major atlas frame must resolve to exact cell coordinates")
+assert(spritesheet["dind_sprite_cell"](atlas, 20)[0] == false,
+    "atlas access past frame_count must be rejected")
+assert(spritesheet["dind_palette_valid"](["#000000", "#ffffff", "#ffcc00"],
+    "floyd_steinberg", 3) == true, "indexed palette and dither profile must pass")
+make qc_a := core["dind_map_with"]([
+    ["frame", 0], ["clip_similarity", 0.92], ["lpips", 0.12],
+    ["ssim", 0.94], ["psnr", 36], ["flicker", 0.03], ["identity_drift", 0.04]
+])
+make qc_b := core["dind_map_with"]([
+    ["frame", 1], ["clip_similarity", 0.91], ["lpips", 0.13],
+    ["ssim", 0.93], ["psnr", 35], ["flicker", 0.04], ["identity_drift", 0.05]
+])
+assert(generation["dind_frame_qc_gate"]([qc_a, qc_b], 0.8, 0.3, 0.85, 0.1, 0.1)[0] == true,
+    "ordered external temporal metric evidence must pass the QC gate")
+assert(generation["dind_frame_qc_gate"]([qc_a, map_alter(qc_b, "flicker", 0.5)],
+    0.8, 0.3, 0.85, 0.1, 0.1)[0] == false,
+    "excessive flicker must fail temporal QC")
+
+make vector_action := core["dind_map_with"]([
+    ["action", "animation.vector.sequence"],
+    ["scene", vector_scene],
+    ["start_frame", 0],
+    ["frame_count", 2]
+])
+assert(get(app["dind_run"](vector_action), "status", "") == "ok",
+    "application dispatcher must expose vector frame sequence generation")
+make generation_action := core["dind_map_with"]([
+    ["action", "animation.generate.plan"], ["config", generation_config]
+])
+assert(get(app["dind_run"](generation_action), "status", "") == "ok",
+    "application dispatcher must expose deterministic diffusion job planning")
 
 emit "DIND_RPR_CORE_CONFORMANCE_OK"
 emit "DIND_APP_DISPATCH_OK"

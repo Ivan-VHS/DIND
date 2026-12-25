@@ -3,7 +3,7 @@ import "core.rpr" as core
 
 export craft dind_seconds_to_frames(seconds, fps) {
     when not core["dind_number_valid"](seconds, 0, 86400) or
-         not contains([24, 25, 30, 48, 50, 60], fps) {
+         not contains([12, 24, 25, 30, 48, 50, 60], fps) {
         yield [false, "seconds or fps is invalid"]
     }
     yield [true, to_int(seconds * fps + 0.5)]
@@ -11,7 +11,7 @@ export craft dind_seconds_to_frames(seconds, fps) {
 
 export craft dind_frames_to_seconds(frames, fps) {
     when not core["dind_integer_valid"](frames, 0, 2592000) or
-         not contains([24, 25, 30, 48, 50, 60], fps) {
+         not contains([12, 24, 25, 30, 48, 50, 60], fps) {
         yield [false, "frame count or fps is invalid"]
     }
     yield [true, frames / fps]
