@@ -25,13 +25,15 @@ jobs:
           set -euo pipefail
           # The one Python exception is a packaging/build helper for assembling
           # the external host bundle; it contains no DIND application logic.
-          forbidden="$(find . -type f -not -path './.git/*' -not -path './tools/assemble_source_bundle.py' \\( -name '*.py' -o -name '*.js' -o -name '*.ts' -o -name '*.tsx' -o -name '*.html' -o -name '*.css' \\) -print)"
+          forbidden="$(find . -type f -not -path './.git/*' -not -path './tools/assemble_source_bundle.py' -not -path './host/dind_host.py' -not -path './tests/test_dind_host.py' \\( -name '*.py' -o -name '*.js' -o -name '*.ts' -o -name '*.tsx' -o -name '*.html' -o -name '*.css' \\) -print)"
           if [[ -n "$forbidden" ]]; then
             printf 'Non-Reaper application source found:\\n%s\\n' "$forbidden"
             exit 1
           fi
           test ! -e pyproject.toml
           test -f tools/assemble_source_bundle.py
+          test -f host/dind_host.py
+          test -f tests/test_dind_host.py
           test -f DIND.rpr
           test -f src/dind_studio.rpr
           test -f native_gui/boot.rpr
@@ -50,6 +52,16 @@ jobs:
           test ! -e media/audio_clip.rpr
           test ! -e src/dind_audio_delivery.rpr
           test ! -e examples/audio_export.rpr
+
+      - name: Set up Python for infrastructure adapter tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate transport-only host adapter
+        run: |
+          python -m py_compile tools/assemble_source_bundle.py host/dind_host.py tests/test_dind_host.py
+          python -m unittest discover -s tests -p 'test_dind_host.py' -v
 
       - name: Check commit whitespace
         run: git diff --check HEAD^ HEAD

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dind.render_receipt.v1",
+  "title": "DIND technical render receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "execution_id",
+    "project_id",
+    "status",
+    "output",
+    "output_sha256",
+    "output_bytes",
+    "executed_job_keys",
+    "delegated_job_keys",
+    "host",
+    "qc",
+    "subsystem_evidence",
+    "publish_allowed",
+    "limitations"
+  ],
+  "properties": {
+    "schema": {"const": "dind.render_receipt.v1"},
+    "version": {"const": "1.0.0"},
+    "execution_id": {"type": "string", "minLength": 1},
+    "project_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["MP4_MASTER_ENCODED_QC_REVIEW_REQUIRED", "FAILED", "INCOMPLETE"]},
+    "output": {"type": "string", "minLength": 1},
+    "output_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "output_bytes": {"type": "integer", "minimum": 1},
+    "executed_job_keys": {"type": "array", "items": {"type": "string"}},
+    "delegated_job_keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["job_key", "reason"],
+        "properties": {"job_key": {"type": "string"}, "reason": {"type": "string"}},
+        "additionalProperties": false
+      }
+    },
+    "character_model_sheets": {"type": "object", "additionalProperties": {"type": "string"}},
+    "host": {"type": "object"},
+    "qc": {"type": "object"},
+    "preflight": {"type": "object"},
+    "subsystem_evidence": {"type": "object"},
+    "publish_allowed": {"const": false},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  }
+}

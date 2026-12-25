@@ -1,0 +1,31 @@
+{
+  "schema": "dind.reaper-execution.v1",
+  "version": "1.0.0",
+  "application_logic_owner": "Ivan-VHS/Reaper",
+  "source_contracts": ["Reaper/LANGUAGE.md", "Reaper/language/language-canon.v1.json"],
+  "entrypoint": "dind_studio.rpr",
+  "execution_module": "src/dind_execution.rpr",
+  "request_schema": "dind.execution_request.v1",
+  "write_operation": "write_json(output_path, execution_request)",
+  "host_adapter": "host/dind_host.py",
+  "host_adapter_scope": [
+    "ComfyUI workflow transport",
+    "media download",
+    "previous-chunk image handoff",
+    "FFmpeg concat and encode",
+    "technical QC and receipt"
+  ],
+  "application_logic_scope": [
+    "story and scene design",
+    "shot order",
+    "character bible and identity locks",
+    "prompt construction",
+    "frame ranges",
+    "job order and dependencies",
+    "approval policy",
+    "delegated subsystem selection"
+  ],
+  "network_and_process_effects": "explicit host adapter only",
+  "native_aot_parity_claimed": false,
+  "maturity": "source_and_host_adapter_added_requires_runtime_and_provider_validation"
+}

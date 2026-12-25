@@ -1,5 +1,6 @@
 # DIND Studio 5.0.0 acceptance test.
 import "../src/dind_studio.rpr" as studio
+import "../src/dind_execution.rpr" as execution
 
 make project := {
     "project_id": "dind_acceptance_001",
@@ -135,3 +136,10 @@ assert(repair_plan["max_iterations"] == 2, "repair loops must be bounded")
 assert(plan[1]["master"]["picture_encode_job"]["job_type"] == "video.encode_picture_master", "picture master must be planned")
 assert(plan[1]["master"]["picture_encode_job"]["payload"]["audio_policy"] == "external_ventusample_assets_only; no_dind_audio_processing", "sound remains external to DIND")
 assert(plan[1]["execution_status"] == "PLAN_READY_NOT_SUBMITTED", "planning must not falsely claim media generation")
+
+make approvals := {"image_generation": false, "video_generation": false, "master_encode": false, "external_provider_calls": false}
+make execution_request := execution["build_render_execution"](plan, "dind_acceptance_001_render", approvals)
+assert(execution_request["schema"] == "dind.execution_request.v1", "Reaper must author the execution request")
+assert(execution_request["execution_policy"]["application_logic"] == "Reaper", "Reaper remains the only application planner")
+assert(execution_request["approvals"]["external_provider_calls"] == false, "external provider calls are disabled by default")
+assert(length(execution_request["tasks"]) > 0, "the execution graph must contain work orders")

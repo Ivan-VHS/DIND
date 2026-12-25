@@ -62,3 +62,15 @@ The command uses the external Reaper reference runtime; it is not a Python appli
 DIND exposes its Reaper ImageForge integration for style frames, character/environment concepts, props and approved still-image references. Foundation-model weights are not bundled; a local or remote qualified provider must be configured through the host. Generated stills remain candidate assets until approved and used in a shot.
 
 See `docs/INTEGRATION_MATRIX.md` and `docs/PRODUCTION_ACCEPTANCE.md` for integration maturity and release gates.
+
+## ComfyUI / FFmpeg host adapter
+
+The optional `host/dind_host.py` adapter performs transport and media I/O only. Reaper authors the storyboard, character locks, prompts, frame ranges, task order and approval flags. The host submits approved image/video work to a configured ComfyUI API workflow, downloads outputs and uses FFmpeg to assemble and encode the MP4.
+
+1. Configure ComfyUI API-format image/video workflows and copy `config/comfyui-bindings.example.json` to `config/comfyui-bindings.json`.
+2. Install FFmpeg/ffprobe and the configured model/node dependencies.
+3. With the Reaper runtime, validate and run `examples/short-anime/short_anime.rpr`; it writes an execution request with every external approval disabled.
+4. Review the workflows, models, costs and paths. Only then enable the four approval flags in the Reaper example and run the host with `--execute`.
+
+`host/dind_host.py` is an infrastructure transport adapter, not a second application planner. It executes image/video tasks and validates technical media properties; VFX, final grading and perceptual continuity still need their own qualified processors and human review. An optional audio input is accepted only as a manually exported WAV from VentuSample via `--audio-file`; DIND contains no audio-generation or DSP jobs. See [host setup](host/README.md).
+
