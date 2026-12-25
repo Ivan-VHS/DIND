@@ -1,6 +1,7 @@
 # DIND AI Production Studio 5.0.0
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
+import "ai_image_v1/dind_imageforge.rpr" as imageforge
 
 export craft studio_version() {
     yield "5.0.0"
@@ -17,7 +18,10 @@ export craft studio_capabilities() {
         "vfx_cgi_aov_compositing",
         "motivated_lighting_and_color_grade",
         "dialogue_foley_ambience_music",
-        "final_sound_mix_picture_encode_mux_and_master_qc"
+        "final_sound_mix_picture_encode_mux_and_master_qc",
+        "local_imageforge_text_to_image_and_image_editing",
+        "local_imageforge_character_sheets_and_shot_keyframes",
+        "local_imageforge_artifact_provenance_and_review"
     ]
 }
 
@@ -517,4 +521,34 @@ export craft build_director_production_plan(request) {
         "execution_status": "PLAN_READY_NOT_SUBMITTED",
         "execution_boundary": "Reaper creates deterministic work orders. A trusted DIND Host Adapter performs inference, media processing, VFX/compositing, audio DSP and encoding, then returns verifiable artifacts and QC evidence."
     }]
+}
+
+
+# Local AI image creation API backed by Reaper ImageForge.
+export craft imageforge_contract() {
+    yield imageforge["imageforge_provider_contract"]()
+}
+
+export craft imageforge_capabilities() {
+    yield imageforge["imageforge_capabilities"]()
+}
+
+export craft validate_imageforge_request(request) {
+    yield imageforge["validate_imageforge_request"](request)
+}
+
+export craft build_imageforge_job(project_id, target_id, target_role, request, approval_id) {
+    yield imageforge["compile_imageforge_job"](project_id, target_id, target_role, request, approval_id)
+}
+
+export craft build_character_model_sheet_job(project_id, character_lock, model_id, approval_id) {
+    yield imageforge["compile_character_model_sheet_job"](project_id, character_lock, model_id, approval_id)
+}
+
+export craft build_image_edit_job(project_id, target_id, target_role, source_image, mask_image, model_id, task, prompt, approval_id) {
+    yield imageforge["compile_image_edit_job"](project_id, target_id, target_role, source_image, mask_image, model_id, task, prompt, approval_id)
+}
+
+export craft validate_imageforge_result(request, result) {
+    yield imageforge["validate_imageforge_result"](request, result)
 }
