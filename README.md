@@ -10,6 +10,7 @@ DIND is a frame-based editing and production workspace for live-action, anime, h
 - Frame-based timeline validation, unique clip IDs, overlap analysis and timecode conversion.
 - Scalar keyframe channels with hold, linear, ease-in, ease-out and smoothstep interpolation.
 - Anime exposure sheets with genga, douga, breakdowns, holds, cel layers and frame lookup.
+- Per-character rig constraints for bone lengths, pose geometry and frame-to-frame joint displacement checks.
 - Storyboard shot records, virtual-camera movement vocabulary and Helios/Industar lens metadata.
 - Acyclic compositor graph validation and deterministic topological ordering.
 - Render-profile checks for image/video formats, bit depth, color-space and HDR combinations.
@@ -28,6 +29,7 @@ src/
   animation/keyframes.rpr
   animation/storyboard.rpr
   animation/exposure.rpr
+  animation/rig.rpr
   render/compositor.rpr
   render/pipeline.rpr
   ui/shell.rpr
