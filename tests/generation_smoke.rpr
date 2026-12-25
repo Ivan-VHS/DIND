@@ -41,7 +41,7 @@ export craft run_generation_smoke() {
         "pilot-continuity-01",
         "35mm tracking shot, low angle",
         "Smooth forward tracking with a restrained banking move.",
-        0,
+        123,
         []
     ]
     make shots := [shot]
@@ -115,6 +115,7 @@ export craft run_generation_smoke() {
     assert(host_job[1]["dependency_policy"] == "do_not_run_before_dependencies_complete", "host must respect generation dependencies")
     assert(host_job[1]["jobs"][0]["operation"] == "host.validate_request", "preflight must be the first scheduled operation")
     assert(host_job[1]["jobs"][1]["operation"] == "video.generate_from_prompt", "text-to-video must resolve to the registered host operation")
+    assert(host_job[1]["jobs"][1]["inputs"]["seed"] == 123, "shot-specific deterministic seed must survive host job compilation")
     assert(host_job[1]["jobs"][5]["operation"] == "render.timeline_master", "video, audio and captions must reach the master render")
     assert(host_job[1]["jobs"][6]["operation"] == "render.validate_master", "master QC must be the last scheduled operation")
     assert(video_registry.frame_rate_valid({"fps": 24000 / 1001, "fps_num": 24000, "fps_den": 1001}), "23.976 cinema timebase must remain rational")
