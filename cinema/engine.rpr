@@ -413,7 +413,8 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "shot_id": shot["id"],
             "sequence_from_job": vfx_job["job_id"],
             "working_space": "acescg",
-            "output_space": project["color_space"],
+            "output_space": "project_delivery_profile_or_rec709",
+            "delivery_profile": "resolve_from_master_delivery_plan",
             "ocio_policy": "resolve_project_ocio_config",
             "grade_policy": "project_finishing_profile",
             "preserve_highlights": true,
@@ -663,6 +664,46 @@ export craft cinema_validate_shot_acceptance(project, shot, video_result, tempor
         yield ["REPAIR_REQUIRED", temporal_check]
     }
     yield ["REVIEW", temporal_check]
+}
+
+export craft cinema_validate_master_acceptance(project, sequence, master_result, qc_report) {
+    when not cinema_project_valid(project) {
+        yield ["REJECT", "DIND-CINEMA-0601: project profile is invalid"]
+    }
+    when master_result["provider_status"] != "completed" {
+        yield ["PENDING", "DIND-CINEMA-0602: master render is not completed"]
+    }
+    when master_result["frame_count"] != sequence["frame_count"] {
+        yield ["REJECT", "DIND-CINEMA-0603: master frame count mismatch"]
+    }
+    when master_result["fps"] != project["fps"] or master_result["width"] != project["width"] or master_result["height"] != project["height"] {
+        yield ["REJECT", "DIND-CINEMA-0604: master frame rate or dimensions mismatch"]
+    }
+    when len(master_result["artifact_uri"]) == 0 or len(master_result["artifact_sha256"]) != 64 {
+        yield ["REJECT", "DIND-CINEMA-0605: master artifact URI and SHA-256 receipt are required"]
+    }
+    when master_result["decode_ok"] != true or master_result["missing_frames"] != 0 or master_result["black_frames"] != 0 {
+        yield ["REJECT", "DIND-CINEMA-0606: master media integrity checks failed"]
+    }
+    when qc_report["schema"] != "dind.master_qc_report.v1" or qc_report["decision"] != "PASS" {
+        yield ["REVIEW", "DIND-CINEMA-0607: master QC report is missing or did not pass"]
+    }
+    when qc_report["frame_count"] != sequence["frame_count"] or qc_report["artifact_sha256"] != master_result["artifact_sha256"] {
+        yield ["REJECT", "DIND-CINEMA-0608: master QC evidence does not match the rendered artifact"]
+    }
+    when qc_report["checksum_verified"] != true or qc_report["color_metadata_valid"] != true or qc_report["decode_ok"] != true {
+        yield ["REJECT", "DIND-CINEMA-0609: master QC evidence is incomplete"]
+    }
+    yield ["PASS", {
+        "artifact_uri": master_result["artifact_uri"],
+        "artifact_sha256": master_result["artifact_sha256"],
+        "frame_count": master_result["frame_count"],
+        "fps": master_result["fps"],
+        "width": master_result["width"],
+        "height": master_result["height"],
+        "master_qc": qc_report,
+        "publishable": true
+    }]
 }
 
 export craft cinema_plan_temporal_repair(project, sequence_id, shot_id, source_job_id, report_job_id, providers, approval_ref, repair_attempt) {
