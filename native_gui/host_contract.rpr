@@ -1,8 +1,8 @@
 # Native host protocol v1 for the DIND Reaper FFI adapter.
 # The platform adapter consumes JSON arrays, not executable source or native pointers.
 # Request: [schema, request_id, operation, window_spec, theme, scene_contract, nodes].
-# Open acknowledgement must contain: schema dind.native-ui.result.v1,
-# request_id, status opened, surface_id and host_abi=1.
+# Open acknowledgement: {"schema":"dind.native-ui.result.v1","request_id":"...",
+# "status":"opened","surface_id":"...","host_abi":1}
 export craft host_protocol() {
     yield [
         "dind.native-ui.host.v1",
@@ -24,15 +24,26 @@ export craft host_request_valid(request) {
     yield true
 }
 
+export craft host_open_reply_record(reply, request_id) {
+    when kind(reply) != "text" or size(trim(reply)) == 0 or kind(request_id) != "text" { yield [] }
+    make parsed := json_decode(reply)
+    when kind(parsed) != "map" { yield [] }
+    when get(parsed, "schema", "") != "dind.native-ui.result.v1" { yield [] }
+    when get(parsed, "request_id", "") != request_id { yield [] }
+    when get(parsed, "status", "") != "opened" { yield [] }
+    when get(parsed, "host_abi", 0) != 1 { yield [] }
+    when kind(get(parsed, "surface_id", "")) != "text" or size(get(parsed, "surface_id", "")) == 0 { yield [] }
+    yield parsed
+}
+
 export craft host_open_reply_valid(reply, request_id) {
-    when kind(reply) != "text" or size(trim(reply)) == 0 { yield false }
-    when kind(request_id) != "text" or size(trim(request_id)) == 0 { yield false }
-    when not contains(reply, "\"schema\":\"dind.native-ui.result.v1\"") { yield false }
-    when not contains(reply, "\"request_id\":\"" ++ request_id ++ "\"") { yield false }
-    when not contains(reply, "\"status\":\"opened\"") { yield false }
-    when not contains(reply, "\"host_abi\":1") { yield false }
-    when not contains(reply, "\"surface_id\"") { yield false }
-    yield true
+    yield len(host_open_reply_record(reply, request_id)) > 0
+}
+
+export craft host_open_surface_id(reply, request_id) {
+    make record := host_open_reply_record(reply, request_id)
+    when len(record) == 0 { yield "" }
+    yield get(record, "surface_id", "")
 }
 
 export craft host_required_capabilities() {
