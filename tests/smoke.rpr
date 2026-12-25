@@ -9,6 +9,7 @@ import "../compositing/graph.rpr" as graph
 import "../generation/consistency.rpr" as consistency
 import "../studio/brand.rpr" as brand
 import "../studio/layout.rpr" as layout
+import "../studio/boot.rpr" as boot
 
 make valid_project := project.project_create("demo-001", "Anime Short", 24, 1, 1920, 1080)
 assert(project.project_valid(valid_project), "valid project must pass")
@@ -30,4 +31,5 @@ assert(brand.brand_contract_valid(), "DIND brand contract must pass")
 assert(len(layout.theme_tokens()) == 8, "workspace theme must expose eight semantic tokens")
 assert(layout.panel_catalog_valid(), "studio panels must pass")
 assert(layout.workspace_valid(), "workspace must conform to brand and layout contract")
+assert(boot.startup_valid(), "startup must require a valid brand and workspace contract")
 emit "DIND Reaper smoke contracts: PASS"
