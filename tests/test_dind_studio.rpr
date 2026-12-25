@@ -139,6 +139,10 @@ assert(plan[1]["character_bible"]["locks"][0]["revision"] == 3, "character revis
 assert(length(plan[1]["shot_plans"][0]["keyframes"]["jobs"]) == 2, "each authored keyframe needs a generation job")
 assert(plan[1]["shot_plans"][0]["motion_and_inbetweens"]["interpolation_segments"][0]["inbetween_count"] == 46, "inbetween count must exclude both keyframes")
 assert(length(plan[1]["shot_plans"][0]["video_chunks"]["chunks"]) == 2, "video generation must respect provider chunk limits")
+make consistency_report := {"revision": 1, "missing_frames": 0, "critical_anatomy_errors": 1, "identity_similarity": 0.85, "palette_similarity": 0.90, "flicker_score": 0.12, "camera_axis_breaks": 1}
+make repair_plan := studio["build_consistency_repair_plan"](shot, consistency_report)
+assert(length(repair_plan["repairs"]) == 5, "consistency failures must create bounded repair actions")
+assert(repair_plan["max_iterations"] == 2, "repair loops must be bounded")
 assert(length(plan[1]["scene_sound_plans"][0]["jobs"]) == 4, "dialogue, Foley, ambience and score must be separate jobs")
 assert(plan[1]["master"]["sound_mix_job"]["job_type"] == "audio.mix_master", "final sound mix must be planned")
 assert(plan[1]["master"]["picture_encode_job"]["job_type"] == "video.encode_picture_master", "picture master must be planned")
