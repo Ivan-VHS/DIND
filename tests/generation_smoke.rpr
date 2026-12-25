@@ -101,6 +101,10 @@ export craft run_generation_smoke() {
     assert(preflight[0] == "ok", "complete prompt-to-video preflight must pass")
     assert(preflight[1][0] == "plan-ready-backend-required", "preflight must not misrepresent model inference as built-in")
 
+    make integrated_manifest := orchestrator.generation_host_manifest(video_brief, story_plan, shots, models, providers, audio_plan, "", "job-integrated-005", "deliveries/integrated.mp4", "mp4")
+    assert(integrated_manifest[0] == "ok", "public Reaper orchestrator must compile the complete host dispatch manifest")
+    assert(integrated_manifest[1]["schema"] == "dind.host_dispatch.v1", "public generation entrypoint must return the host dispatch schema")
+
     make host_job := host_bridge.host_job_manifest(video_brief, shots, model, audio_plan, "job-test-002", "deliveries/job-test-002.mp4", "mp4")
     assert(host_job[0] == "ok", "validated Reaper generation package must compile into a host dispatch manifest")
     assert(host_job[1]["schema"] == "dind.host_dispatch.v1", "dispatch manifest must use the DIND host schema")
