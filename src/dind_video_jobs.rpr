@@ -138,6 +138,10 @@ export craft make_shot_video_job(request, shot, shot_index, preflight_job_id) {
         change operation := "animation.generate_keyframes"
         change capability := "animation.keyframe_generation"
     }
+    vary shot_seed := request["seed"] + shot_index
+    when kind(shot["seed"]) == "number" and shot["seed"] > 0 {
+        change shot_seed := shot["seed"]
+    }
     yield make_job(
         request,
         suffix,
@@ -157,7 +161,7 @@ export craft make_shot_video_job(request, shot, shot_index, preflight_job_id) {
             "width": request["width"],
             "height": request["height"],
             "fps": request["fps"],
-            "seed": request["seed"] + shot_index,
+            "seed": shot_seed,
             "start_frame": shot["start_frame"],
             "end_frame": shot["end_frame"],
             "preflight_report_from_job": preflight_job_id,
