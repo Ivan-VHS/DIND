@@ -16,8 +16,8 @@ The new `src/engines/host_abi.rpr` defines DIND's own versioned request/provider
 |---|---|---|
 | Video decoding | Asset descriptors, container/codec allow-list, bounded frame requests, frame-handle validation, request-correlated result checks | Demuxer, codec decoder, hardware/software decode, colour/range metadata, frame storage and actual decoded pixels |
 | Playback | Rational-FPS transport state, monotonic-clock frame scheduler, seek/pause/resume and skipped-frame accounting | Clock binding, decode queue, display/vsync present, A/V sync, buffering, audio clock and real-time telemetry |
-| Interactive GUI | Reaper-owned semantic tree, studio workspace, toolbar, named handlers, deterministic render-plan instructions and local state transitions | Browser/desktop renderer, native windows/surfaces, input routing, accessibility bridge and execution of event symbols in a bound Reaper runtime |
-| GPU compositing | Executable CPU reference equations for normal/multiply/screen/add/difference/overlay in linear light; validated surface plan and output receipt | GPU device/resource lifecycle, shader compilation, command submission, fences, pixel buffers, alpha/colour conformance and real output |
+| Interactive GUI | Reaper-owned semantic tree, studio workspace, toolbar, named handlers, deterministic render-plan instructions, window lifecycle records and focus-scoped input state/event validation | Browser/desktop renderer, native windows/surfaces, input acquisition, accessibility bridge and execution of event symbols in a bound Reaper runtime |
+| GPU compositing | Executable CPU reference equations for normal/multiply/screen/add/difference/overlay in linear light; imported Reaper GPU device/frame/resource/command/fence validators; output receipt checks | GPU device adapter, resource allocation, shader compilation, command submission, fences, pixel buffers, alpha/colour conformance and real output |
 | CGI | Mesh/index validation, 3D vector operations, camera matrix projection, normal calculation | Rasterization, path tracing, materials, lighting, textures, denoising, AOVs, geometry processing and render scheduling |
 | Physics | Deterministic bounded mass-spring integration with gravity, damping and ground-plane collision | Qualified rigid-body, cloth, fluid, hair, destruction and collision/contact solvers; performance and stability validation |
 | ACES | AP0↔AP1 and ACEScg↔XYZ D60 matrices; ACEScct encode/decode with fixed constants and round-trip tests | Full ACES RRT/ODT, display/output transforms, OCIO configuration, HDR mastering, display validation and pipeline conformance |
@@ -32,9 +32,11 @@ The new `src/engines/host_abi.rpr` defines DIND's own versioned request/provider
 - `src/media/playback.rpr` — deterministic frame transport and monotonic scheduling.
 - `src/media/video_encode.rpr` — encoding request and artifact receipt validation.
 - `src/ui/studio_gui.rpr` — DIND semantic UI tree, toolbar, viewer, media bin, inspector, timeline and named event handlers.
-- `src/render/gpu_compositor.rpr` — blend reference math and GPU surface/receipt contracts.
+- `src/ui/native_window.rpr` and `src/ui/focused_input.rpr` — host-issued window lifecycle and focused event/input-state contracts.
+- `src/render/gpu_compositor.rpr` and `src/render/gpu_device_contract.rpr` — blend reference math, device/resource/frame/command/fence validation and host admission.
 - `src/cgi/scene.rpr` — vector, matrix, mesh and camera-projection math.
 - `src/physics/world.rpr` — deterministic CPU mass-spring step.
+- `src/physics/rigid_body_obb.rpr` — fixed-point 2D OBB rigid-body solver ported from the Reaper reference module.
 - `src/color/aces.rpr` — AP0/AP1, ACEScg/XYZ D60 and ACEScct reference operations.
 - `src/audio/ventusample_bridge.rpr` — DIND-to-VentuSample offline-render boundary.
 
@@ -60,6 +62,9 @@ The existing project suite remains in `tests/conformance.rpr`. The additional `t
 - linear-light RGBA blend math and GPU receipt matching;
 - mesh/camera projection and triangle normal calculation;
 - fixed-step mass-spring integration and timestep rejection;
+- fixed-point oriented-box rigid-body contacts, impulse/friction response and deterministic correction;
+- GPU resource, frame, command dependency and fence-lifecycle validation;
+- focused input event validation and native-window lifecycle transitions;
 - ACEScct encode/decode round-trip;
 - VentuSample offline PCM16 request/receipt validation;
 - encode request/receipt validation and all-nine engine registry invariants.

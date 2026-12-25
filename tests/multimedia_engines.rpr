@@ -13,6 +13,10 @@ import "../src/physics/world.rpr" as physics
 import "../src/color/aces.rpr" as aces
 import "../src/audio/ventusample_bridge.rpr" as ventu
 import "../src/render/pipeline.rpr" as render
+import "../src/physics/rigid_body_obb.rpr" as rigid
+import "../src/render/gpu_device_contract.rpr" as gpu_device
+import "../src/ui/focused_input.rpr" as focused_input
+import "../src/ui/native_window.rpr" as windows
 
 make empty_provider := {
     "schema": "dind.host-provider.v1",
@@ -157,5 +161,72 @@ assert(encode["dind_video_encode_result_valid"](encode_request[1], encode_receip
 assert(engines["dind_engine_registry_valid"](), "multimedia engine registry must validate")
 assert(engines["dind_engine_count"]() == 9, "all nine requested engine domains must be inventoried")
 assert(not engines["dind_engine_all_production_ready"](), "engine registry must never infer host production readiness")
+
+
+# Host-issued window lifecycle and focused input integration.
+make window_request := windows["dind_window_request_new"]("dind-main", "DIND Studio", 1440, 900, 960, 640)
+assert(window_request[0] == "OK" and windows["dind_window_request_valid"](window_request[1]), "window request with minimum size must validate")
+assert(windows["dind_window_create_preflight"](empty_provider, window_request[1])[0] == "BLOCKED", "window creation must be host-gated")
+make window_response := {
+    "schema": "dind.host-response.v1",
+    "request_id": "dind-main",
+    "state": "completed",
+    "error_code": "",
+    "result": {"handle_id": "window-main-g1", "generation": 1, "width": 1440, "height": 900}
+}
+make window_session := windows["dind_window_session_from_response"](window_request[1], window_response)
+assert(window_session[0] == "OK" and windows["dind_window_session_valid"](window_session[1]), "host-issued window handle must produce a validated session")
+make window_visible := windows["dind_window_transition"](window_session[1], "show", 0, 0)
+assert(window_visible[0] == "OK" and window_visible[1][5] == "visible", "window show action must transition lifecycle")
+make window_resized := windows["dind_window_transition"](window_visible[1], "resize", 1600, 900)
+assert(window_resized[0] == "OK" and window_resized[1][6] == 1600, "window resize must honour minimum dimensions")
+assert(windows["dind_window_transition"](window_resized[1], "resize", 640, 480)[0] == "ERR", "window resize below minimum must fail")
+assert(windows["dind_window_action_preflight"](empty_provider, "show")[0] == "BLOCKED", "window lifecycle actions require desktop host control")
+
+make focus := [2, 4]
+make key_down := ["reaper.system-input/v1", 1, 1000, "key_down", 65, 1, 0, 2, 4]
+make input_state := ["reaper.input-state/v1", 2, 4, 0, [], []]
+assert(focused_input["game_input_event_valid"](key_down, focus), "focused key event must validate")
+assert(focused_input["game_input_batch_valid"]([key_down], focus, 0, 999), "monotonic focused input batch must validate")
+make next_input_state := focused_input["game_input_apply_event"](input_state, key_down, focus)
+assert(next_input_state[4] == [65], "key-down must update deterministic input state")
+make focus_lost := ["reaper.system-input/v1", 2, 1001, "focus_lost", 0, 0, 0, 2, 4]
+make cleared_input_state := focused_input["game_input_apply_event"](next_input_state, focus_lost, focus)
+assert(cleared_input_state[4] == [] and cleared_input_state[5] == [], "focus loss must clear held input state")
+make wrong_focus := ["reaper.system-input/v1", 3, 1002, "key_down", 66, 1, 0, 9, 9]
+assert(not focused_input["game_input_event_valid"](wrong_focus, focus), "input from another window generation must be rejected")
+assert(focused_input["dind_focused_input_preflight"](empty_provider, focus)[0] == "BLOCKED", "focused input acquisition must require the desktop input host")
+
+# Reaper Q16.16 oriented-box solver: SAT contacts, angular impulses, friction and correction.
+make Q := 65536
+make moving_body := [1, 1, 0, 0, 131072, 0, 0, 0, 0, 0, Q, Q, Q, 32768, Q, 0, 0, 16384, 0]
+make static_wall := [2, 1, 98304, 0, 0, 0, 0, 0, 0, 0, 0, 0, Q, 32768, Q, 0, 0, 16384, 1]
+assert(rigid["game_physics_body_valid"](moving_body), "dynamic OBB must pass Q16.16 body validation")
+assert(rigid["game_physics_body_valid"](static_wall), "static OBB must pass validation")
+assert(rigid["game_physics_integer_sqrt"](144) == 12, "bounded fixed-point integer square root must be exact")
+assert(rigid["game_physics_contact"](moving_body, static_wall)[2] > 0, "overlapping oriented boxes must produce SAT contact")
+make solved_rigid_world := rigid["game_physics_step"]([moving_body, static_wall], 0, 0)
+assert(solved_rigid_world[0] == "OK" and size(solved_rigid_world[2]) > 0, "rigid-body solver must emit contact evidence")
+assert(solved_rigid_world[1][0][4] == 0, "inelastic impact must remove inward velocity")
+assert(solved_rigid_world[1][0][2] < 0, "positional correction must separate colliding bodies")
+make moving_with_tangent := [5, 1, 0, 0, 131072, 65536, 0, 0, 0, 0, Q, Q, Q, 32768, Q, 0, 0, Q, 0]
+make friction_world := rigid["game_physics_step"]([moving_with_tangent, static_wall], 0, 0)
+assert(friction_world[0] == "OK" and friction_world[1][0][5] == 0, "Coulomb friction must remove tangential slip")
+make off_center := rigid["game_physics_apply_impulse"]([6, 1, 0, 0, 0, 0, 0, 0, 0, 0, Q, Q, Q, Q, Q, 0, 0, Q, 0], 0, Q, Q, 0, 1)
+assert(off_center[4] == Q and off_center[6] == -Q, "off-centre impulse must change linear and angular velocity")
+assert(rigid["game_physics_step"]([moving_body, moving_body], 0, 0)[0] == "ERR", "duplicate rigid-body IDs must fail")
+
+# Reaper GPU device/resource/command/fence validation; actual device submission remains host-owned.
+make gpu_device_descriptor := ["reaper.game-gpu/v1", [0, 1], "ready", "host-vulkan", 4096, 4096, 268435456, 4, ["graphics", "compute", "present"]]
+make gpu_pipeline_resource := ["reaper.gpu-resource/v1", "pipeline", 7, 1, 65536, 1, 1, "rgba8", ["render"], "ready"]
+make gpu_frame_descriptor := ["reaper.gpu-frame/v1", 0, 1, 1, 3, 1, 1920, 1080, "rgba8", 1, 4096, "fifo", 16]
+make gpu_bind_command := ["reaper.gpu-command/v1", 1, 1, "bind_pipeline", 7, 1, 0, 0, 256, 0]
+assert(gpu_device["game_gpu_device_valid"](gpu_device_descriptor), "GPU device descriptor must validate")
+assert(gpu_device["game_gpu_resource_valid"](gpu_pipeline_resource, gpu_device_descriptor), "GPU pipeline resource must validate against device generation")
+assert(gpu_device["game_gpu_submission_valid"](gpu_frame_descriptor, [gpu_bind_command], gpu_device_descriptor, [gpu_pipeline_resource]), "bounded GPU command stream must pass")
+assert(not gpu_device["game_gpu_submission_valid"](gpu_frame_descriptor, [["reaper.gpu-command/v1", 1, 2, "draw", 7, 1, 0, 3, 256, 0]], gpu_device_descriptor, [gpu_pipeline_resource]), "GPU commands must reject a stale frame generation")
+assert(gpu_device["game_gpu_fence_transition_valid"]("submitted", "signalled"), "submitted GPU fence may signal")
+assert(not gpu_device["game_gpu_fence_transition_valid"]("created", "retired"), "unsubmitted GPU fence cannot retire")
+assert(gpu_device["dind_gpu_device_preflight"](empty_provider, gpu_frame_descriptor, [gpu_bind_command], gpu_device_descriptor, [gpu_pipeline_resource])[0] == "BLOCKED", "GPU command execution must require a granted device host")
 
 emit "DIND_MULTIMEDIA_CONFORMANCE_OK"

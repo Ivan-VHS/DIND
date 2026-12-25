@@ -12,6 +12,10 @@ import "src/audio/cues.rpr" as audio
 import "src/vfx/point_particles.rpr" as particles
 import "src/engines/engine_registry.rpr" as engines
 import "src/ui/studio_gui.rpr" as gui
+import "src/ui/native_window.rpr" as native_window
+import "src/ui/focused_input.rpr" as focused_input
+import "src/physics/rigid_body_obb.rpr" as rigid_physics
+import "src/render/gpu_device_contract.rpr" as gpu_device
 import "src/color/aces.rpr" as aces
 import "src/media/playback.rpr" as playback
 
@@ -49,6 +53,10 @@ make sample_particle := particles["dind_point_particle_new"]("preview-spark", 0,
 make particle_sample := particles["dind_point_particle_position"](sample_particle, 1)
 make ui_application := gui["dind_gui_application"]()
 make ui_plan := gui["dind_gui_render_plan"](ui_application[1])
+make window_request := native_window["dind_window_request_new"]("dind-window-preview", "DIND Studio", 1440, 900, 960, 640)
+make input_focus := [1, 1]
+make gpu_resource_limit := gpu_device["GAME_GPU_MAX_RESOURCES"]
+make rigid_body_limit := rigid_physics["GAME_PHYSICS_MAX_BODIES"]
 make aces_sample := aces["dind_acescct_encode"]([0.18, 0.18, 0.18])
 make playback_example := playback["dind_playback_session_new"]("preview-example", 24, 1, 0, 240)
 make shell_model := shell["dind_studio_shell_model"]()
@@ -62,6 +70,10 @@ emit "Lens preset data: " ++ text(optical_summary[1])
 emit "Audio editorial roles: " ++ text(audio_role_count)
 emit "Point-particle sample: " ++ text(particle_sample[1])
 emit "Semantic GUI plan: " ++ ui_plan[0]
+emit "Window request contract: " ++ window_request[0]
+emit "Focused input contract: " ++ text(focused_input["game_input_focus_valid"](input_focus))
+emit "GPU resource limit: " ++ text(gpu_resource_limit)
+emit "Rigid-body limit: " ++ text(rigid_body_limit)
 emit "ACEScct sample: " ++ text(aces_sample[1])
 emit "Playback scheduler contract: " ++ playback_example[0]
 emit "Engine domains: " ++ text(engines["dind_engine_count"]())

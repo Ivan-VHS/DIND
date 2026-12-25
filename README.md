@@ -10,10 +10,10 @@ DIND is a frame-based production workspace for live-action, anime, hybrid 2D/3D,
 - Keyframes, easing, storyboard, virtual camera and anime exposure sheets (genga/douga).
 - Character rig geometry and temporal pose checks.
 - Acyclic compositor graph, render-profile validation and fail-closed capability preflight.
-- Semantic Reaper UI model, named actions and workspace render plan.
+- Semantic Reaper UI model, native-window lifecycle request, focused input validation, named actions and workspace render plan.
 - Video decode/encode request contracts, frame-handle checks and rational playback scheduler.
-- CPU reference blend math, GPU command-plan and receipt contracts.
-- CGI mesh/vector/camera math and deterministic mass-spring CPU simulation.
+- CPU reference blend math, plus GPU device/resource/command/fence validation and receipt contracts.
+- CGI mesh/vector/camera math, deterministic mass-spring CPU simulation and fixed-point 2D OBB rigid-body solving (SAT, angular impulse, friction and positional correction).
 - ACES AP0/AP1, ACEScg/XYZ D60 matrices and ACEScct encode/decode reference operations.
 - VentuSample offline PCM16 bridge contract. VentuSample remains the audio/DSP owner.
 
@@ -41,12 +41,16 @@ src/
   ui/
     shell.rpr
     studio_gui.rpr
+    native_window.rpr
+    focused_input.rpr
   render/
     compositor.rpr
     pipeline.rpr
     gpu_compositor.rpr
+    gpu_device_contract.rpr
   cgi/scene.rpr
   physics/world.rpr
+  physics/rigid_body_obb.rpr
   color/aces.rpr
   audio/
     cues.rpr
