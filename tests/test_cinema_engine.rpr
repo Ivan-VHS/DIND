@@ -219,6 +219,12 @@ assert(repair_plan[1]["operation"] == "video.temporal_repair", "repair plan must
 assert(repair_plan[1]["inputs"]["preserve_original"] == true, "temporal repair must preserve the original source")
 assert(repair_plan[1]["depends_on_job_ids"][1] == plan[1]["jobs"][7]["job_id"], "temporal repair must depend on the QC report")
 assert(cinema.cinema_plan_temporal_repair(project, "sequence-main", "shot-001", "job-source", "job-report", providers, "approval://acceptance/repair", 2)[0] == "REVIEW_REQUIRED", "repair attempts must stop at the configured budget")
+make extended_repair_plan := cinema.cinema_extend_with_temporal_repair(plan, repair_plan)
+assert(extended_repair_plan[0] == "PLAN_READY", "approved temporal repair should extend the cinema work graph")
+assert(extended_repair_plan[1]["job_count"] == 23, "temporal repair must be appended exactly once")
+assert(contains(extended_repair_plan[1]["required_host_capabilities"], "video.temporal_repair"), "repair capability must be added to dispatch requirements")
+assert(cinema.cinema_make_dispatch_manifest(extended_repair_plan[1])[0] == "OK", "extended temporal repair graph must remain dispatchable")
+assert(cinema.cinema_extend_with_temporal_repair(extended_repair_plan[1], repair_plan)[0] == "ERR", "duplicate repair work orders must be rejected")
 
 make duplicate_timeline := cinema.cinema_compile_timeline(project, "sequence-duplicate", [shot_a, shot_a])
 assert(duplicate_timeline[0] == "ERR", "duplicate shot IDs must be rejected")
