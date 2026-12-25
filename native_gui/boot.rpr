@@ -33,9 +33,12 @@ export craft close_native_studio(native_session, bridge_handle, request_id) {
     when not session.session_visible(native_session) { yield ["error", "DIND-NGUI-0021", "Native surface is not in the visible state.", []] }
     make bridge_ref := ["ok", bridge_handle]
     make surface_result := bridge.close_native_surface(bridge_ref, request_id, native_session[3])
+    when not host_contract.host_close_reply_valid(surface_result, request_id, native_session[3]) {
+        yield ["host-unconfirmed", surface_result, native_session]
+    }
     make closed := session.session_transition(native_session, "close-accepted", true, "")
     make bridge_result := bridge.close_native_bridge(bridge_ref)
-    yield ["close-submitted", surface_result, closed, bridge_result]
+    yield ["closed", surface_result, closed, bridge_result]
 }
 
 export craft native_gui_connection_policy() {
