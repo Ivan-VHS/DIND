@@ -1,6 +1,6 @@
 # DIND Studio semantic workspace descriptor.
-# This is an RGUI-compatible scene model, not a live native window renderer.
-import "../frameworks/native_ui_scene_v1.rpr" as ui
+# The UI is represented as a Reaper-native semantic scene, not a live window renderer.
+import "native_ui_scene_v1.rpr" as ui
 
 export craft dind_studio_scene() {
     make nodes := [
