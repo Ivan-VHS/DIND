@@ -1,7 +1,7 @@
 # Semantic DIND studio shell; the native host owns actual rendering.
 export make DIND_STUDIO_PAGES := [
     "home", "media", "storyboard", "timeline", "animation",
-    "compositor", "color", "audio", "render", "settings"
+    "compositor", "ai-generation", "prompt-lab", "sprite-atlas",\n    "color", "audio", "render", "settings"
 ]
 
 export make DIND_STUDIO_REGIONS := [
