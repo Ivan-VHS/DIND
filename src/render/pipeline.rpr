@@ -67,6 +67,14 @@ export craft dind_render_requirements(profile, nodes) {
             when node[1] == "camera-track" { change required := push(required, "camera.tracking") }
             when node[1] == "deep-composite" { change required := push(required, "composite.deep") }
             when node[1] == "audio-source" or node[1] == "audio-mix" { change required := push(required, "audio.mix") }
+            when node[1] == "optical-flow" { change required := push(required, "motion.optical-flow") }
+            when node[1] == "vector-warp" { change required := push(required, "compositor.vector-warp") }
+            when node[1] == "cel-shading" { change required := push(required, "render.anime.cel-shading") }
+            when node[1] == "line-art" { change required := push(required, "render.anime.line-art") }
+            when node[1] == "roto-mask" or node[1] == "luma-key" { change required := push(required, "composite.matte-key") }
+            when node[1] == "shadow-pass" { change required := push(required, "render.shadow-pass") }
+            when node[1] == "grain" { change required := push(required, "render.grain") }
+            when node[1] == "normal-merge" { change required := push(required, "composite.depth-normal") }
         }
     }
     yield ["OK", unique(required)]
