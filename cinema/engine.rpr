@@ -567,7 +567,8 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
         {
             "depends_on_job": encode_job["job_id"],
             "output_path": project["output_path"],
-            "checks": ["frame_count", "dropped_frames", "black_frames", "audio_sync", "container", "checksum"],
+            "checks": ["frame_count", "dropped_frames", "black_frames", "container", "checksum", "color_metadata", "decode"],
+            "audio_policy": "no_audio_tracks_in_this_video_only_sequence",
             "expected_frame_count": timeline[1]["frame_count"],
             "expected_fps": project["fps"],
             "expected_width": project["width"],
