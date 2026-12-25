@@ -32,21 +32,33 @@ make models := [[
     86400,
     8192,
     8192,
-    true,
+    false,
     true,
     "qualified"
 ]]
 
-make providers := [[
-    "dind.provider.v1",
-    "replace-with-qualified-provider",
-    "1.0.0",
-    "https",
-    "host-managed",
-    "keychain://dind/providers/replace-me",
-    "qualified",
-    ["video.text_to_video", "video.storyboard_planning", "audio.generation"]
-]]
+make providers := [
+    [
+        "dind.provider.v1",
+        "replace-with-qualified-provider",
+        "1.0.0",
+        "https",
+        "host-managed",
+        "keychain://dind/providers/video-provider",
+        "qualified",
+        ["video.text_to_video", "video.storyboard_planning"]
+    ],
+    [
+        "dind.provider.v1",
+        "replace-with-qualified-audio-provider",
+        "1.0.0",
+        "https",
+        "host-managed",
+        "keychain://dind/providers/audio-provider",
+        "qualified",
+        ["audio.generation"]
+    ]
+]
 
 make audio_plan := ["full", true, true, true, true, "en", "stereo"]
 
