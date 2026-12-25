@@ -15,6 +15,28 @@ export craft host_protocol() {
     ]
 }
 
+export craft required_rgui_callbacks() {
+    yield [
+        "create_surface",
+        "destroy_surface",
+        "begin_frame",
+        "draw_component",
+        "present",
+        "poll_event",
+        "dispatch_action"
+    ]
+}
+
+export craft native_backend_dependencies() {
+    yield [
+        ["reaper.gui_builder.native", "RGUI_NATIVE_HOST_ABI_V1", 1],
+        ["dind_host_submit_json", "UTF-8 C string request/response", 1],
+        ["dind_host_poll_json", "plan id / event status", 1],
+        ["desktop.window.create", "display capability", 1],
+        ["desktop.input.read", "input capability", 1]
+    ]
+}
+
 export craft host_request_valid(request) {
     when kind(request) != "list" or size(request) != 7 { yield false }
     when request[0] != "dind.native-ui.request.v1" { yield false }
@@ -37,12 +59,12 @@ export craft host_open_reply_record(reply, request_id) {
 }
 
 export craft host_open_reply_valid(reply, request_id) {
-    yield len(host_open_reply_record(reply, request_id)) > 0
+    yield kind(host_open_reply_record(reply, request_id)) == "map"
 }
 
 export craft host_open_surface_id(reply, request_id) {
     make record := host_open_reply_record(reply, request_id)
-    when len(record) == 0 { yield "" }
+    when kind(record) != "map" { yield "" }
     yield get(record, "surface_id", "")
 }
 
