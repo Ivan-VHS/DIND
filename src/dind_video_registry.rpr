@@ -163,6 +163,10 @@ export craft frame_rate_valid(request) {
     yield false
 }
 
+export craft frame_rate_valid(fps) {
+    yield fps == 12 or fps == 15 or fps == 24 or fps == 25 or fps == 30 or fps == 48 or fps == 50 or fps == 60 or (fps > 23.97 and fps < 23.99) or (fps > 29.96 and fps < 29.98) or (fps > 59.93 and fps < 59.95)
+}
+
 export craft validate_request(request) {
     when request["schema"] != "dind.video_request.v1" {
         yield [false, "DIND-VIDEO-SCHEMA", "request schema must be dind.video_request.v1"]
