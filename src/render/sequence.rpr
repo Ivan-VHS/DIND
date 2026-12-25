@@ -140,6 +140,11 @@ export craft dind_export_plan(manifest, profile, atlas, granted_capabilities, co
     }
     make missing_result := dind_export_missing_capabilities(manifest, profile, atlas, granted_capabilities)
     when missing_result[0] != "OK" { yield missing_result }
+    vary admission_status := "BLOCKED"
+    when size(missing_result[1]) == 0 {
+        change admission_status := "AWAITING_CONFIRMATION"
+        when confirmed == true { change admission_status := "READY_TO_SUBMIT" }
+    }
     vary artifacts := ["frame_sequence"]
     when profile.include_manifest { change artifacts := push(artifacts, "json_manifest") }
     when profile.include_spritesheet { change artifacts := push(artifacts, "sprite_atlas") }
@@ -157,9 +162,67 @@ export craft dind_export_plan(manifest, profile, atlas, granted_capabilities, co
         "artifacts": artifacts,
         "required_capabilities": required,
         "state": "plan-only",
+        "admission_status": admission_status,
         "export_started": false
     }
     when size(missing_result[1]) > 0 { yield ["BLOCKED", missing_result[1], plan] }
     when confirmed != true { yield ["AWAITING_CONFIRMATION", [], plan] }
     yield ["READY_TO_SUBMIT", [], plan]
+}
+
+
+export craft dind_export_execution_result(plan, host_result) {
+    when kind(plan) != "map" or plan.schema != "dind.export-plan.v1" or
+         plan.state != "plan-only" or plan.admission_status != "READY_TO_SUBMIT" {
+        yield ["ERR", "DIND-SEQ-011", "export plan is invalid or was not admitted"]
+    }
+    when kind(host_result) != "map" or not ("state" in host_result) or not ("sequence_id" in host_result) {
+        yield ["ERR", "DIND-SEQ-012", "export host result is malformed"]
+    }
+    when host_result.sequence_id != plan.sequence_id {
+        yield ["ERR", "DIND-SEQ-013", "export host result belongs to a different sequence"]
+    }
+    when host_result.state == "failed" or host_result.state == "cancelled" {
+        yield ["OK", {
+            "sequence_id": plan.sequence_id,
+            "status": host_result.state,
+            "round_trip_verified": false
+        }]
+    }
+    when host_result.state != "completed" {
+        yield ["ERR", "DIND-SEQ-014", "export host state must be completed, failed or cancelled"]
+    }
+    when size(host_result) != 10 {
+        yield ["ERR", "DIND-SEQ-015", "completed export result has an unexpected field set"]
+    }
+    each required_field in ["frame_count", "fps_num", "fps_den", "width", "height", "artifact_refs", "round_trip_verified", "integrity_verified"] {
+        when not (required_field in host_result) {
+            yield ["ERR", "DIND-SEQ-016", "completed export result is missing a required field"]
+        }
+    }
+    when host_result.frame_count != plan.frame_count or
+         host_result.fps_num != plan.fps_num or host_result.fps_den != plan.fps_den or
+         host_result.width != plan.width or host_result.height != plan.height {
+        yield ["ERR", "DIND-SEQ-017", "export metadata does not match the requested sequence"]
+    }
+    when kind(host_result.artifact_refs) != "map" or size(host_result.artifact_refs) != size(plan.artifacts) {
+        yield ["ERR", "DIND-SEQ-018", "export host did not return every planned artifact reference"]
+    }
+    each artifact_name in plan.artifacts {
+        when not (artifact_name in host_result.artifact_refs) or
+             not core["dind_relative_path"](host_result.artifact_refs[artifact_name], 4096) {
+            yield ["ERR", "DIND-SEQ-019", "an export artifact reference is missing or unsafe"]
+        }
+    }
+    when host_result.round_trip_verified != true or host_result.integrity_verified != true {
+        yield ["ERR", "DIND-SEQ-020", "export artifacts must pass host round-trip and integrity verification"]
+    }
+    yield ["OK", {
+        "sequence_id": plan.sequence_id,
+        "status": "completed_verified",
+        "artifact_count": size(plan.artifacts),
+        "artifact_refs": host_result.artifact_refs,
+        "round_trip_verified": true,
+        "integrity_verified": true
+    }]
 }
