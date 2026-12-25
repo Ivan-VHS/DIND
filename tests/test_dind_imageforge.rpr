@@ -82,6 +82,15 @@ assert(sheet_plan[1]["job"]["request"]["body"]["seed"] == 31, "character seed mu
 make running_result := {"status": "running"}
 assert(dind["validate_imageforge_result"](request, running_result)[0] == "PENDING", "running image job must remain pending")
 
+make controlnet_plan := dind["build_image_edit_job"](
+    "film_001", "shot_011", "pose_conditioning",
+    "asset://pose.png", "", "cinematic-xl", "controlnet",
+    "Preserve the supplied pose while creating a cinematic anime keyframe.", "approval_controlnet"
+)
+assert(controlnet_plan[0] == "PLAN_READY", "ControlNet conditioning job must be accepted")
+assert(controlnet_plan[1]["job"]["request"]["body"]["image"] == "", "ControlNet must not be sent as a regular image input")
+assert(controlnet_plan[1]["job"]["request"]["body"]["control_image"] == "asset://pose.png", "ControlNet image must use its conditioning field")
+
 make completed_result := {
     "id": "generation-job-001",
     "status": "completed",
