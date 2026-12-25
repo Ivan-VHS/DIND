@@ -2,7 +2,9 @@
 import "src/dind/project.rpr" as project
 import "src/dind/timeline.rpr" as timeline
 import "src/dind/animation.rpr" as animation
+import "src/dind/storyboard.rpr" as storyboard
 import "src/dind/compositing.rpr" as compositing
+import "src/dind/production.rpr" as production
 import "src/dind/render.rpr" as render
 import "src/dind/application_shell.rpr" as shell
 
@@ -16,6 +18,8 @@ emit "Workspaces: " ++ text(manifest[6])
 emit "Default project valid: " ++ text(project["dind_project_valid"](default_project))
 emit "Timeline model: " ++ timeline["dind_timeline_schema"]()[1]
 emit "Animation model: " ++ animation["dind_animation_contract"]()[1]
+emit "Storyboard model: " ++ storyboard["dind_storyboard_contract"]()[2]
+emit "Production model: " ++ production["dind_production_contract"]()[2]
 emit "Compositing graph: " ++ compositing["dind_comp_graph_contract"]()[1]
 emit "Export status: host backend required"
 emit "Reaper domain source: .rpr"
