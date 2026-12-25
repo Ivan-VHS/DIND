@@ -61,8 +61,8 @@ make pose_bad := {"hip": [0, 0, 0], "knee": [1200, 0, 0], "ankle": [2000, 0, 0]}
 assert(rig["dind_rig_valid"](humanoid_rig), "authored humanoid rig must validate")
 assert(rig["dind_pose_valid"](humanoid_rig, pose_a), "pose inside authored bone tolerances must pass")
 assert(not rig["dind_pose_valid"](humanoid_rig, pose_bad), "pose violating bone-length constraints must fail")
-assert(rig["dind_pose_temporal_check"](pose_a, pose_b, 200)[0] == "OK", "continuous pose delta must pass")
-assert(rig["dind_pose_temporal_check"](pose_a, pose_b, 50)[0] == "ERR", "excessive pose delta must fail")
+assert(rig["dind_pose_temporal_check"](humanoid_rig, pose_a, pose_b, 200)[0] == "OK", "continuous pose delta must pass")
+assert(rig["dind_pose_temporal_check"](humanoid_rig, pose_a, pose_b, 50)[0] == "ERR", "excessive pose delta must fail")
 
 make shot := ["shot-01", "scene-01", 0, 120, "Character enters the rain-soaked street", "helios-44-2", "tracking", ["hero"]]
 assert(storyboard["dind_shot_valid"](shot, 240), "valid shot must pass")
