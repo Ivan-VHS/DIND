@@ -1,0 +1,27 @@
+import "design_system.rpr" as design
+import "screens.rpr" as screens
+import "workspaces.rpr" as workspaces
+import "shortcuts.rpr" as shortcuts
+import "accessibility.rpr" as accessibility
+
+craft check_passed(item) {
+    yield item[1] == true
+}
+
+export craft visual_quality_report() {
+    make checks := [
+        ["design-system", design.design_system_valid()],
+        ["screen-catalog", screens.screen_catalog_valid()],
+        ["application-descriptor", screens.studio_application_valid()],
+        ["workspace-catalog", len(workspaces.workspace_catalog()) == 5],
+        ["shortcut-catalog", shortcuts.shortcut_catalog_valid()],
+        ["accessibility", accessibility.accessibility_contract_valid()]
+    ]
+    make passed := len(checks :: filter(check_passed))
+    yield ["DIND-UX-QA-1", passed, len(checks), checks]
+}
+
+export craft visual_quality_passed() {
+    make report := visual_quality_report()
+    yield report[1] == report[2]
+}
