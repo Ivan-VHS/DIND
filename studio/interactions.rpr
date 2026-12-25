@@ -1,0 +1,30 @@
+import "../core/capabilities.rpr" as capabilities
+
+# Command IDs are stable public UI actions. Backend gates prevent fake buttons.
+export craft action_catalog() {
+    yield [
+        ["project.new", "contract", "Create an in-memory project model"],
+        ["project.open", "project-persistence", "Open a stored project"],
+        ["project.save", "project-persistence", "Persist project atomically"],
+        ["timeline.split", "timeline-policy", "Split selected clip at playhead"],
+        ["animation.add_keyframe", "keyframe-policy", "Add a keyframe record"],
+        ["generation.submit", "generation-inference", "Run an AI generation provider"],
+        ["render.enqueue", "render-engine", "Submit a render job"],
+        ["delivery.validate", "contract", "Validate delivery manifest"]
+    ]
+}
+
+export craft action_state(action_id) {
+    each action in action_catalog() {
+        when action[0] == action_id {
+            when action[1] == "contract" { yield ["available", action[2]] }
+            when capabilities.capability_state(action[1]) == "implemented" { yield ["available", action[2]] }
+            yield ["disabled", action[2] ++ " — required backend is not qualified."]
+        }
+    }
+    yield ["unknown", "Action is not registered."]
+}
+
+export craft action_requires_confirmation(action_id) {
+    yield action_id == "project.open" or action_id == "project.save" or action_id == "render.enqueue" or action_id == "generation.submit"
+}
