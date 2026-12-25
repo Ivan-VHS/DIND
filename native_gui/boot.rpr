@@ -1,10 +1,11 @@
 import "bridge.rpr" as bridge
 import "validation.rpr" as validation
 import "session.rpr" as session
+import "host_contract.rpr" as host_contract
 
 export craft native_gui_startup_report() {
     make report := validation.native_gui_report()
-    yield ["native-ui-contract-ready", report[1], report[2], "host-library-required"]
+    yield ["native-ui-contract-ready", report[1], report[2], "trusted-host-library-required"]
 }
 
 export craft launch_native_studio(library_path, request_id) {
@@ -19,7 +20,13 @@ export craft launch_native_studio(library_path, request_id) {
         bridge.close_native_bridge(opened)
         yield ["host-unconfirmed", submitted[1], current]
     }
-    yield ["host-open-acknowledged", submitted[1], current]
+    make surface_id := host_contract.host_open_surface_id(submitted[1], request_id)
+    make transitioned := session.session_transition(current, "open-accepted", true, surface_id)
+    when transitioned[0] != "ok" {
+        bridge.close_native_bridge(opened)
+        yield transitioned
+    }
+    yield ["host-opened", submitted[1], transitioned[1], opened[1]]
 }
 
 export craft native_gui_connection_policy() {
@@ -27,8 +34,8 @@ export craft native_gui_connection_policy() {
         "opt-in",
         "native FFI permission required",
         "trusted host adapter required",
-        "adapter must use Reaper RGUI native host ABI v1",
+        "adapter must implement Reaper RGUI native host ABI v1",
         "no automatic library loading",
-        "no false visible state before host acknowledgement"
+        "no visible state before host acknowledgement"
     ]
 }
