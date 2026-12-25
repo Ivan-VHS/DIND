@@ -9,6 +9,7 @@ import "../reaper/dind_ai/ai_frames.rpr" as frames
 import "../reaper/dind_ai/ai_story.rpr" as story
 import "../reaper/dind_ai/ai_quality.rpr" as quality
 import "../reaper/dind_ai/ai_prompt.rpr" as prompt
+import "../generation/ai_cinema_bridge.rpr" as bridge
 
 export craft run_dind_ai_acceptance() {
     make valid_request := policy["build_request"]("req-001", "text_to_video", "A rain-soaked anime city at dawn; one continuous tracking shot.", "flicker, identity drift, text artifacts", ["ref-character-01"], "project-001", "sequence-001", "shot-001", 1920, 1080, 24, 48, 42, 7.5, 28, "MP4", "hero-character-v1", "none", 5, 600)
@@ -45,6 +46,18 @@ export craft run_dind_ai_acceptance() {
     make job_running := jobs["transition_job"](job_submitted[1], "running", 25, "", "", "checkpoint-001", 1020, 2, false)
     make job_complete := jobs["transition_job"](job_running[1], "succeeded", 100, "asset-001", "", "checkpoint-001", 1100, 3, true)
     make bad_transition := jobs["transition_job"](job_complete[1], "running", 50, "", "", "", 1200, 4, false)
+    make source_brief := ["dind.video-brief.v1", "brief-001", "An anime courier crosses a rain-soaked old city square at dawn.", "", "anime", "text-to-video", 240, 24, 1, 1920, 1080, "16:9", "cinema", "none", 42, []]
+    make source_audio_plan := ["none", false, false, false, false, "en", "stereo"]
+    make source_shot := ["shot-001", "A courier crosses the square.", 0, 48, "A steady tracking shot follows the courier through rain.", "flicker, identity drift", "anime-feature", "hero-courier-v1", "slow tracking", "natural walking cycle", 42, []]
+    make bridged_shot := bridge["build_shot_request"]("project-001", "sequence-001", source_brief, source_shot, 5, 600)
+    make bridged_package := bridge["build_project_shot_requests"]("project-001", "sequence-001", source_brief, [source_shot], 5, 600)
+    make bridged_video_route := bridge["route_project_shots"]("project-001", "sequence-001", source_brief, [source_shot], [fixture_provider], false, 5, 600)
+    make bridged_still := bridge["build_single_frame_request"]("project-001", "sequence-001", source_brief, source_shot, 12, "Courier glances toward the lantern.", [], 5, 300)
+    make full_audio_brief := ["dind.video-brief.v1", "brief-audio-001", "A short animated film with character dialogue, music and environmental Foley.", "", "anime", "text-to-video", 240, 24, 1, 1920, 1080, "16:9", "cinema", "full", 42, []]
+    make full_audio_plan := ["full", true, true, true, true, "en", "stereo"]
+    make audio_provider := [policy["DIND_AI_PROVIDER_SCHEMA"], "local-audio", "Local Audio Adapter", "test-audio-model", ["audio"], ["voice_generation", "music_generation", "foley_generation"], 0, 0, 0, 0, false, false, "local", "verified", true, 2, 256, "test.audio.adapter.v1"]
+    make audio_jobs := bridge["build_audio_generation_requests"]("project-001", "sequence-audio-001", full_audio_brief, full_audio_plan, [source_shot], 5, 300)
+    make routed_audio_jobs := bridge["route_project_audio"]("project-001", "sequence-audio-001", full_audio_brief, [source_shot], full_audio_plan, [audio_provider], false, 5, 300)
     make checks := [
         ["valid video request", valid_request[0] == "OK"],
         ["invalid timebase rejected", invalid_request[0] == "ERR"],
@@ -71,7 +84,13 @@ export craft run_dind_ai_acceptance() {
         ["job submitted", job_submitted[0] == "OK"],
         ["job running", job_running[0] == "OK"],
         ["verified result accepted", job_complete[0] == "OK"],
-        ["terminal job is immutable", bad_transition[0] == "ERR"]
+        ["terminal job is immutable", bad_transition[0] == "ERR"],
+        ["legacy DIND shot maps to Reaper video request", bridged_shot[0] == "OK" and bridged_shot[1][2] == "text_to_video"],
+        ["project shot package preserves project and sequence ids", bridged_package[0] == "OK" and bridged_package[1][1] == "project-001" and bridged_package[1][2] == "sequence-001" and size(bridged_package[1][3]) == 1],
+        ["existing DIND shot routes to local AI provider", bridged_video_route[0] == "OK" and size(bridged_video_route[1][3]) == 1],
+        ["timeline still request stays image modality", bridged_still[0] == "OK" and bridged_still[1][2] == "keyframe_generation" and bridged_still[1][12] == 0 and bridged_still[1][13] == 1],
+        ["full audio plan creates voice, music and Foley jobs", audio_jobs[0] == "OK" and size(audio_jobs[1][3]) == 3],
+        ["audio jobs route through the audio provider", routed_audio_jobs[0] == "OK" and size(routed_audio_jobs[1][3]) == 3]
     ]
     vary passed := 0
     vary failed := 0
