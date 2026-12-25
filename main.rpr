@@ -3,13 +3,16 @@ import "src/domain/project.rpr" as projects
 import "src/timeline/timeline.rpr" as timeline
 import "src/animation/keyframes.rpr" as animation
 import "src/animation/storyboard.rpr" as storyboard
-import "src/animation/generation.rpr" as ai_generation
-import "src/animation/prompt.rpr" as prompt
-import "src/render/sequence.rpr" as sequence
 import "src/render/compositor.rpr" as compositor
 import "src/render/pipeline.rpr" as render
 import "src/ui/shell.rpr" as shell
 import "src/quality/gates.rpr" as quality
+import "src/animation/optical_profiles.rpr" as optics
+import "src/audio/cues.rpr" as audio
+import "src/vfx/point_particles.rpr" as particles
+import "src/animation/generation.rpr" as ai_generation
+import "src/animation/prompt.rpr" as prompt
+import "src/render/sequence.rpr" as sequence
 
 emit "DIND STUDIO — REAPER-NATIVE FOUNDATION"
 emit "Video editing | frame animation | storyboard | VFX graph | color | delivery"
@@ -39,8 +42,10 @@ make render_plan := render["dind_render_plan"](demo_project, demo_clips, 8, demo
 
 make animated_position := animation["dind_keyframes_evaluate"]([[0, 0, "linear"], [24, 100, "smoothstep"]], 12)
 make lens_profile := storyboard["dind_lens_note"]("helios-44-2")
-make shell_model := shell["dind_studio_shell_model"]()
-make readiness := quality["dind_readiness_summary"]()
+make optical_summary := optics["dind_optical_profile_summary"]("helios-44-2")
+make audio_role_count := size(audio["DIND_AUDIO_ROLES"])
+make sample_particle := particles["dind_point_particle_new"]("preview-spark", 0, 0, 2, 4, 10, 3)
+make particle_sample := particles["dind_point_particle_position"](sample_particle, 1)
 make prompt_preview := prompt["dind_prompt_compile"]({
     "schema": "dind.prompt-blueprint.v1",
     "version": 1,
@@ -66,11 +71,20 @@ make atlas_preview := sequence["dind_spritesheet_dimensions"]({
     "image_format": "png",
     "alpha": true
 })
+make shell_model := shell["dind_studio_shell_model"]()
+make readiness := quality["dind_readiness_summary"]()
 
 emit "Project: " ++ demo_project.name
 emit "Timeline clips: " ++ text(size(demo_clips))
 emit "Keyframe sample at frame 12: " ++ text(animated_position[1])
 emit "Lens metadata: " ++ lens_profile[1]
+emit "Lens preset data: " ++ text(optical_summary[1])
+emit "Audio editorial roles: " ++ text(audio_role_count)
+emit "Point-particle sample: " ++ text(particle_sample[1])
+emit "Prompt blueprint compile: " ++ prompt_preview[0]
+emit "AI generation windows (48f / 24 / 6): " ++ text(generation_windows)
+emit "Sprite atlas geometry: " ++ text(atlas_preview[1])
+emit "AI workspace registered: " ++ text(shell["dind_studio_page_valid"]("ai-generation"))
 emit "Semantic shell valid: " ++ text(shell["dind_studio_shell_valid"](shell_model))
 emit "Render preflight: " ++ render_plan[0]
 when render_plan[0] == "BLOCKED" {
@@ -78,8 +92,4 @@ when render_plan[0] == "BLOCKED" {
     each capability in render_plan[1] { emit "  - " ++ capability }
 }
 emit "Readiness summary: " ++ text(readiness)
-emit "Prompt blueprint compile: " ++ prompt_preview[0]
-emit "AI generation windows (48f / 24 / 6): " ++ text(generation_windows)
-emit "Sprite atlas geometry: " ++ text(atlas_preview[1])
-emit "AI workspace registered: " ++ text(shell["dind_studio_page_valid"]("ai-generation"))
 emit "Production-ready: " ++ text(readiness.production_ready)
