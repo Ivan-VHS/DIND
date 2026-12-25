@@ -65,4 +65,6 @@ jobs:
         working-directory: DIND
         run: |
           python -m reaper --check examples/short_anime.rpr
+          python -m reaper --check examples/hybrid_anime.rpr
           python -m reaper --check examples/audio_export.rpr
+          python -m reaper tests/test_dind_hybrid_production.rpr
