@@ -39,6 +39,8 @@ jobs:
           python -m reaper --check tests/dind_studio_conformance.rpr
           python -m reaper --check tests/dind_ai_video.rpr
           python -m reaper --check tests/dind_media_hub.rpr
+          python -m reaper --check integrations/dind_ecosystem_hub.rpr
+          python -m reaper --check tests/dind_ecosystem_hub.rpr
           python -m reaper --check examples/anime_short.rpr
       - name: Run DIND Reaper conformance suites
         run: |
@@ -46,6 +48,7 @@ jobs:
           python -m reaper tests/dind_studio_conformance.rpr
           python -m reaper tests/dind_ai_video.rpr
           python -m reaper tests/dind_media_hub.rpr
+          python -m reaper tests/dind_ecosystem_hub.rpr
       - name: Check required source files
         run: |
           test -s DIND.rpr
@@ -54,3 +57,6 @@ jobs:
           test -s src/dind_ai_video.rpr
           test -s src/render/compositor.rpr
           test -s src/animation/exposure.rpr
+          test -s integrations/dind_ecosystem_hub.rpr
+          test -s integrations/ecosystem/capability-mesh.v1.json
+          test -s tests/dind_ecosystem_hub.rpr
