@@ -23,7 +23,8 @@
 # media/         asset metadata, import, proxy and audio clip contracts
 # generation/    prompt brief, scene and shot planning, model routing, continuity,
 #                character/world bibles, creative direction, storyboard supervision,
-#                temporal QC, finishing profiles, feature-film orchestration and host bridge
+#                temporal QC, finishing profiles, feature-film orchestration, host bridge
+#                and the Rain Over Kanda 12-second anime production preset
 # src/           DIND prompt-video registry, dependency job graph, host contract and FFI
 # compositing/   layers, node graph, masks and color contracts
 # render/        settings, queue, validation and export profiles
@@ -66,6 +67,13 @@
 # temporal consistency and repair, upscale, audio, captions, master render and QC.
 # examples/reaper_prompt_to_video.rpr demonstrates a single prompt with auto-storyboard.
 # examples/full_film_request.rpr demonstrates a multi-shot production request.
+# generation/anime_short_12s.rpr binds three 4-second anime shots, continuity,
+# anime keying, compositing, per-shot quality gates, VentuSample WAV hand-off,
+# H.264 MP4 delivery and host evidence into one Reaper production manifest.
+# examples/ai_video_v4/anime_short_12s.rpr is the runnable preset entry point;
+# tests/anime_short_12s_smoke.rpr checks frame counts, continuity and blocked-host states.
+# docs/ANIME_SHORT_MP4_PIPELINE.md documents required real model workflow, host ABI,
+# peer repository boundaries and the exact evidence needed before master delivery.
 # generation/feature_pipeline.rpr adds canonical Character/World Bibles, shared
 # creative direction, storyboard coverage, approved-keyframe preparation and a
 # feature-production manifest that gates generation on the preparation job.

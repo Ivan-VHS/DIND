@@ -8,6 +8,7 @@ import "native_gui/boot.rpr" as native_gui
 craft main() {
     make report := boot.startup_report()
     make native_report := native_gui.native_gui_startup_report()
+    make anime_summary := prompt_video.anime_short_12s_summary()
     emit "DIND — Digital Image & Narrative Director"
     emit "CINEMATIC NOIR / Reaper .rpr"
     emit "Studio state: " ++ text(report[0])
@@ -22,6 +23,8 @@ craft main() {
     emit "Advanced video engine: " ++ prompt_video.advanced_engine_version()
     emit "Prompt storyboard schema: " ++ prompt_video.health_contract()["prompt_schema"]
     emit "Video job schema: " ++ prompt_video.health_contract()["job_schema"]
+    emit "Anime short preset: " ++ anime_summary["project_id"]
+    emit "Anime master target: " ++ text(anime_summary["frame_count"]) ++ " frames / " ++ anime_summary["container"] ++ " / " ++ anime_summary["video_codec"]
     emit "Native GUI checks: " ++ text(native_report[1]) ++ "/" ++ text(native_report[2])
     emit "Native GUI state: " ++ text(native_report[0])
 
