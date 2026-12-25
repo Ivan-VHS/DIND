@@ -1,0 +1,79 @@
+/* AI request handoff panel for the local-first DIND editor. */
+.ai-generation-panel { min-width: 0; }
+.ai-generation-panel > summary {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 15px;
+  cursor: pointer;
+  list-style: none;
+}
+.ai-generation-panel > summary::-webkit-details-marker { display: none; }
+.ai-generation-panel > summary::after {
+  content: "＋";
+  color: var(--yellow);
+  font-size: 20px;
+  line-height: 1;
+}
+.ai-generation-panel[open] > summary::after { content: "−"; }
+.ai-generation-panel > summary span:first-child { display: grid; gap: 5px; }
+.ai-generation-panel > summary strong { font-size: 14px; }
+.ai-summary-meta, .ai-result-heading span {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: .12em;
+}
+.ai-generation-body {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(280px, .9fr);
+  gap: 16px;
+  padding: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+.ai-generation-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+  align-content: start;
+}
+.ai-field { display: grid; gap: 6px; min-width: 0; }
+.ai-field label { color: var(--muted); font-size: 10px; }
+.ai-field .field { width: 100%; min-width: 0; }
+.ai-prompt-field { grid-column: 1 / -1; }
+.ai-prompt-field textarea { min-height: 96px; resize: vertical; }
+.ai-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-generation-result { min-width: 0; }
+.ai-result-heading { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.ai-result-heading strong { font-size: 11px; }
+#ai-generation-status { color: var(--muted); font-size: 10px; line-height: 1.5; min-height: 30px; }
+#ai-generation-output {
+  max-height: 260px;
+  min-height: 80px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #0b0b0b;
+  color: #d5d5ca;
+  font: 10px/1.45 Consolas, "Cascadia Mono", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ai-generation-panel .field {
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--raised);
+  padding: 8px;
+}
+.ai-generation-panel textarea.field { min-height: 96px; }
+@media (max-width: 1120px) {
+  .ai-generation-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .ai-generation-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ai-summary-meta { display: none; }
+}
