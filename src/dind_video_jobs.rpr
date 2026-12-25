@@ -3,6 +3,16 @@
 
 export craft make_job(request, suffix, operation, inputs, outputs, dependencies, capabilities) {
     make stable_id := request["project_id"] ++ "::" ++ request["request_id"] ++ "::" ++ suffix
+    vary provider_hint := request["provider_id"]
+    vary model_hint := request["model_id"]
+    when operation == "host.validate_request" or operation == "video.assemble_sequence" or operation == "video.temporal_consistency" or operation == "video.temporal_repair" or operation == "video.upscale" or operation == "audio.generate_for_video" or operation == "captions.generate" or operation == "render.timeline_master" or operation == "render.validate_master" {
+        change provider_hint := "auto"
+        change model_hint := "auto"
+    }
+    when operation == "video.generate_from_prompt" and request["auto_storyboard"] {
+        change provider_hint := "auto"
+        change model_hint := "auto"
+    }
     yield {
         "schema": "dind.job.v1",
         "job_id": stable_id,
@@ -20,8 +30,8 @@ export craft make_job(request, suffix, operation, inputs, outputs, dependencies,
         "max_attempts": request["max_retries"],
         "depends_on_job_ids": dependencies,
         "required_capabilities": capabilities,
-        "provider_hint": request["provider_id"],
-        "model_hint": request["model_id"],
+        "provider_hint": provider_hint,
+        "model_hint": model_hint,
         "source_language": "Reaper",
         "source_extension": ".rpr"
     }
