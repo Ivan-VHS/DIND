@@ -132,6 +132,25 @@ export craft dind_run(request) {
                 get(request, "duration_frames", 1)
             ))
     }
+    when action == "timeline.clip.create" {
+        yield timeline["dind_clip_create"](
+            get(request, "id", ""),
+            get(request, "track_id", ""),
+            get(request, "start_frame", 0),
+            get(request, "source_in_frame", 0),
+            get(request, "source_out_frame", 1),
+            get(request, "duration_frames", 1),
+            get(request, "speed_ratio", 1),
+            get(request, "media_kind", "video")
+        )
+    }
+    when action == "timeline.keyframe.create" {
+        yield timeline["dind_keyframe_create"](
+            get(request, "frame", 0),
+            get(request, "value", 0),
+            get(request, "interpolation", "linear")
+        )
+    }
     when action == "timeline.seconds_to_frames" {
         yield core["dind_result"]("ok", "DIND-OK", "Frame conversion completed.",
             timeline["dind_seconds_to_frames"](
@@ -151,6 +170,14 @@ export craft dind_run(request) {
                 get(request, "end_frame", 1),
                 get(request, "exposure", 1)
             ))
+    }
+    when action == "animation.profile.create" {
+        yield animation["dind_animation_profile"](
+            get(request, "style", "hand_drawn_2d"),
+            get(request, "fps", 24),
+            get(request, "drawing_exposure", 2),
+            get(request, "interpolation", "linear")
+        )
     }
     when action == "animation.exposure.create" {
         yield animation["dind_exposure_create"](
@@ -177,6 +204,18 @@ export craft dind_run(request) {
         yield core["dind_result"]("ok", "DIND-OK", "Pose validation completed.",
             animation["dind_pose_valid"](get(request, "pose", nothing)))
     }
+    when action == "camera.move.validate" {
+        yield core["dind_result"]("ok", "DIND-OK", "Camera move validation completed.",
+            camera["dind_camera_move_valid"](get(request, "move", nothing)))
+    }
+    when action == "camera.profile.create" {
+        yield camera["dind_virtual_camera_profile"](
+            get(request, "camera", nothing),
+            get(request, "move", nothing),
+            get(request, "stabilization", false),
+            get(request, "depth_of_field", true)
+        )
+    }
     when action == "camera.lens.profile" {
         yield core["dind_result"]("ok", "DIND-OK", "Lens profile lookup completed.",
             camera["dind_lens_profile"](get(request, "name", "")))
@@ -185,9 +224,25 @@ export craft dind_run(request) {
         yield core["dind_result"]("ok", "DIND-OK", "Camera validation completed.",
             camera["dind_camera_valid"](get(request, "camera", nothing)))
     }
+    when action == "composite.node.create" {
+        yield composite["dind_composite_node"](
+            get(request, "id", ""),
+            get(request, "node_type", "footage"),
+            get(request, "inputs", [])
+        )
+    }
     when action == "composite.graph.validate" {
         yield core["dind_result"]("ok", "DIND-OK", "Compositor graph validation completed.",
             composite["dind_composite_graph_validate"](get(request, "nodes", [])))
+    }
+    when action == "color.master.profile.create" {
+        yield color["dind_color_master_profile"](
+            get(request, "color_pipeline", "acescg"),
+            get(request, "bit_depth", 16),
+            get(request, "hdr_enabled", false),
+            get(request, "display_transform", "ACES"),
+            get(request, "film_look", "neutral_reference")
+        )
     }
     when action == "color.grade.create" {
         yield color["dind_grade_create"](
