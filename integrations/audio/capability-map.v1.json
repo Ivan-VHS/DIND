@@ -64,7 +64,8 @@
       "source_paths": [
         "docs/SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md",
         "src/sample_workbench.cpp",
-        "src/sound_completion.cpp"
+        "src/sample_quality.cpp",
+        "src/audio_diagnostics.cpp"
       ],
       "capability": "sample_analysis_chopping_and_mpc_workbench",
       "status": "implemented_in_peer_repository",
@@ -201,4 +202,4 @@
       "dind_adapter": "not_a_runtime"
     }
   ]
-}\n
+}

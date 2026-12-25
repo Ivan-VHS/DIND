@@ -46,8 +46,7 @@
         "02-Current-Source/v0.4.0/source/fighter_animation.cpp",
         "02-Current-Source/v0.4.0/source/fighter_sprite_atlas_x11.cpp",
         "src/animation-player.js",
-        "sprite-atlas-manifest.v1.json",
-        "projects/potreby/integration/potreby_dak_animation_bridge.cpp"
+        "sprite-atlas-manifest.v1.json"
       ],
       "status": "animation_runtime_source_with_concept_atlas_gap",
       "capabilities": [
@@ -63,8 +62,9 @@
       "id": "dak.graphics-runtime",
       "source_repository": "Ivan-VHS/DAK",
       "source_paths": [
-        "native/graphics/gpu_runtime.c",
         "DAK/graphics/compositor.rpr",
+        "kernel/graphics/framebuffer_compositor.c",
+        "native/desktop/compositor/main.c",
         "native/image_layout/layout.c",
         "include/dak/game/render_graph.h"
       ],
@@ -83,8 +83,7 @@
       "source_repository": "Ivan-VHS/DAK",
       "source_paths": [
         "native/kavun/vision_search.c",
-        "include/dak/kavun/vision_search.h",
-        "docs/KAVUN_VISION_SEARCH_V1.md"
+        "include/dak/kavun/vision_search.h"
       ],
       "status": "privacy_aware_search_planner",
       "capabilities": [
@@ -128,6 +127,22 @@
       ],
       "dind_adapter": "asset_import_only",
       "evidence_note": "Reusable source assets and templates; no native image/video codec or generative model."
+    },
+    {
+      "id": "dak.potreby-animation-bridge",
+      "source_repository": "Ivan-VHS/DAK",
+      "source_paths": [
+        "projects/potreby/integration/potreby_dak_animation_bridge.cpp",
+        "projects/potreby/integration/potreby_dak_animation_bridge.hpp",
+        "projects/potreby/integration/sam_frame_input_v1.h"
+      ],
+      "status": "cross_repository_frame_bridge_source_available",
+      "capabilities": [
+        "sprite_animation_bridge",
+        "native_frame_input_handoff"
+      ],
+      "dind_adapter": "host_adapter_and_frame_metadata_required",
+      "evidence_note": "The bridge lives in DAK and connects Potreby animation with the SAM frame-input contract; it does not provide a full DIND video renderer."
     }
   ],
   "learned_image_model": {
@@ -141,4 +156,4 @@
       "image-specific acceptance tests"
     ]
   }
-}\n
+}
