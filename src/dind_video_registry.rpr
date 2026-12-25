@@ -39,6 +39,10 @@ export craft supported_styles() {
 export craft operation_catalog() {
     yield [
         {"operation": "host.validate_request", "capability": "host.preflight", "stage": "preflight"},
+        {"operation": "production.prepare_feature", "capability": "production.feature_preparation", "stage": "preproduction"},
+        {"operation": "compositing.render_graph", "capability": "vfx.render_graph", "stage": "vfx"},
+        {"operation": "color.transform_sequence", "capability": "color.aces_transform", "stage": "color"},
+        {"operation": "audio.mix_and_master", "capability": "audio.mix_master", "stage": "audio"},
         {"operation": "video.generate_from_prompt", "capability": "video.text_to_video", "stage": "generation"},
         {"operation": "video.generate_from_reference", "capability": "video.image_to_video", "stage": "generation"},
         {"operation": "video.hybrid_refine", "capability": "video.video_to_video", "stage": "generation"},
@@ -57,6 +61,15 @@ export craft operation_catalog() {
 
 export craft provider_capabilities() {
     yield [
+        "production.feature_preparation",
+        "character.identity_conditioning",
+        "world.environment_conditioning",
+        "image.keyframe_generation",
+        "storyboard.supervised_planning",
+        "vfx.render_graph",
+        "color.aces_transform",
+        "audio.mix_master",
+        "compositing.graph",
         "video.text_to_video",
         "video.image_to_video",
         "video.video_to_video",

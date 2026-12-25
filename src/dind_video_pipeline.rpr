@@ -54,6 +54,14 @@ export craft compile_prompt_to_video(request) {
         change current_video_job_id := upscale_job["job_id"]
     }
 
+    make vfx_job := jobs["make_vfx_job"](request, current_video_job_id)
+    change planned_jobs := push(planned_jobs, vfx_job)
+    change current_video_job_id := vfx_job["job_id"]
+
+    make color_job := jobs["make_color_job"](request, current_video_job_id)
+    change planned_jobs := push(planned_jobs, color_job)
+    change current_video_job_id := color_job["job_id"]
+
     vary audio_job_ids := []
     vary caption_job_ids := []
     when request["captions"] {
@@ -64,7 +72,9 @@ export craft compile_prompt_to_video(request) {
     when request["audio_mode"] != "none" {
         make audio_job := jobs["make_audio_job"](request, current_video_job_id)
         change planned_jobs := push(planned_jobs, audio_job)
-        change audio_job_ids := push(audio_job_ids, audio_job["job_id"])
+        make audio_mix_job := jobs["make_audio_mix_job"](request, [audio_job["job_id"]])
+        change planned_jobs := push(planned_jobs, audio_mix_job)
+        change audio_job_ids := push(audio_job_ids, audio_mix_job["job_id"])
     }
 
     make master_job := jobs["make_master_job"](request, current_video_job_id, audio_job_ids, caption_job_ids)

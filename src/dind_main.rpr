@@ -4,6 +4,7 @@ import "dind_video_registry.rpr" as registry
 import "dind_video_pipeline.rpr" as pipeline
 import "dind_host_contract.rpr" as host
 import "dind_host_ffi.rpr" as host_ffi
+import "../generation/feature_pipeline.rpr" as feature
 import "ai_video_v4/dind_main.rpr" as advanced
 
 export craft dind_version() {
@@ -107,6 +108,22 @@ export craft validate_advanced_rendered_clip(expected, result) {
     yield advanced["validate_rendered_clip"](expected, result)
 }
 
+export craft compile_feature_film(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile, request_id, output_path, output_format) {
+    yield feature["compile_feature_film"](video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile, request_id, output_path, output_format)
+}
+
+export craft validate_feature_package(video_brief, shots, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile) {
+    yield feature["feature_package_valid"](video_brief, shots, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile)
+}
+
+export craft feature_quality_decision(report, repair_attempt) {
+    yield feature["feature_quality_decision"](report, repair_attempt)
+}
+
+export craft feature_pipeline_state() {
+    yield feature["feature_pipeline_state"]()
+}
+
 export craft health_contract() {
     yield {
         "application_logic": "Reaper .rpr",
@@ -119,6 +136,8 @@ export craft health_contract() {
         "provider_calls": "permissioned_host_adapter_required",
         "video_generation_in_reference_runtime": false,
         "media_completion": "requires_verified_host_evidence",
+        "cinematic_feature_pipeline": "generation/feature_pipeline.rpr",
+        "character_world_storyboard_qc": "versioned_contracts_and_host_evidence_required",
         "advanced_engine_entry_point": "src/ai_video_v4/dind_main.rpr",
         "advanced_engine_version": "4.1.0",
         "prompt_schema": "dind.ai_storyboard_request.v1",

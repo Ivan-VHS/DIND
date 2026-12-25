@@ -22,7 +22,8 @@
 # story/         storyboard and shot planning
 # media/         asset metadata, import, proxy and audio clip contracts
 # generation/    prompt brief, scene and shot planning, model routing, continuity,
-#                host bridge, audio/subtitles, output validation and orchestration
+#                character/world bibles, creative direction, storyboard supervision,
+#                temporal QC, finishing profiles, feature-film orchestration and host bridge
 # src/           DIND prompt-video registry, dependency job graph, host contract and FFI
 # compositing/   layers, node graph, masks and color contracts
 # render/        settings, queue, validation and export profiles
@@ -65,6 +66,13 @@
 # temporal consistency and repair, upscale, audio, captions, master render and QC.
 # examples/reaper_prompt_to_video.rpr demonstrates a single prompt with auto-storyboard.
 # examples/full_film_request.rpr demonstrates a multi-shot production request.
+# generation/feature_pipeline.rpr adds canonical Character/World Bibles, shared
+# creative direction, storyboard coverage, approved-keyframe preparation and a
+# feature-production manifest that gates generation on the preparation job.
+# generation/temporal_qc.rpr validates host-measured identity/anatomy/flicker/motion
+# metrics and permits at most two targeted repair passes before manual review.
+# The generation graph schedules VFX graph execution, ACEScg/OCIO transforms,
+# dialogue/music/effects generation, dialogue-aware audio mix/master and final QC.
 # Supported rational cinema timebases include 24000/1001, 30000/1001 and 60000/1001.
 #
 # EXECUTION BOUNDARY
