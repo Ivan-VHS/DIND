@@ -27,3 +27,5 @@ export craft validate_neural_result(expected, result) { yield studio["validate_n
 export craft prepare_neural_training(model, dataset, policy, approval) { yield studio["prepare_neural_training"](model, dataset, policy, approval) }
 
 export craft prepare_neural_tensor_action(request, operation, operand_refs, output_ref, output_shape) { yield studio["prepare_neural_tensor_action"](request, operation, operand_refs, output_ref, output_shape) }
+
+export craft validate_neural_tensor_result(expected, result) { yield studio["validate_neural_tensor_result"](expected, result) }
