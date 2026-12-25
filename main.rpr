@@ -1,0 +1,53 @@
+# DIND — Reaper-native video, animation and compositing studio.
+import "src/domain/project.rpr" as projects
+import "src/timeline/timeline.rpr" as timeline
+import "src/animation/keyframes.rpr" as animation
+import "src/animation/storyboard.rpr" as storyboard
+import "src/render/compositor.rpr" as compositor
+import "src/render/pipeline.rpr" as render
+import "src/ui/shell.rpr" as shell
+import "src/quality/gates.rpr" as quality
+
+emit "DIND STUDIO — REAPER-NATIVE FOUNDATION"
+emit "Video editing | frame animation | storyboard | VFX graph | color | delivery"
+emit "--------------------------------------------------------------------------"
+
+make project_result := projects["dind_project_create"]("dind-demo", "DIND Demo Sequence", 1920, 1080, 24, 1, 240, "ACEScg")
+assert(project_result[0] == "OK", "demo project contract must validate")
+make demo_project := project_result[1]
+
+make demo_clips := [
+    ["shot-001", "media/shot-001.exr", "image", 0, 96, 0, 0, true],
+    ["shot-002", "media/shot-002.exr", "image", 96, 144, 0, 0, true]
+]
+make timeline_result := timeline["dind_timeline_validate"](demo_clips, demo_project.duration_frames, 8)
+assert(timeline_result[0] == "OK", "demo timeline contract must validate")
+
+make demo_nodes := [
+    ["source-a", "image-source", "media/shot-001.exr", true, "final"],
+    ["grade-a", "color-grade", "grade/acescg-neutral", true, "final"],
+    ["comp-a", "composite", "scene/main", true, "final"],
+    ["master-out", "output", "master", true, "final"]
+]
+make demo_edges := [[0, 1], [1, 2], [2, 3]]
+make profile_result := render["dind_render_profile_create"](1920, 1080, 24, 1, 16, "exr_sequence", "ACEScg", false, 90)
+assert(profile_result[0] == "OK", "demo render profile must validate")
+make render_plan := render["dind_render_plan"](demo_project, demo_clips, 8, demo_nodes, demo_edges, profile_result[1], [])
+
+make animated_position := animation["dind_keyframes_evaluate"]([[0, 0, "linear"], [24, 100, "smoothstep"]], 12)
+make lens_profile := storyboard["dind_lens_note"]("helios-44-2")
+make shell_model := shell["dind_studio_shell_model"]()
+make readiness := quality["dind_readiness_summary"]()
+
+emit "Project: " ++ demo_project.name
+emit "Timeline clips: " ++ text(size(demo_clips))
+emit "Keyframe sample at frame 12: " ++ text(animated_position[1])
+emit "Lens metadata: " ++ lens_profile[1]
+emit "Semantic shell valid: " ++ text(shell["dind_studio_shell_valid"](shell_model))
+emit "Render preflight: " ++ render_plan[0]
+when render_plan[0] == "BLOCKED" {
+    emit "Missing host capabilities:"
+    each capability in render_plan[1] { emit "  - " ++ capability }
+}
+emit "Readiness summary: " ++ text(readiness)
+emit "Production-ready: " ++ text(readiness.production_ready)
