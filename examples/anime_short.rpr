@@ -1,0 +1,60 @@
+# Hybrid 2D/3D anime short — storyboard and render preflight.
+# This example creates project contracts; it does not render media.
+import "../src/domain/project.rpr" as projects
+import "../src/timeline/timeline.rpr" as timeline
+import "../src/animation/keyframes.rpr" as animation
+import "../src/animation/storyboard.rpr" as storyboard
+import "../src/render/compositor.rpr" as compositor
+import "../src/render/pipeline.rpr" as render
+
+make created := projects["dind_project_create"]("rain-city-short", "Rain City — Anime Short", 3840, 2160, 24, 1, 576, "ACEScg")
+assert(created[0] == "OK", "project contract must validate")
+make project := created[1]
+
+make shots := [
+    ["shot-01", "scene-rooftop", 0, 144, "Wide establishing view over the rainy city", "helios-44-2", "crane", ["hero"]],
+    ["shot-02", "scene-rooftop", 144, 192, "Slow push-in to the hero's eyes", "helios-40", "push-in", ["hero"]],
+    ["shot-03", "scene-crossing", 336, 240, "Tracking shot through the neon street", "industar-61-lz", "tracking", ["hero", "support"]]
+]
+assert(storyboard["dind_storyboard_validate"](shots, project.duration_frames)[0] == "OK", "storyboard must validate")
+
+make position_x := animation["dind_keyframes_evaluate"](
+    [[0, -120, "linear"], [72, 0, "ease_out"], [144, 24, "smoothstep"]], 108
+)
+make camera_focus := animation["dind_keyframes_evaluate"](
+    [[0, 18, "linear"], [144, 4, "ease_in"], [336, 8, "smoothstep"]], 96
+)
+
+make clips := [
+    ["bg-rooftop", "assets/bg-rooftop.exr", "image", 0, 336, 0, 0, true],
+    ["hero-genga", "assets/hero-genga.%04d.png", "image", 0, 576, 0, 1, true],
+    ["rain-particles", "assets/rain-source", "nested", 0, 576, 0, 2, true],
+    ["city-audio", "assets/city-ambience.wav", "audio", 0, 576, 0, 3, true]
+]
+assert(timeline["dind_timeline_validate"](clips, project.duration_frames, 8)[0] == "OK", "timeline must validate")
+
+make nodes := [
+    ["bg", "image-source", "assets/bg-rooftop.exr", true, "final"],
+    ["genga", "2d-layer", "assets/hero-genga.%04d.png", true, "final"],
+    ["rain", "particle-sim", "rain-city-particle-profile", true, "final"],
+    ["camera", "camera", "virtual-camera-01", true, "final"],
+    ["dof", "depth-of-field", "focus-channel", true, "final"],
+    ["path", "path-trace", "city-reflection-pass", true, "final"],
+    ["grade", "color-grade", "acescg-night-neon", true, "final"],
+    ["comp", "composite", "scene-rooftop", true, "final"],
+    ["output", "output", "rain-city-master", true, "final"]
+]
+make edges := [[0, 7], [1, 7], [2, 7], [3, 4], [4, 7], [5, 7], [7, 6], [6, 8]]
+make profile := render["dind_render_profile_create"](3840, 2160, 24, 1, 16, "exr_sequence", "ACEScg", false, 95)
+assert(profile[0] == "OK", "EXR render profile must validate")
+make plan := render["dind_render_plan"](project, clips, 8, nodes, edges, profile[1], [])
+
+emit "DIND ANIME SHORT — SOURCE PLAN"
+emit "Storyboard shots: " ++ text(size(shots))
+emit "Hero X at frame 108: " ++ text(position_x[1])
+emit "Focus distance at frame 96: " ++ text(camera_focus[1])
+emit "Compositor preflight: " ++ plan[0]
+when plan[0] == "BLOCKED" {
+    each capability in plan[1] { emit "Missing: " ++ capability }
+}
+emit "No media was rendered by this source-only example."
