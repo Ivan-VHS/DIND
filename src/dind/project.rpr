@@ -1,0 +1,136 @@
+# DIND project and track contracts.
+# List layouts are versioned positional records until typed records are ready.
+
+export make DIND_PROJECT_SCHEMA := "dind.project.v1"
+export make DIND_PROJECT_VERSION := 1
+
+export craft dind_text_valid(value) {
+    yield kind(value) == "text" and size(value :: trim()) > 0
+}
+
+export craft dind_integer_valid(value) {
+    yield kind(value) == "number" and value >= 0 and value % 1 == 0
+}
+
+export craft dind_frame_rate_valid(numerator, denominator) {
+    when not dind_integer_valid(numerator) or not dind_integer_valid(denominator) {
+        yield false
+    }
+    when numerator == 0 or denominator == 0 {
+        yield false
+    }
+    yield numerator <= 240 * denominator and denominator <= 10000
+}
+
+export craft dind_track_new(identifier, name, kind_name) {
+    yield [identifier, name, kind_name, false, false, false, []]
+}
+
+export craft dind_track_valid(track) {
+    when kind(track) != "list" or size(track) != 7 {
+        yield false
+    }
+    when not dind_text_valid(track[0]) or not dind_text_valid(track[1]) {
+        yield false
+    }
+    when not contains(["video", "audio", "text", "vector", "camera", "effect"], track[2]) {
+        yield false
+    }
+    when kind(track[3]) != "boolean" or kind(track[4]) != "boolean" or kind(track[5]) != "boolean" {
+        yield false
+    }
+    when kind(track[6]) != "list" {
+        yield false
+    }
+    yield true
+}
+
+export craft dind_project_new(name, width, height, fps_num, fps_den) {
+    yield [
+        DIND_PROJECT_SCHEMA,
+        DIND_PROJECT_VERSION,
+        name,
+        width,
+        height,
+        fps_num,
+        fps_den,
+        48000,
+        2,
+        "Rec.709",
+        24,
+        [],
+        []
+    ]
+}
+
+export craft dind_project_valid(project) {
+    when kind(project) != "list" or size(project) != 13 {
+        yield false
+    }
+    when project[0] != DIND_PROJECT_SCHEMA or project[1] != DIND_PROJECT_VERSION {
+        yield false
+    }
+    when not dind_text_valid(project[2]) {
+        yield false
+    }
+    when not dind_integer_valid(project[3]) or not dind_integer_valid(project[4]) {
+        yield false
+    }
+    when project[3] < 16 or project[4] < 16 or project[3] > 16384 or project[4] > 16384 {
+        yield false
+    }
+    when not dind_frame_rate_valid(project[5], project[6]) {
+        yield false
+    }
+    when not contains([44100, 48000, 88200, 96000, 176400, 192000], project[7]) {
+        yield false
+    }
+    when not dind_integer_valid(project[8]) or project[8] < 1 or project[8] > 16 {
+        yield false
+    }
+    when not contains(["Rec.709", "sRGB", "Display-P3", "ACEScg"], project[9]) {
+        yield false
+    }
+    when not contains([16, 24, 32], project[10]) {
+        yield false
+    }
+    when kind(project[11]) != "list" or kind(project[12]) != "list" {
+        yield false
+    }
+
+    vary track_ids := []
+    each track in project[11] {
+        when not dind_track_valid(track) {
+            yield false
+        }
+        change track_ids := push(track_ids, track[0])
+    }
+    when size(unique(track_ids)) != size(track_ids) {
+        yield false
+    }
+    yield true
+}
+
+export craft dind_project_add_track(project, track) {
+    when not dind_project_valid(project) {
+        yield [false, "DIND-E-PROJECT", project]
+    }
+    when not dind_track_valid(track) {
+        yield [false, "DIND-E-TRACK", project]
+    }
+    each current in project[11] {
+        when current[0] == track[0] {
+            yield [false, "DIND-E-TRACK-DUPLICATE", project]
+        }
+    }
+
+    vary tracks := push(project[11], track)
+    yield [
+        true,
+        [
+            project[0], project[1], project[2], project[3], project[4],
+            project[5], project[6], project[7], project[8], project[9],
+            project[10], tracks, project[12]
+        ]
+    ]
+}

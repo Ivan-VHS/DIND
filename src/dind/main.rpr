@@ -1,0 +1,16 @@
+# DIND command-line foundation entry point.
+# The current entry point validates a project model; it is not a desktop editor.
+
+import "project.rpr" as project
+import "capabilities.rpr" as capabilities
+
+make sample_project := project["dind_project_new"]("DIND Untitled", 1920, 1080, 24, 1)
+make capability_rows := capabilities["dind_capabilities"]()
+
+emit "DIND — Reaper video and animation foundation"
+when project["dind_project_valid"](sample_project) {
+    emit "Project contract: valid"
+} otherwise {
+    emit "Project contract: invalid"
+}
+emit "Tracked capabilities: " ++ text(size(capability_rows))

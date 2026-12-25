@@ -1,0 +1,46 @@
+# Executable contract smoke tests for DIND's current Reaper-only source slice.
+
+import "../src/dind/project.rpr" as project
+import "../src/dind/timeline.rpr" as timeline
+import "../src/dind/animation.rpr" as animation
+import "../src/dind/render.rpr" as render
+import "../src/dind/capabilities.rpr" as capabilities
+
+make base := project["dind_project_new"]("Smoke Test", 1920, 1080, 24, 1)
+assert(project["dind_project_valid"](base), "default project must validate")
+assert(not project["dind_project_valid"](project["dind_project_new"]("Bad", 0, 1080, 24, 1)), "zero width must fail")
+assert(not project["dind_frame_rate_valid"](24, 0), "zero denominator must fail")
+
+make video_track := project["dind_track_new"]("V1", "Video 1", "video")
+assert(project["dind_track_valid"](video_track), "video track must validate")
+make added := project["dind_project_add_track"](base, video_track)
+assert(added[0], "first track insertion must succeed")
+assert(not project["dind_project_add_track"](added[1], video_track)[0], "duplicate track id must fail")
+
+make clip := timeline["dind_clip_new"]("clip-1", "asset-1", "V1", 24, 0, 48)
+assert(timeline["dind_clip_valid"](clip), "clip must validate")
+assert(timeline["dind_clip_duration"](clip) == 48, "clip duration uses source-frame range")
+assert(timeline["dind_clip_end_frame"](clip) == 72, "clip end is half-open")
+assert(timeline["dind_clip_visible_at"](clip, 24), "clip is visible at start")
+assert(not timeline["dind_clip_visible_at"](clip, 72), "clip end is exclusive")
+assert(timeline["dind_timeline_valid"]([clip]), "single clip timeline must validate")
+assert(not timeline["dind_timeline_valid"]([clip, clip]), "duplicate clip id must fail")
+assert(timeline["dind_timeline_duration"]([clip]) == 72, "timeline duration must use greatest clip end")
+
+make left := animation["dind_keyframe_new"](0, 0, "linear")
+make right := animation["dind_keyframe_new"](10, 100, "smooth")
+assert(animation["dind_keyframes_valid"]([left, right]), "ordered keyframes must validate")
+assert(animation["dind_animation_sample"](left, right, 5) == 50, "smooth midpoint must be stable")
+make hold := animation["dind_keyframe_new"](0, 12, "hold")
+assert(animation["dind_animation_sample"](hold, right, 5) == 12, "hold interpolation must keep the left value")
+assert(not animation["dind_keyframes_valid"]([right, left]), "out-of-order keyframes must fail")
+
+make profile := render["dind_render_profile_new"](7680, 4320, 24, 1, 0, 240, "exr-sequence", "OpenEXR", "ACEScg", 16)
+assert(render["dind_render_profile_valid"](profile), "8K EXR profile metadata must validate")
+assert(render["dind_render_frame_count"](profile) == 240, "render frame count must be end-exclusive")
+assert(not render["dind_render_profile_valid"](render["dind_render_profile_new"](1920, 1080, 24, 1, 100, 100, "mp4", "H264", "Rec.709", 8)), "empty frame range must fail")
+
+assert(capabilities["dind_capability_implemented"]("frame-timeline"), "timeline contract must be registered")
+assert(not capabilities["dind_capability_implemented"]("video-encoder"), "encoder must not be reported as implemented")
+
+emit "DIND core smoke tests passed."
