@@ -47,11 +47,38 @@ export craft make_preflight_job(request) {
 }
 
 export craft make_prompt_video_job(request, preflight_job_id) {
+    vary operation := "video.generate_from_prompt"
+    vary capability := "video.text_to_video"
+    vary capabilities := [capability]
+    when request["mode"] == "image_to_video" {
+        change operation := "video.generate_from_reference"
+        change capability := "video.image_to_video"
+        change capabilities := [capability]
+    }
+    when request["mode"] == "video_to_video" {
+        change operation := "video.hybrid_refine"
+        change capability := "video.video_to_video"
+        change capabilities := [capability]
+    }
+    when request["mode"] == "frame_animation" {
+        change operation := "animation.generate_frame_sequence"
+        change capability := "animation.frame_generation"
+        change capabilities := [capability]
+    }
+    when request["mode"] == "keyframe_animation" {
+        change operation := "animation.generate_keyframes"
+        change capability := "animation.keyframe_generation"
+        change capabilities := [capability]
+    }
+    when request["mode"] == "text_to_video" and request["auto_storyboard"] {
+        change capabilities := push(capabilities, "video.storyboard_planning")
+    }
     yield make_job(
         request,
         "video_prompt",
-        "video.generate_from_prompt",
+        operation,
         {
+            "mode": request["mode"],
             "prompt": request["prompt"],
             "negative_prompt": request["negative_prompt"],
             "style_id": request["style_id"],
@@ -84,7 +111,7 @@ export craft make_prompt_video_job(request, preflight_job_id) {
             "require_provider_provenance": true
         },
         [preflight_job_id],
-        ["video.text_to_video", "video.storyboard_planning"]
+        capabilities
     )
 }
 
