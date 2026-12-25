@@ -1,40 +1,43 @@
 # DIND — Digital Image & Narrative Director
 
-DIND is an integrated video-editing, animation and production workspace. It is designed as a modular studio with a lightweight editor surface, versioned project contracts and explicit adapters to the Ivan-VHS repository ecosystem.
+DIND is the integrated video-editing, animation and production workspace. Its motion subsystem is **DIND Motion Studio**, a local-first frame animation and finishing toolchain with a versioned project contract.
 
-**Current implementation status:** foundation and browser editor preview. The repository does not yet contain a production 8K renderer, GPU path tracer, ACES pipeline, full VFX compositor or native codec engine. Those capabilities are gated behind measurable native backends and acceptance tests; the interface never presents an unavailable capability as completed.
+## Motion Studio source package
 
-## Product direction
+The source package is stored in seven integrity-checked chunks so the complete source can be restored directly from this repository:
 
-- Non-linear timeline with video, image, audio and animation lanes.
-- Frame-based timebase, clip trims, keyframes and project interchange.
-- Local media import, project save/load and preview export.
-- Contract-driven integrations for Duck/Mora, Reaper, Pytyliki, VentuSample, OPlague, Kaskad, Potreby, SAM and Kungen.
-- Native render-engine roadmap for deterministic frame evaluation, compositing, colour management and export.
+```sh
+python tools/restore_motion_studio.py
+cd motion-studio/source/dind-motion-studio
+python -m pip install -e '.[test]'
+dind-motion new my-shot.motion.json --name "My Shot"
+dind-motion-studio
+```
 
-## Run the current preview
+Requirements for rendering: Python 3.10+, Blender 4.x, FFmpeg with `libx265` (or `prores_ks` for ProRes), and FFprobe. GPU rendering requires a supported Blender backend and compatible driver. The starter profile targets 7680×4320 (8K UHD), 16-bit PNG intermediates and 10-bit HEVC delivery.
 
-Requires Python 3.10+.
+The project format supports frame-based timelines, deterministic transform keyframes, Blender scene/rig/action binding, skeletal landmark diagnostics, PNG sequence checks, local encode and final stream verification. Anatomy QA checks supplied rig metadata; it does not certify every rendered pixel, mesh, finger or pose. Rendering depends on the supplied scene, rig, weights, animation and local hardware.
 
-~~~sh
-python tools/launch.py
-~~~
+## Architecture and integration
 
-The launcher serves the local application and opens it in a browser. No network service is required.
+DIND owns the project format, Motion Studio UI, validation, keyframe evaluation, render orchestration and delivery receipts. Domain ownership remains with the peer projects:
 
-## Integration rule
+- **Reaper** — bounded project validation and declarative render planning through its existing app registry.
+- **Duck / Mora** — external-workbench discovery and project-scoped OS capabilities.
+- **Blender** — actual 3D scene evaluation and rendering.
+- **FFmpeg / FFprobe** — media encoding and verification.
+- **VentuSample** — audio creation and mixing; DIND only muxes an approved final audio export.
+- **Pytyliki / OPlague** — read-only host, GPU and driver readiness evidence.
+- **Potreby** — deterministic fighter-motion hand-off.
+- **Kaskad / Kungen** — optional camera calibration and authored movement references.
+- **SAM** — fail-closed CI and release evidence.
 
-DIND consumes versioned public contracts and artifacts. It does not import private implementation files from peer repositories or duplicate their domain engines. See [the integration matrix](docs/INTEGRATION_MATRIX.md) and [architecture](ARCHITECTURE.md).
+These are versioned integration contracts. A contract is not a claim that a bidirectional live adapter already exists. See [Motion Studio integration](docs/MOTION_STUDIO_INTEGRATION.md).
 
-## Repository
+## Existing DIND direction
 
-- `app/` — browser editor surface.
-- `contracts/` — DIND-owned versioned project and media contracts.
-- `integrations/` — peer adapters and external contract references.
-- `tools/` — local launcher and validators.
-- `tests/` — offline contract and timebase tests.
-- `docs/` — architecture, boundaries and production acceptance gates.
+The subsystem extends DIND's goal of an integrated editor, animation timeline, versioned interchange and explicit repository adapters. It does not replace the wider video-editing roadmap or claim a full VFX compositor, neural video model, path tracer or ACES pipeline.
 
-## Design
+## Development checks
 
-The interface follows Duck/Mora's black, white and signal-yellow palette, with restrained motion, clear controls and reduced visual noise.
+The Motion Studio workflow restores the pinned source package, verifies SHA-256, runs Python tests, builds the C11 contract library and runs CTest. Blender rendering is deliberately not run on shared CI runners.
