@@ -50,14 +50,14 @@ export craft dind_pose_valid(rig, pose) {
     yield true
 }
 
-export craft dind_pose_temporal_check(previous_pose, next_pose, maximum_joint_delta) {
-    when kind(previous_pose) != "map" or kind(next_pose) != "map" or size(previous_pose) != size(next_pose) {
-        yield ["ERR", "DIND-RIG-001", "pose snapshots have different joint sets"]
+export craft dind_pose_temporal_check(rig, previous_pose, next_pose, maximum_joint_delta) {
+    when not dind_rig_valid(rig) or not dind_pose_valid(rig, previous_pose) or not dind_pose_valid(rig, next_pose) {
+        yield ["ERR", "DIND-RIG-001", "rig or pose snapshot is invalid"]
     }
     when not core["dind_integer"](maximum_joint_delta, 1, 100000000) {
         yield ["ERR", "DIND-RIG-002", "maximum joint displacement is invalid"]
     }
-    each joint_id in previous_pose {
+    each joint_id in rig.joints {
         when not (joint_id in next_pose) { yield ["ERR", "DIND-RIG-003", "joint is missing from next pose"] }
         make before := previous_pose[joint_id]
         make after := next_pose[joint_id]
