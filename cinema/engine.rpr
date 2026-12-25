@@ -354,10 +354,28 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
 
     vary jobs := []
     vary shot_terminal_ids := []
+    make preflight_provider := cinema_resolve_provider(providers, "host.preflight")
+    make preflight_job := cinema_build_work_order(
+        project, sequence_id, "host.preflight", "sequence",
+        "host.preflight", preflight_provider, approval_ref, [],
+        {
+            "sequence_id": sequence_id,
+            "shot_count": len(shots),
+            "frame_count": timeline[1]["frame_count"],
+            "fps": project["fps"],
+            "width": project["width"],
+            "height": project["height"],
+            "project_root_required": true,
+            "secret_store_required": true,
+            "workflow_validation_required": true
+        }
+    )
+    change jobs := push(jobs, preflight_job)
     each shot in shots {
         make shot_plan := cinema_build_shot_work_orders(project, sequence_id, shot, providers, approval_ref, max_frames_per_job)
         when shot_plan[0] != "OK" { yield shot_plan }
         each job in shot_plan[1]["jobs"] {
+            change job["depends_on_job_ids"] := push(job["depends_on_job_ids"], preflight_job["job_id"])
             change jobs := push(jobs, job)
         }
         change shot_terminal_ids := push(shot_terminal_ids, shot_plan[1]["final_shot_job_id"])
@@ -366,7 +384,7 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
     make encoder_provider := cinema_resolve_provider(providers, "render.timeline")
     make encode_job := cinema_build_work_order(
         project, sequence_id, "delivery.encode_master", "master",
-        "media.encode_mux", encoder_provider, approval_ref, shot_terminal_ids,
+        "render.timeline", encoder_provider, approval_ref, shot_terminal_ids,
         {
             "sequence_id": sequence_id,
             "frame_count": timeline[1]["frame_count"],
