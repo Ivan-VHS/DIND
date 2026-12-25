@@ -1,0 +1,21 @@
+# DIND Studio manifest and orchestration, authored in canonical Reaper.
+import "project.rpr" as project
+import "pipeline.rpr" as pipeline
+import "optics.rpr" as optics
+
+export craft dind_studio_manifest() {
+    yield ["DIND", "dind.studio.v1", "Reaper (.rpr)", "anime-studio", "video-studio", "video-editor", "animation-workbench", "vfx-cgi-workbench", "di-color-audio"]
+}
+export craft dind_studio_validate() {
+    yield project["dind_project_valid"](project["dind_project_new"]("DIND Studio", 1920, 1080, 24, 1))
+        and pipeline["dind_pipeline_validate"]()
+        and optics["dind_optics_catalog_valid"]()
+}
+export craft dind_studio_status() {
+    yield [
+        dind_studio_manifest(),
+        pipeline["dind_pipeline_implemented_count"](),
+        pipeline["dind_pipeline_planned_count"](),
+        pipeline["dind_pipeline_all_production_ready"]()
+    ]
+}
