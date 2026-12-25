@@ -105,7 +105,7 @@ make empty_evidence := {
     "native_gui_host": false, "media_decode": false, "media_encode": false, "gpu_renderer": false,
     "vfx_simulation": false, "aces_color_pipeline": false, "hdr_output": false,
     "reproducible_build": false, "security_review": false, "performance_budget": false,
-    "crash_recovery": false, "human_release_review": false
+    "crash_recovery": false, "human_release_review": false,\n    "ai_model_host": false, "controlnet_reference_validation": false,\n    "temporal_consistency": false, "frame_sequence_export": false,\n    "sprite_atlas_export": false
 }
 assert(quality["dind_release_gate"](empty_evidence)[0] == "BLOCKED", "release gate must block missing evidence")
 assert(quality["dind_readiness_summary"]().production_ready == false, "foundation must not claim production readiness")
