@@ -1,103 +1,103 @@
-# DIND .rpr conformance smoke tests.
-# Run with: python -m reaper tests/dind_conformance.rpr
-
+# DIND Reaper conformance checks. Run with the Reaper reference runtime.
 import "../src/core.rpr" as core
 import "../src/project.rpr" as project
-import "../src/project_io.rpr" as project_io
 import "../src/timeline.rpr" as timeline
 import "../src/animation.rpr" as animation
-import "../src/camera.rpr" as camera
-import "../src/compositing.rpr" as composite
-import "../src/color.rpr" as color
-import "../src/render.rpr" as render
-import "../src/studio.rpr" as studio
-import "../src/app.rpr" as app
+import "../src/pipeline.rpr" as pipeline
+import "../src/delivery.rpr" as delivery
+import "../src/dind.rpr" as dind
 
-make film := project["dind_project_create"](
-    "DIND Conformance", 3840, 2160, 24, 2400, "acescg"
+make project_record := project["dind_project_create"](
+    "DIND Test Film", 7680, 4320, 24, 2400, "acescg"
 )
-assert(kind(film) == "map", "project creation returns a project map")
-assert(project["dind_project_validate"](film)[0], "valid project passes validation")
-assert(project_io["dind_project_path_valid"]("renders/film.dind"),
-    "DIND project file extension is accepted")
-assert(not project_io["dind_project_path_valid"]("renders/film.json"),
-    "untyped JSON files are not accepted as project documents")
+assert(project["dind_project_validate"](project_record)[0] == true,
+    "valid 8K project contract must pass")
+assert(project["dind_project_validate"](
+    project["dind_project_create"]("Bad", 20000, 4320, 24, 100, "acescg")
+)[0] == false, "oversized project must be rejected")
 
-make opening := project["dind_scene_create"]("opening", "Opening", 0, 240)
-make project_with_scene := project["dind_project_add_scene"](film, opening[1])
-assert(project_with_scene[0], "scene can be added to project")
+make scene_result := project["dind_scene_create"]("SC-001", "Opening", 0, 240)
+assert(scene_result[0] == true, "valid scene must be created")
+make project_with_scene := project["dind_project_add_scene"](project_record, scene_result[1])
+assert(project_with_scene[0] == true, "scene must be added within project range")
 
-make video_track := project["dind_track_create"]("video-main", "Main Picture", "video", "normal")
-make project_with_track := project["dind_project_add_track"](project_with_scene[1], video_track[1])
-assert(project_with_track[0], "video track can be added to project")
+make track_result := project["dind_track_create"]("V1", "Main Animation", "animation_2d", "normal")
+assert(track_result[0] == true, "valid animation track must be created")
+make project_with_track := project["dind_project_add_track"](project_record, track_result[1])
+assert(project_with_track[0] == true, "track must be added")
 
-make poster := project["dind_asset_create"]("poster", "image", "Character Poster",
-    "assets/poster.png", map_new())
-make project_with_asset := project["dind_project_add_asset"](project_with_track[1], poster[1])
-assert(project_with_asset[0], "image asset can be added to project")
-
-make wrong_fps := project["dind_project_create"](
-    "Invalid", 1920, 1080, 27, 240, "acescg"
+assert(timeline["dind_seconds_to_frames"](12.5, 24)[1] == 300,
+    "seconds to frames must use the declared fps")
+make clip_result := timeline["dind_clip_create"](
+    "CL-001", "V1", 0, 0, 48, 48, 1, "animation"
 )
-assert(get(wrong_fps, "status", "") == "error", "unsupported frame rate is rejected")
-
-make frames := timeline["dind_seconds_to_frames"](2.5, 24)
-assert(frames[0] and frames[1] == 60, "seconds convert to the exact frame grid")
+assert(clip_result[0] == true, "valid timeline clip must be created")
+assert(timeline["dind_timeline_snapshot_valid"](
+    [track_result[1]], [clip_result[1]], 240
+) == true, "well-formed timeline snapshot must pass")
+assert(timeline["dind_timeline_snapshot_valid"](
+    [track_result[1]], [clip_result[1], clip_result[1]], 240
+) == false, "duplicate clip identities must be rejected")
 
 make key_a := timeline["dind_keyframe_create"](0, 0, "linear")
-make key_b := timeline["dind_keyframe_create"](10, 10, "linear")
-make evaluated := timeline["dind_evaluate_keyframes"]([key_a[1], key_b[1]], 5)
-assert(evaluated[0] and evaluated[1] == 5, "linear interpolation evaluates midpoint")
+make key_b := timeline["dind_keyframe_create"](12, 120, "linear")
+make key_c := timeline["dind_keyframe_create"](24, 0, "hold")
+make keys := [key_a[1], key_b[1], key_c[1]]
+assert(timeline["dind_keyframes_valid"](keys) == true,
+    "strictly ordered keyframes must pass")
+assert(timeline["dind_evaluate_keyframes"](keys, 6)[1] == 60,
+    "linear sample between keyframes must be deterministic")
+assert(timeline["dind_evaluate_keyframes"](keys, 12)[1] == 120,
+    "sampling on an interior keyframe must not divide by zero")
+assert(timeline["dind_evaluate_keyframes"](keys, 18)[1] == 60,
+    "interpolation uses the outgoing policy of the left key")
 
-make exposure := animation["dind_inbetween_plan"](0, 9, 3)
-assert(exposure[0] and exposure[1] == [3, 6], "inbetween plan respects drawing exposure")
+make cel_a_result := animation["dind_exposure_create"](0, "DRAW-001", 8, "INK")
+make cel_b_result := animation["dind_exposure_create"](8, "DRAW-002", 8, "INK")
+make cel_c_result := animation["dind_exposure_create"](16, "DRAW-003", 8, "INK")
+make cel_a := get(cel_a_result, "data", [])
+make cel_b := get(cel_b_result, "data", [])
+make cel_c := get(cel_c_result, "data", [])
+make exposure_sheet := [cel_a, cel_b, cel_c]
+assert(animation["dind_exposure_sheet_valid"](exposure_sheet, 24) == true,
+    "contiguous exposure sheet must pass")
+assert(animation["dind_exposure_sheet_valid"]([cel_a, cel_c], 24) == false,
+    "exposure sheet with a gap must fail")
+assert(animation["dind_inbetween_frames"](0, 12, 3)[1] == [3, 6, 9],
+    "inbetween scheduler must distribute unique frame positions")
 
-make pose := core["dind_map_with"]([
-    ["character_id", "hero-a"],
-    ["design_revision", "v1"],
-    ["frame", 1],
-    ["joints", [["elbow_l", 90], ["elbow_r", 100], ["knee_l", 110], ["knee_r", 105]]]
-])
-assert(animation["dind_pose_valid"](pose), "pose channels validate against joint constraints")
+make pipeline_records := pipeline["dind_pipeline_default"]()
+assert(pipeline["dind_pipeline_valid"](pipeline_records) == true,
+    "default production pipeline must be structurally valid")
+assert(pipeline["dind_stage_transition_valid"](
+    "storyboard", "review", "approved", 1, 0
+) == true, "storyboard can be approved when evidence is present")
+assert(pipeline["dind_stage_transition_valid"](
+    "storyboard", "review", "approved", 0, 0
+) == false, "approval without evidence must fail")
+assert(pipeline["dind_pipeline_handoff_ready"]("storyboard", pipeline_records) == false,
+    "storyboard handoff must wait for development approval")
 
-assert(camera["dind_lens_profile"]("Helios-44-2")[0], "Helios-44-2 profile is registered")
-assert(camera["dind_lens_profile"]("Industar-61 L/Z")[0], "Industar-61 L/Z profile is registered")
-assert(not camera["dind_lens_profile"]("Imaginary-Glass")[0], "unknown lens profiles are rejected")
+make exr_result := delivery["dind_render_profile_create"](
+    "exr_sequence", 7680, 4320, 24, 16, "acescg", 48000, true
+)
+assert(get(exr_result, "status", "") == "ok",
+    "valid 8K EXR profile must pass")
+make bad_h264 := delivery["dind_render_profile_create"](
+    "h264", 3840, 2160, 24, 10, "rec709", 48000, false
+)
+assert(get(bad_h264, "status", "") == "error",
+    "H.264 10-bit profile must be rejected by this profile contract")
+make delivery_plan_result := delivery["dind_delivery_plan"](
+    get(exr_result, "data", [])
+)
+make delivery_plan := get(delivery_plan_result, "data", [])
+assert(get(delivery_plan, "encoded", true) == false,
+    "planning must never report encoded output")
 
-make source_node := composite["dind_composite_node"]("source", "footage", [])
-make grade_node := composite["dind_composite_node"]("grade", "color_grade", ["source"])
-make output_node := composite["dind_composite_node"]("output", "output", ["grade"])
-make valid_graph := composite["dind_composite_graph_validate"]([
-    source_node[1], grade_node[1], output_node[1]
-])
-assert(valid_graph[0], "acyclic compositor graph is accepted")
+assert(dind["dind_build_info"]()[0] == "DIND",
+    "application identity must be stable")
+assert(len(dind["dind_capability_matrix"]()) >= 10,
+    "capability boundaries must be inspectable")
 
-make cycle_a := composite["dind_composite_node"]("cycle_a", "transform", ["cycle_b"])
-make cycle_b := composite["dind_composite_node"]("cycle_b", "transform", ["cycle_a"])
-assert(not composite["dind_composite_graph_validate"]([cycle_a[1], cycle_b[1]])[0],
-    "compositor dependency cycles are rejected")
-
-make grade := color["dind_grade_create"](0.5, 1.1, 1.0, 3, -2)
-assert(grade[0] and color["dind_grade_valid"](grade[1]), "grade parameter descriptor validates")
-assert(color["dind_mastering_valid"]("rec2020_pq", 10, true),
-    "HDR mastering requires and accepts a ten-bit HDR profile")
-assert(not color["dind_mastering_valid"]("rec2020_pq", 8, true),
-    "HDR mastering rejects eight-bit output")
-
-make render_request := core["dind_map_with"]([
-    ["start_frame", 0],
-    ["end_frame", 240],
-    ["codec", "prores_4444"],
-    ["output_uri", "renders/shot_001.mov"],
-    ["bit_depth", 16],
-    ["hdr_enabled", false]
-])
-make render_result := render["dind_render_plan"](film, render_request, map_new())
-assert(get(get(render_result, "data", map_new()), "executed", true) == false,
-    "render planning never claims execution without a renderer")
-
-assert(studio["dind_studio_scene_valid"](), "DIND semantic workspace passes RGUI scene validation")
-assert(get(app["dind_studio_info"](), "source_language", "") == "Reaper .rpr only",
-    "DIND application declares its canonical source language")
-
-emit "DIND_RPR_CONFORMANCE:PASS"
+emit "DIND_RPR_CORE_CONFORMANCE_OK"
