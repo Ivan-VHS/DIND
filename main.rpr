@@ -1,5 +1,7 @@
 # DIND — Reaper source entry point.
 import "studio/boot.rpr" as boot
+import "generation/orchestrator.rpr" as generation
+import "generation/host_bridge.rpr" as host_bridge
 
 craft main() {
     make report := boot.startup_report()
@@ -10,6 +12,9 @@ craft main() {
     emit "Backend gates: " ++ text(report[2])
     emit "Semantic screens: " ++ text(report[3])
     emit "UX checks: " ++ text(report[4]) ++ "/" ++ text(report[5])
+    emit "Prompt-to-video stages: " ++ text(report[6])
+    emit "Video inference state: " ++ text(generation.generation_dispatch_boundary()[0])
+    emit "Host dispatch state: " ++ text(host_bridge.host_dispatch_state()[0])
     yield report
 }
 
