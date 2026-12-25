@@ -35,7 +35,10 @@ export craft map_source_mode(input_mode) {
     yield ""
 }
 
-export craft build_shot_request(video_brief, shot, priority, budget_seconds) {
+export craft build_shot_request(project_id, sequence_id, video_brief, shot, priority, budget_seconds) {
+    when kind(project_id) != "text" or size(trim(project_id)) == 0 or kind(sequence_id) != "text" or size(trim(sequence_id)) == 0 {
+        yield ["ERR", "DIND-AI-BRIDGE-0010", "Project and sequence identifiers are required."]
+    }
     when not brief["video_brief_valid"](video_brief) or not director["shot_spec_valid"](shot) {
         yield ["ERR", "DIND-AI-BRIDGE-0010", "Source brief or shot descriptor is invalid."]
     }
@@ -64,8 +67,8 @@ export craft build_shot_request(video_brief, shot, priority, budget_seconds) {
     make request_id := "dind-" ++ video_brief[1] ++ "-" ++ shot[0]
     yield ai["build_video_request"](
         request_id,
-        video_brief[1],
-        "sequence-" ++ video_brief[1],
+        project_id,
+        sequence_id,
         shot[0],
         task,
         combined_prompt,
@@ -86,24 +89,24 @@ export craft build_shot_request(video_brief, shot, priority, budget_seconds) {
     )
 }
 
-export craft build_project_shot_requests(video_brief, shots, priority, budget_seconds) {
+export craft build_project_shot_requests(project_id, sequence_id, video_brief, shots, priority, budget_seconds) {
     when not brief["video_brief_valid"](video_brief) or not director["shot_plan_valid"](video_brief, shots) {
         yield ["ERR", "DIND-AI-BRIDGE-0020", "Source project or shot plan failed validation."]
     }
     vary requests := []
     each shot in shots {
-        make request := build_shot_request(video_brief, shot, priority, budget_seconds)
+        make request := build_shot_request(project_id, sequence_id, video_brief, shot, priority, budget_seconds)
         when request[0] != "OK" { yield request }
         change requests := push(requests, request[1])
     }
-    yield ["OK", ["dind.ai.shot-request-package.v1", video_brief[1], requests, "provider-routing-required"]]
+    yield ["OK", ["dind.ai.shot-request-package.v1", project_id, sequence_id, requests, "provider-routing-required"]]
 }
 
-export craft route_project_shots(video_brief, shots, provider_registry, allow_remote, priority, budget_seconds) {
+export craft route_project_shots(project_id, sequence_id, video_brief, shots, provider_registry, allow_remote, priority, budget_seconds) {
     when kind(allow_remote) != "boolean" {
         yield ["ERR", "DIND-AI-BRIDGE-0030", "Remote inference consent must be explicit."]
     }
-    make package := build_project_shot_requests(video_brief, shots, priority, budget_seconds)
+    make package := build_project_shot_requests(project_id, sequence_id, video_brief, shots, priority, budget_seconds)
     when package[0] != "OK" { yield package }
     vary routed := []
     each request in package[1][2] {
@@ -111,22 +114,25 @@ export craft route_project_shots(video_brief, shots, provider_registry, allow_re
         when route[0] != "OK" { yield ["ERR", "DIND-AI-BRIDGE-0031", route[1], route[2]] }
         change routed := push(routed, [request, route[1], route[2]])
     }
-    yield ["OK", ["dind.ai.routed-shot-package.v1", video_brief[1], routed, "job-creation-ready-host-execution-required"]]
+    yield ["OK", ["dind.ai.routed-shot-package.v1", project_id, sequence_id, routed, "job-creation-ready-host-execution-required"]]
 }
 
-export craft project_generation_preflight(video_brief, shots, models, providers, audio_plan, preferred_model_id, provider_registry, allow_remote, priority, budget_seconds) {
+export craft project_generation_preflight(project_id, sequence_id, video_brief, shots, models, providers, audio_plan, preferred_model_id, provider_registry, allow_remote, priority, budget_seconds) {
     make source_check := validate_source_project(video_brief, shots, audio_plan)
     when source_check[0] != "OK" { yield source_check }
     make original_preflight := orchestrator["generation_preflight"](video_brief, shots, models, providers, audio_plan, preferred_model_id)
     when original_preflight[0] != "ok" { yield ["ERR", "DIND-AI-BRIDGE-0040", original_preflight] }
-    make routed_package := route_project_shots(video_brief, shots, provider_registry, allow_remote, priority, budget_seconds)
+    make routed_package := route_project_shots(project_id, sequence_id, video_brief, shots, provider_registry, allow_remote, priority, budget_seconds)
     when routed_package[0] != "OK" { yield routed_package }
     yield ["OK", ["dind.ai.project-generation-plan.v1", video_brief[1], original_preflight[1], routed_package[1], "plan-ready-backend-required"]]
 }
 
-export craft build_single_frame_request(video_brief, shot, frame_number, prompt_text, reference_ids, priority, budget_seconds) {
+export craft build_single_frame_request(project_id, sequence_id, video_brief, shot, frame_number, prompt_text, reference_ids, priority, budget_seconds) {
+    when kind(project_id) != "text" or size(trim(project_id)) == 0 or kind(sequence_id) != "text" or size(trim(sequence_id)) == 0 {
+        yield ["ERR", "DIND-AI-BRIDGE-0050", "Project and sequence identifiers are required."]
+    }
     when not brief["video_brief_valid"](video_brief) or not director["shot_spec_valid"](shot) {
-        yield ["ERR", "DIND-AI-BRIDGE-0050", "Source brief or shot descriptor is invalid."]
+        yield ["ERR", "DIND-AI-BRIDGE-0051", "Source brief or shot descriptor is invalid."]
     }
     when frame_number < shot[2] or frame_number >= shot[3] {
         yield ["ERR", "DIND-AI-BRIDGE-0051", "Requested frame is outside the shot range."]
@@ -139,8 +145,8 @@ export craft build_single_frame_request(video_brief, shot, frame_number, prompt_
     when seed == 0 { change seed := video_brief[14] }
     yield ai["build_image_request"](
         "dind-" ++ video_brief[1] ++ "-" ++ shot[0] ++ "-frame-" ++ text(frame_number),
-        video_brief[1],
-        "sequence-" ++ video_brief[1],
+        project_id,
+        sequence_id,
         shot[0],
         "keyframe_generation",
         final_prompt,
