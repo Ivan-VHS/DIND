@@ -45,7 +45,11 @@
 # DAK owns the Duck platform host, qualified GPU execution, presentation and codecs.
 # Reaper owns application logic, project policies, request compiler and job graph.
 # Pytyliki contributes read-only host profile and bounded benchmark evidence.
-# Potreby contributes imported frame-indexed motion/pose clips when requested.
+# Potreby currently publishes a fighter-specific vector skeletal pose library:
+# 60 Hz logical pose ticks, 12 fps native render profile, and no authored PNG sheets.
+# Import is opt-in, requires matching character rig identity, and may be retimed to
+# the anime project cadence only through an explicit adapter. It is not a generic
+# animation pack; the Aya courier fixture therefore leaves it disabled by default.
 # VentuSample alone owns audio synthesis/DSP/mixing and supplies WAV stems.
 # OPlague contributes read-only device and driver evidence.
 # Kaskad records reproducible numeric/render evidence; it does not certify aesthetics.
@@ -93,9 +97,12 @@ export craft production_runtime_requirements() {
         "OPlague read-only device evidence adapter",
         "Pytyliki hardware evidence adapter",
         "Kaskad evidence adapter",
-        "SAM release policy adapter",
-        "Kungen production-record adapter"
+        "SAM release policy adapter"
     ]
+}
+
+export craft optional_post_release_integrations() {
+    yield ["Kungen documentation-only production record adapter"]
 }
 
 export craft production_runtime_acceptance_gates() {
