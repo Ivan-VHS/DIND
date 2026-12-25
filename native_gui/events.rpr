@@ -48,12 +48,16 @@ export craft native_event_decision(event) {
     when event[3] == "close" { yield ["close-request", "native.window.close"] }
     when event[3] == "resize" { yield ["resize-view", event[7], event[8]] }
     when event[3] == "activate" {
-        when actions.native_action_known(event[5]) { yield ["action-request", event[5], event[4], event[6]] }
-        yield ["deny", "unregistered-action"]
+        when not actions.native_action_known(event[5]) { yield ["deny", "unregistered-action"] }
+        when actions.native_action_requires_confirmation(event[5]) { yield ["confirmation-required", event[5], event[4], event[6]] }
+        yield ["action-request", event[5], event[4], event[6]]
     }
     when event[3] == "key" {
         each shortcut in shortcuts.shortcut_catalog() {
             when shortcut[0] == event[9] and actions.native_action_known(shortcut[1]) {
+                when actions.native_action_requires_confirmation(shortcut[1]) {
+                    yield ["confirmation-required", shortcut[1], 0, "keyboard:" ++ event[9]]
+                }
                 yield ["action-request", shortcut[1], 0, "keyboard:" ++ event[9]]
             }
         }
