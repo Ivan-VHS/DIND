@@ -177,12 +177,17 @@ export craft build_storyboard(project, scenes, shots, director) {
 }
 
 export craft build_keyframe_jobs(project, shot, character_locks, direction, provider) {
+    vary model_sheet_job_keys := []
+    each character_lock in character_locks {
+        change model_sheet_job_keys := push(model_sheet_job_keys, character_lock["lock_id"] ++ ":model_sheet")
+    }
     vary jobs := []
     each keyframe in shot["keyframes"] {
         change jobs := push(jobs, {
             "schema": "dind.job.v1",
             "job_type": "image.generate_keyframe",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":key:" ++ str(keyframe["frame"]),
+            "depends_on_job_keys": model_sheet_job_keys,
             "provider_id": provider["image_provider_id"],
             "payload": {
                 "frame": keyframe["frame"],
