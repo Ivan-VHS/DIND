@@ -17,14 +17,14 @@ jobs:
       - name: Configure SHA-256 Git object format
         run: git config --global init.defaultObjectFormat sha256
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # PR merge refs may not exist while GitHub recomputes mergeability.
           # Validate the exact PR head instead of checking out a stale merge SHA.
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
       - name: Reassemble and install host adapter sources
@@ -44,23 +44,23 @@ jobs:
         run: git config --global init.defaultObjectFormat sha256
 
       - name: Checkout DIND PR head
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: DIND
           persist-credentials: false
       - name: Configure Reaper SHA-1 Git object format
         run: git config --global init.defaultObjectFormat sha1
       - name: Checkout pinned Reaper runtime
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Ivan-VHS/Reaper
           ref: 9efab6ca8e8150bfd29a6a3ee1a043c13fb34119
           path: .reaper-runtime
           persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
       - name: Install Reaper runtime
