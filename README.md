@@ -122,3 +122,8 @@ See [Short Anime Host Adapter](docs/SHORT_ANIME_HOST_ADAPTER.md) for setup and c
 
 
 A Windows self-hosted GPU runner is supported by `.github/workflows/render-short-anime-windows.yml` (ComfyUI + FFmpeg + VentuSample WAV). See the setup guide for Windows paths and runner labels.
+
+
+## Anime, film and cartoon production profiles
+
+The Reaper production-profile layer adds genre direction, character identity locks, temporal continuity checks, anime genga/clean-line/cel-shading pass plans, camera optics, VFX/compositing plans and evidence-based delivery QC. Its public API is composed in `src/dind_main.rpr` over the existing prompt-to-video engine. See [AI Video Production Stack](docs/AI_VIDEO_PRODUCTION.md) and run `python -m reaper tests/production_profiles.rpr` with the Reaper runtime installed. These modules produce validated work orders; inference, media processing and final encoding still require a qualified host.

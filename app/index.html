@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#080808">
   <title>DIND — Video & Animation Studio</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./ai-video.css">
 </head>
 <body>
   <div class="app-shell">
@@ -97,6 +98,73 @@
             <span>FRAME-ACCURATE EDITING · LOCAL SESSION</span>
           </div>
         </section>
+
+        <details class="panel ai-generation-panel">
+          <summary>
+            <span><i class="eyebrow">AI PRODUCTION</i><strong>Prompt-to-video workbench</strong></span>
+            <span class="ai-summary-meta">ANIME · FILM · CARTOON</span>
+          </summary>
+          <div class="ai-generation-body">
+            <form id="ai-generation-form" class="ai-generation-form">
+              <div class="ai-field">
+                <label for="ai-genre">Production genre</label>
+                <select id="ai-genre" class="field">
+                  <option value="anime">Anime</option>
+                  <option value="film">Live-action film</option>
+                  <option value="cartoon">Cartoon</option>
+                </select>
+              </div>
+              <div class="ai-field">
+                <label for="ai-width">Width</label>
+                <select id="ai-width" class="field">
+                  <option value="1920">1920 · Full HD</option>
+                  <option value="3840">3840 · UHD</option>
+                  <option value="7680">7680 · 8K target</option>
+                </select>
+              </div>
+              <div class="ai-field">
+                <label for="ai-height">Height</label>
+                <select id="ai-height" class="field">
+                  <option value="1080">1080</option>
+                  <option value="2160">2160</option>
+                  <option value="4320">4320</option>
+                </select>
+              </div>
+              <div class="ai-field">
+                <label for="ai-fps">Frame rate</label>
+                <select id="ai-fps" class="field">
+                  <option value="24">24 fps</option>
+                  <option value="25">25 fps</option>
+                  <option value="30">30 fps</option>
+                  <option value="48">48 fps</option>
+                  <option value="50">50 fps</option>
+                  <option value="60">60 fps</option>
+                </select>
+              </div>
+              <div class="ai-field">
+                <label for="ai-duration">Duration (seconds)</label>
+                <input id="ai-duration" class="field" type="number" min="1" max="3600" value="10" required>
+              </div>
+              <div class="ai-field">
+                <label for="ai-seed">Seed</label>
+                <input id="ai-seed" class="field" type="number" min="0" max="4294967295" value="194726" required>
+              </div>
+              <div class="ai-field ai-prompt-field">
+                <label for="ai-prompt">Creative prompt</label>
+                <textarea id="ai-prompt" class="field" rows="4" placeholder="Describe the scene, characters, action, camera, lighting and visual mood…" required></textarea>
+              </div>
+              <div class="ai-actions">
+                <button class="button primary" type="submit">Build Reaper request</button>
+                <button class="button outline" type="button" id="btn-ai-export" disabled>Export handoff JSON</button>
+              </div>
+            </form>
+            <div class="ai-generation-result">
+              <div class="ai-result-heading"><strong>Generation handoff</strong><span>PLAN ONLY · HOST REQUIRED</span></div>
+              <p id="ai-generation-status" role="status">Choose a genre and describe a scene to prepare a DIND request.</p>
+              <pre id="ai-generation-output" aria-live="polite"></pre>
+            </div>
+          </div>
+        </details>
       </section>
 
       <aside class="panel inspector-panel">
@@ -169,5 +237,6 @@
   <input id="media-input" type="file" accept="video/*,image/*,audio/*" multiple hidden>
   <input id="project-input" type="file" accept=".json,.dind.json,application/json" hidden>
   <script src="./main.js"></script>
+  <script src="./ai-video.js"></script>
 </body>
 </html>
