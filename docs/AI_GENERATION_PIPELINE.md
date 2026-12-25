@@ -94,7 +94,9 @@ The validator rejects a layout if there are too few cells or the atlas exceeds t
 - manifest.json, atlas.packer, image.alpha
 - audio.mux and color.management when selected
 
-Planners follow DIND's existing render convention: they compare required services against an explicit host grant list and return BLOCKED, AWAITING_CONFIRMATION or READY_TO_SUBMIT. The final state is admission only; the host must later return a real artifact reference and verified status.
+Planners follow DIND's existing render convention: they compare required services against an explicit host grant list and return BLOCKED, AWAITING_CONFIRMATION or READY_TO_SUBMIT. A completed host result is accepted only when job identity, frame count, rational FPS, dimensions and safe relative paths match the plan. The host must also return a frame-wide quality report covering character identity, silhouette stability, pose consistency, flicker, window seams and reference similarity. A separate versioned policy supplies the minimum/maximum thresholds; the Reaper layer does not hard-code arbitrary universal quality scores. The completion validator records metadata completeness and the quality decision, but it does not independently inspect the files on disk.
+
+The final state is admission only; the host must later return a real artifact reference and verified status.
 
 ## Verification commands
 
@@ -111,7 +113,7 @@ python -m reaper tests/conformance.rpr
 python -m reaper examples/anime_generation.rpr
 ~~~
 
-The conformance fixture covers prompt compilation, standard and distilled model profiles, ControlNet/LoRA conditioning, anchor requirements, phase ordering, temporal windows, deterministic seeds, blocked host admission, frame-sequence metadata, sprite-atlas geometry, export packaging and anime finishing capabilities.
+The conformance fixture covers prompt compilation, standard and distilled model profiles, ControlNet/LoRA conditioning, anchor requirements, phase ordering, temporal windows, deterministic seeds, blocked host admission, complete-frame checks, configurable temporal quality policy, frame-sequence metadata, sprite-atlas geometry, export packaging and anime finishing capabilities.
 
 ## Production acceptance gates still open
 
