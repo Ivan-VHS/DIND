@@ -2,7 +2,7 @@
 import "src/domain/project.rpr" as projects
 import "src/timeline/timeline.rpr" as timeline
 import "src/animation/keyframes.rpr" as animation
-import "src/animation/storyboard.rpr" as storyboard
+import "src/animation/storyboard.rpr" as storyboard\nimport "src/animation/generation.rpr" as ai_generation\nimport "src/animation/prompt.rpr" as prompt\nimport "src/render/sequence.rpr" as sequence
 import "src/render/compositor.rpr" as compositor
 import "src/render/pipeline.rpr" as render
 import "src/ui/shell.rpr" as shell
@@ -38,6 +38,20 @@ make animated_position := animation["dind_keyframes_evaluate"]([[0, 0, "linear"]
 make lens_profile := storyboard["dind_lens_note"]("helios-44-2")
 make shell_model := shell["dind_studio_shell_model"]()
 make readiness := quality["dind_readiness_summary"]()
+make generation_windows := ai_generation["dind_temporal_window_count"](48, 24, 6)
+make atlas_preview := sequence["dind_spritesheet_dimensions"]({
+    "schema": "dind.spritesheet-profile.v1",
+    "version": 1,
+    "frame_count": 16,
+    "columns": 4,
+    "rows": 4,
+    "cell_width": 256,
+    "cell_height": 144,
+    "padding": 4,
+    "max_texture_size": 4096,
+    "image_format": "png",
+    "alpha": true
+})
 
 emit "Project: " ++ demo_project.name
 emit "Timeline clips: " ++ text(size(demo_clips))
@@ -50,4 +64,7 @@ when render_plan[0] == "BLOCKED" {
     each capability in render_plan[1] { emit "  - " ++ capability }
 }
 emit "Readiness summary: " ++ text(readiness)
+emit "AI generation windows (48f / 24 / 6): " ++ text(generation_windows)
+emit "Sprite atlas geometry: " ++ text(atlas_preview[1])
+emit "AI workspaces: " ++ text(contains(shell.DIND_STUDIO_PAGES, "ai-generation"))
 emit "Production-ready: " ++ text(readiness.production_ready)
