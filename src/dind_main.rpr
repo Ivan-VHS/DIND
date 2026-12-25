@@ -165,6 +165,6 @@ export craft validate_neural_request(request) { yield neural["validate_request"]
 export craft prepare_neural_inference(request, model) { yield neural["prepare_inference_action"](request, model) }
 export craft validate_neural_result(expected, result) { yield neural["validate_neural_result"](expected, result) }
 export craft prepare_neural_training(model, dataset, policy, approval) { yield neural["prepare_training_action"](model, dataset, policy, approval) }
-export craft prepare_neural_tensor_action(request, operation, operand_refs, output_ref, output_shape) { yield neural["prepare_tensor_action"](request, operation, operand_refs, output_ref, output_shape) }
+export craft prepare_neural_tensor_action(request, operation, operand_refs, output_ref, output_shape, aggregate_elements) { yield neural["prepare_tensor_action"](request, operation, operand_refs, output_ref, output_shape, aggregate_elements) }
 export craft validate_neural_tensor_result(expected, result) { yield neural["validate_tensor_result"](expected, result) }
 
