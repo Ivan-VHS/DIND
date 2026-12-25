@@ -32,3 +32,35 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Validate contracts and integration inventory
         run: python tools/validate.py
+
+  reaper-syntax:
+    name: Reaper source and delivery profile checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout DIND PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: DIND
+          persist-credentials: false
+      - name: Checkout pinned Reaper runtime
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 69496e8c7ef128cb3e95fd72a737522ac6038228
+          path: .reaper-runtime
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Reaper runtime
+        working-directory: DIND
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ../.reaper-runtime
+      - name: Check Reaper production and audio delivery examples
+        working-directory: DIND
+        run: |
+          python -m reaper --check examples/short_anime.rpr
+          python -m reaper --check examples/audio_export.rpr
