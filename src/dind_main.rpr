@@ -4,9 +4,10 @@ import "dind_video_registry.rpr" as registry
 import "dind_video_pipeline.rpr" as pipeline
 import "dind_host_contract.rpr" as host
 import "dind_host_ffi.rpr" as host_ffi
+import "ai_video_v4/dind_main.rpr" as advanced
 
 export craft dind_version() {
-    yield "DIND AI Video Studio 4.1.0"
+    yield "DIND AI Video Studio 4.2.0"
 }
 
 export craft request_template() {
@@ -53,6 +54,59 @@ export craft close_host_bridge(bridge) {
     yield host_ffi["close_host_bridge"](bridge)
 }
 
+
+export craft advanced_engine_version() {
+    yield advanced["studio_version"]()
+}
+
+export craft advanced_capabilities() {
+    yield advanced["studio_capabilities"]()
+}
+
+export craft prepare_prompt_to_video(project, prompt_text, negative_prompt, duration_seconds, shot_count_hint, reference_assets) {
+    yield advanced["build_prompt_to_storyboard_action"](project, prompt_text, negative_prompt, duration_seconds, shot_count_hint, reference_assets)
+}
+
+export craft validate_prompt_storyboard(project, storyboard_result) {
+    yield advanced["validate_storyboard_result"](project, storyboard_result)
+}
+
+export craft prepare_video_from_storyboard(project, storyboard_result, provider_settings, workflow_template) {
+    yield advanced["prepare_video_from_storyboard_result"](project, storyboard_result, provider_settings, workflow_template)
+}
+
+export craft prepare_advanced_video_generation(project, shots, provider_settings, workflow_template) {
+    yield advanced["prepare_video_generation"](project, shots, provider_settings, workflow_template)
+}
+
+export craft advanced_provider_contract(provider_id) {
+    yield advanced["provider_contract"](provider_id)
+}
+
+export craft prepare_advanced_edit_plan(project, shots) {
+    yield advanced["prepare_edit_plan"](project, shots)
+}
+
+export craft prepare_advanced_delivery_plan(project, codec_id) {
+    yield advanced["prepare_delivery_plan"](project, codec_id)
+}
+
+export craft prepare_advanced_composite_plan(shot) {
+    yield advanced["prepare_composite_plan"](shot)
+}
+
+export craft prepare_advanced_anime_keying_plan(shot) {
+    yield advanced["prepare_anime_keying_plan"](shot)
+}
+
+export craft validate_advanced_temporal_output(expected, report) {
+    yield advanced["validate_temporal_output"](expected, report)
+}
+
+export craft validate_advanced_rendered_clip(expected, result) {
+    yield advanced["validate_rendered_clip"](expected, result)
+}
+
 export craft health_contract() {
     yield {
         "application_logic": "Reaper .rpr",
@@ -64,6 +118,12 @@ export craft health_contract() {
         "host_response_schema": "dind.host_response.v1",
         "provider_calls": "permissioned_host_adapter_required",
         "video_generation_in_reference_runtime": false,
-        "media_completion": "requires_verified_host_evidence"
+        "media_completion": "requires_verified_host_evidence",
+        "advanced_engine_entry_point": "src/ai_video_v4/dind_main.rpr",
+        "advanced_engine_version": "4.1.0",
+        "prompt_schema": "dind.ai_storyboard_request.v1",
+        "advanced_plan_schema": "dind.video_generation_plan.v1",
+        "prompt_to_video": "host_storyboard_then_provider_generation",
+        "generic_provider": "generic.async.http.v1"
     }
 }
