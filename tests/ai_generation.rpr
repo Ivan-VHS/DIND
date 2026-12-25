@@ -162,6 +162,74 @@ make generation_plan := generation["dind_generation_plan"](job, required_generat
 assert(generation_plan[0] == "READY_TO_SUBMIT", "explicit host grants permit submission planning")
 assert(generation_plan[2].dispatch_started == false and generation_plan[2].state == "plan-only", "a preflight plan never claims inference has run")
 
+# A host completion must match the requested frame contract and pass a caller-defined QA policy.
+make quality_policy := {
+    "schema": "dind.generation-quality-policy.v1",
+    "version": 1,
+    "min_character_identity_score": 0.9,
+    "min_silhouette_stability_score": 0.9,
+    "min_pose_consistency_score": 0.85,
+    "max_flicker_score": 0.12,
+    "max_window_seam_score": 0.15,
+    "min_reference_similarity_score": 0.85
+}
+make quality_report := {
+    "schema": "dind.generation-quality.v1",
+    "version": 1,
+    "frame_count": 48,
+    "character_identity_score": 0.95,
+    "silhouette_stability_score": 0.94,
+    "pose_consistency_score": 0.91,
+    "flicker_score": 0.03,
+    "window_seam_score": 0.08,
+    "reference_similarity_score": 0.92
+}
+assert(generation["dind_generation_quality_report_valid"](quality_report, 48), "quality report is tied to the full rendered frame span")
+assert(generation["dind_generation_quality_gate"](quality_report, quality_policy, 48)[0] == "PASS", "all configured temporal quality thresholds pass")
+make weak_quality_report := {
+    "schema": "dind.generation-quality.v1",
+    "version": 1,
+    "frame_count": 48,
+    "character_identity_score": 0.55,
+    "silhouette_stability_score": 0.6,
+    "pose_consistency_score": 0.5,
+    "flicker_score": 0.8,
+    "window_seam_score": 0.7,
+    "reference_similarity_score": 0.4
+}
+make weak_quality_gate := generation["dind_generation_quality_gate"](weak_quality_report, quality_policy, 48)
+assert(weak_quality_gate[0] == "BLOCKED" and size(weak_quality_gate[1]) == 6, "identity, silhouette, pose, flicker, seam and reference thresholds fail closed")
+make host_result := {
+    "state": "completed",
+    "job_id": "anime-shot-001",
+    "frame_sequence_uri": "renders/scene-001/frame-%06d.png",
+    "manifest_uri": "renders/scene-001/manifest.json",
+    "produced_frame_count": 48,
+    "fps_num": 24,
+    "fps_den": 1,
+    "width": 1920,
+    "height": 1080,
+    "quality_report": quality_report
+}
+make accepted_host_result := generation["dind_generation_execution_result"](generation_plan[2], host_result, quality_policy)
+assert(accepted_host_result[0] == "OK", "complete host result is accepted")
+assert(accepted_host_result[1].status == "completed_quality_pass", "completed output is admitted only after its quality report passes")
+assert(accepted_host_result[1].metadata_complete == true, "frame metadata and artifact references are complete")
+make short_host_result := {
+    "state": "completed",
+    "job_id": "anime-shot-001",
+    "frame_sequence_uri": "renders/scene-001/frame-%06d.png",
+    "manifest_uri": "renders/scene-001/manifest.json",
+    "produced_frame_count": 47,
+    "fps_num": 24,
+    "fps_den": 1,
+    "width": 1920,
+    "height": 1080,
+    "quality_report": quality_report
+}
+assert(generation["dind_generation_execution_result"](generation_plan[2], short_host_result, quality_policy)[0] == "ERR", "partial frame sequence cannot be reported as a completed shot")
+
+
 # Sequence metadata and a padded sprite atlas.
 make manifest := {
     "schema": "dind.frame-sequence.v1",
