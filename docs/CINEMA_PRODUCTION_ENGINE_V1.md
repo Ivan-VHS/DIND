@@ -15,7 +15,7 @@ Reaper owns application logic, project decisions, validation, timeline construct
 5. Chunked frame-sequence generation. Every chunk carries its frame range, seed, keyframe dependencies and continuity dependency on the preceding chunk.
 6. Temporal QC for identity, anatomy, flicker, motion, camera, style and environment.
 7. QC-gated shot compositing.
-8. Master encoding and post-encode decode verification.
+8. Master encoding and post-encode decode verification (`render.timeline`, followed by `render.master_qc`).
 
 ## Provider profile
 
@@ -30,10 +30,11 @@ A provider profile is a Reaper data object with these fields:
     "max_frames_per_job": 24,
     "capabilities": [
         "image.keyframe_generation",
-        "video.image_to_video",
-        "vision.temporal_qc",
-        "compositing.graph_render",
-        "media.encode_mux"
+        "animation.frame_generation",
+        "video.temporal_analysis",
+        "compositing.graph",
+        "render.timeline",
+        "render.master_qc"
     ]
 }
 ~~~
