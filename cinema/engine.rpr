@@ -40,6 +40,7 @@ export craft cinema_pipeline_stages() {
 
 export craft cinema_project_valid(project) {
     when len(project["project_id"]) == 0 { yield false }
+    when len(project["output_path"]) == 0 { yield false }
     when project["fps"] < 1 or project["fps"] > 240 { yield false }
     when project["width"] < 64 or project["width"] > 16384 { yield false }
     when project["height"] < 64 or project["height"] > 16384 { yield false }
