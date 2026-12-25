@@ -136,6 +136,8 @@ export craft build_identity_stage(request, image_model_id) {
             "character_id": character["id"],
             "identity_lock": lock,
             "imageforge_job": job_result[1],
+            "provider_prompt": job_result[1]["job"]["request"]["body"]["prompt"],
+            "provider_negative_prompt": job_result[1]["job"]["request"]["body"]["negative_prompt"],
             "required_outputs": ["front", "three_quarter", "profile", "back", "expression_strip"],
             "review_gate": "HUMAN_IDENTITY_APPROVAL_REQUIRED",
             "automatic_reference_promotion": false
@@ -224,6 +226,8 @@ export craft build_keyframe_image_jobs(request, shot, character_lock, image_mode
             "phase": keyframe["id"],
             "prompt_layers": build_prompt_layers(request, shot, character_lock),
             "generation_job": job_result[1],
+            "provider_prompt": job_result[1]["job"]["request"]["body"]["prompt"],
+            "provider_negative_prompt": job_result[1]["job"]["request"]["body"]["negative_prompt"],
             "approval_required": true,
             "approval_status": "PENDING"
         })
@@ -299,6 +303,8 @@ export craft build_shot_production_card(request, shot, previous_shot_id, image_m
     make composite := compositing["build_composite_plan"](legacy_shot)
     make vfx := compositing["build_vfx_simulation_request"](legacy_shot)
     make prompt := video["preview_shot_prompt"](legacy_project, legacy_shot)
+    make motion_positive_prompt := request["project"]["visual_bible"] ++ ". Canonical character design: " ++ character_lock["canonical_design"] ++ ". Face: " ++ character_lock["face"] ++ ". Body: " ++ character_lock["body"] ++ ". Silhouette: " ++ character_lock["silhouette"] ++ ". Costume: " ++ character_lock["costume"] ++ ". Palette: " ++ character_lock["palette"] ++ ". Scene: " ++ shot["scene_prompt"] ++ ". Action: " ++ shot["prompt"] ++ ". Camera: " ++ shot["camera_prompt"] ++ ". Lighting: " ++ shot["lighting_prompt"] ++ ". Motion: " ++ shot["motion_prompt"] ++ ". Preserve exact identity, props, costume, screen direction, first pose and last pose."
+    make motion_negative_prompt := request["negative_prompt"] ++ ", " ++ shot["negative_prompt"] ++ ", face morphing, identity drift, altered costume, temporal flicker, extra limbs, broken anatomy, unstable camera axis"
     make keyframe_jobs := build_keyframe_image_jobs(request, shot, character_lock, image_model_id)
     when len(keyframe_jobs) > 0 and keyframe_jobs[0] == "ERR" {
         yield keyframe_jobs
@@ -320,6 +326,8 @@ export craft build_shot_production_card(request, shot, previous_shot_id, image_m
         "motion_route": {
             "mode": shot["render_mode"],
             "provider_operation": provider_operation,
+            "positive_prompt": motion_positive_prompt,
+            "negative_prompt": motion_negative_prompt,
             "provider_id": "comfyui.local.server.v1",
             "first_frame_required": true,
             "last_frame_required": true,
