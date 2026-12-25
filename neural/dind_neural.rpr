@@ -22,14 +22,36 @@ export craft provider_catalog() {
             "contract": "rvoid.request.v1"
         },
         {
+            "provider_id": "reaper.neural.systems.v1",
+            "family": "dense_feed_forward",
+            "modalities": ["tabular"],
+            "tasks": ["dense_predict"],
+            "runtime_state": "reaper_source_contract_present",
+            "model_state": "model_record_or_bound_checkpoint_required",
+            "execution": "local_only",
+            "contract": "reaper.neural-network.v1"
+        },
+        {
             "provider_id": "reaper.neural.reference.v1",
             "family": "classical_neural_models",
             "modalities": ["tabular", "sequence"],
-            "tasks": ["classification", "regression", "reconstruction", "embedding"],
-            "runtime_state": "cpu_reference_present",
+            "tasks": ["tabular_classify", "tabular_regress", "sequence_predict", "reconstruct", "cluster"],
+            "runtime_state": "python_cpu_reference_present",
+            "runtime_api": "reaper.neural",
+            "runtime_framework": "shared_rank2_tensor_and_autodiff_core",
             "model_state": "operator_supplied_or_trained",
+            "model_families": [
+                {"model_id": "balam", "name": "Balam", "architecture": "dense_feed_forward", "tasks": ["tabular_classify", "tabular_regress"]},
+                {"model_id": "chinch_sopio_m", "name": "Chinch Sopio-M", "architecture": "fixed_window_elman_recurrent", "tasks": ["sequence_predict"]},
+                {"model_id": "jjuuy", "name": "JJUUy", "architecture": "dense_encoder_decoder", "tasks": ["reconstruct"]},
+                {"model_id": "bell_ami", "name": "Bell AMI", "architecture": "gaussian_radial_basis", "tasks": ["tabular_classify", "tabular_regress"]},
+                {"model_id": "u_men_yart", "name": "U men YART", "architecture": "residual_dense", "tasks": ["tabular_classify", "tabular_regress"]},
+                {"model_id": "soni_spros", "name": "Soni Spros", "architecture": "one_dimensional_self_organizing_map", "tasks": ["cluster"]},
+                {"model_id": "pbravanchio", "name": "Pbravanchio", "architecture": "gated_dense", "tasks": ["tabular_classify", "tabular_regress"]},
+                {"model_id": "evanjelly", "name": "EVANJELLY", "architecture": "joint_balam_ensemble", "tasks": ["tabular_classify", "tabular_regress"]}
+            ],
             "execution": "local_only",
-            "contract": "reaper.neural-network.v1"
+            "contract": "reaper.neural-frameworks.v1"
         },
         {
             "provider_id": "reaper.rcf.reference.v1",
@@ -132,17 +154,31 @@ export craft route_for(task, modality) {
             "required_capabilities": ["compute.tensor", "mem.region"]
         }]
     }
-    when (task == "tabular_classify" or task == "tabular_regress" or task == "sequence_predict" or task == "reconstruct") and
-         (modality == "tabular" or modality == "sequence") {
+    when task == "dense_predict" and modality == "tabular" {
         yield ["OK", {
-            "provider_id": "reaper.neural.reference.v1",
-            "model_family": "classical_neural_models",
-            "input_modality": modality,
+            "provider_id": "reaper.neural.systems.v1",
+            "model_family": "dense_feed_forward",
+            "reaper_task": "infer",
+            "input_modality": "tabular",
             "output_kind": "prediction",
             "execution": "local_only",
             "model_artifact_required": true,
             "tokenizer_artifact_required": false,
             "required_capabilities": ["compute.tensor", "mem.region"]
+        }]
+    }
+    when (task == "tabular_classify" or task == "tabular_regress" or task == "sequence_predict" or task == "reconstruct" or task == "cluster") and
+         (modality == "tabular" or modality == "sequence") {
+        yield ["OK", {
+            "provider_id": "reaper.neural.reference.v1",
+            "model_family": "classical_neural_models",
+            "input_modality": modality,
+            "output_kind": "prediction_or_embedding",
+            "execution": "local_only",
+            "model_artifact_required": true,
+            "tokenizer_artifact_required": false,
+            "required_capabilities": ["compute.tensor", "mem.region"],
+            "model_catalog_required": true
         }]
     }
     when (task == "tensor_matmul" or task == "tensor_softmax" or task == "tensor_attention" or
