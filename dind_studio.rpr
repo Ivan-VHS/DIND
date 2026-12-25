@@ -25,3 +25,5 @@ export craft validate_neural_request(request) { yield studio["validate_neural_re
 export craft prepare_neural_inference(request, model) { yield studio["prepare_neural_inference"](request, model) }
 export craft validate_neural_result(expected, result) { yield studio["validate_neural_result"](expected, result) }
 export craft prepare_neural_training(model, dataset, policy, approval) { yield studio["prepare_neural_training"](model, dataset, policy, approval) }
+
+export craft prepare_neural_tensor_action(request, operation, operand_refs, output_ref, output_shape) { yield studio["prepare_neural_tensor_action"](request, operation, operand_refs, output_ref, output_shape) }
