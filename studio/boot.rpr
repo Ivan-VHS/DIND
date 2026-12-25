@@ -1,4 +1,5 @@
 import "../core/capabilities.rpr" as capabilities
+import "../generation/orchestrator.rpr" as generation
 import "layout.rpr" as layout
 
 craft needs_backend(item) {
@@ -11,14 +12,15 @@ export craft startup_report() {
     yield [
         "contract-ready",
         len(declared),
-        len(gates :: filter(needs_backend))
+        len(gates :: filter(needs_backend)),
+        len(generation.generation_runtime_state())
     ]
 }
 
 export craft application_identity() {
-    yield ["DIND", "Digital Image & Narrative Director", "1.0.0", "Reaper"]
+    yield ["DIND", "Digital Image & Narrative Director", "1.1.0", "Reaper"]
 }
 
 export craft startup_valid() {
-    yield size(application_identity()) == 4 and len(layout.panel_catalog()) >= 7
+    yield size(application_identity()) == 4 and layout.panel_catalog_valid() and len(generation.generation_runtime_state()) == 9
 }
