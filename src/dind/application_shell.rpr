@@ -1,3 +1,9 @@
+import "project.rpr" as dind_project
+
+craft dind_text_valid(value) {
+    yield dind_project["dind_text_valid"](value)
+}
+
 # DIND studio shell model v1.
 # The native window host owns pixels, input, accessibility and OS integration.
 
