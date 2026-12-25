@@ -1,24 +1,9 @@
-# DIND Editorial Noir design system.
-# Built for long-form creative work: calm surfaces, sharp hierarchy, one signal color.
+import "brand.rpr" as brand
 
+# Editorial Noir design system: typography, rhythm, shape and motion.
+# Color authority stays in brand.rpr so Mora/Duck and DIND remain coherent.
 export craft color_tokens() {
-    yield [
-        ["canvas", "#090A0B"],
-        ["surface", "#101214"],
-        ["surface-raised", "#171A1D"],
-        ["surface-floating", "#202428"],
-        ["line-subtle", "#24292D"],
-        ["line-strong", "#343B40"],
-        ["text-primary", "#F5F6F7"],
-        ["text-secondary", "#A2A9AE"],
-        ["text-tertiary", "#737B81"],
-        ["signal-yellow", "#F4D62B"],
-        ["signal-yellow-soft", "#5B501B"],
-        ["success", "#80C995"],
-        ["warning", "#E6AB55"],
-        ["danger", "#E77777"],
-        ["info", "#85B9E8"]
-    ]
+    yield brand.theme_tokens()
 }
 
 export craft typography_tokens() {
@@ -34,26 +19,11 @@ export craft typography_tokens() {
 }
 
 export craft spacing_tokens() {
-    yield [
-        ["unit", 4],
-        ["xs", 4],
-        ["sm", 8],
-        ["md", 12],
-        ["lg", 16],
-        ["xl", 24],
-        ["2xl", 32],
-        ["3xl", 48]
-    ]
+    yield [["unit", 4], ["xs", 4], ["sm", 8], ["md", 12], ["lg", 16], ["xl", 24], ["2xl", 32], ["3xl", 48]]
 }
 
 export craft shape_tokens() {
-    yield [
-        ["panel", 10],
-        ["card", 8],
-        ["control", 6],
-        ["pill", 999],
-        ["hairline", 1]
-    ]
+    yield [["panel", 10], ["card", 8], ["control", 6], ["pill", 999], ["hairline", 1]]
 }
 
 export craft motion_tokens() {
@@ -68,5 +38,5 @@ export craft motion_tokens() {
 }
 
 export craft design_system_valid() {
-    yield len(color_tokens()) >= 12 and len(typography_tokens()) == 7 and len(spacing_tokens()) == 8
+    yield brand.brand_contract_valid() and len(color_tokens()) == 8 and len(typography_tokens()) == 7 and len(spacing_tokens()) == 8 and len(shape_tokens()) == 5 and len(motion_tokens()) == 6
 }
