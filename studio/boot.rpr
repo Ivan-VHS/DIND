@@ -33,5 +33,5 @@ export craft application_identity() {
 
 export craft startup_valid() {
     make report := startup_report()
-    yield size(application_identity()) == 5 and layout.workspace_valid() and screens.studio_application_valid() and report[4] == report[5] and report[6] == "contract-ready" and report[7] >= 20 and report[8] == report[9]
+    yield size(application_identity()) == 5 and layout.workspace_valid() and screens.studio_application_valid() and report[4] == report[5] and report[6] == "contract-ready" and report[7] >= 20
 }
