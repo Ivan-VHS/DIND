@@ -1,71 +1,62 @@
 # DIND — Digital Image & Narrative Director
 # Canonical source repository: Reaper (.rpr) only.
 #
-# STUDIO MISSION
-# One production workspace for anime, frame-by-frame animation, motion design,
-# video editing, CGI, compositing, VFX, AI-assisted generation and delivery.
+# PRODUCT
+# A cinematic production workspace for anime, frame animation, motion design,
+# editing, AI-assisted video creation, compositing, CGI and finishing.
 #
 # SOURCE POLICY
-# - Tracked source, contracts, tests, examples and documentation modules are .rpr.
-# - Reaper owns all application and domain logic.
-# - Other languages are not accepted as parallel application implementations.
-# - Native codecs, GPU execution, AI inference, windowing and durable storage
-#   remain explicit host capabilities until a backend is implemented and tested.
+# - All tracked project source, contracts, tests and product documentation are .rpr.
+# - Reaper owns application logic, workflow policy and semantic UI descriptors.
+# - No parallel Python / JavaScript / TypeScript / C / C++ / Rust implementation.
+# - Native GPU, windowing, codecs, inference and persistent storage remain explicit
+#   host capabilities; declared capability is never misrepresented as executed.
 #
-# DIRECTORY CONTRACT
-# core/          shared results, limits and capability contracts
-# studio/        brand tokens, workspace layout, boot and command routing
+# REPOSITORY MAP
+# core/          results, limits and capability maturity
+# studio/        brand, design system, UI screens, layout, workspaces and UX QA
 # project/       project, scene, shot and sequence models
-# timeline/      rational timebase, tracks, clips, keyframes and edit policy
-# animation/     drawings, exposure, interpolation, rigs and cameras
+# timeline/      rational timebase, tracks, clips, keyframes and edit operations
+# animation/     drawing metadata, exposure, interpolation, rigs and cameras
 # story/         storyboard and shot planning
 # media/         asset metadata, import, proxy and audio clip contracts
-# generation/    prompts, provider routing, requests, consistency and queues
-# compositing/   layers, node graph, masks and color declarations
-# render/        settings, queue, validation and export contracts
+# generation/    video brief, shot director, model routing, prompt and audio plan
+# compositing/   layers, node graph, masks and color contracts
+# render/        settings, queue, validation and export profiles
 # pipeline/      production stages and delivery gates
 # storage/       manifests and recovery snapshots
-# security/      workspace path and resource policies
-# integrations/  versioned boundaries to sibling repositories
+# security/      workspace path and destructive action policy
+# integrations/  versioned boundaries to the Ivan-VHS project family
 # tests/         executable Reaper assertions
-# examples/      native .rpr project examples
-# docs/          Reaper-native product and production documentation
+# examples/      native .rpr production examples
+# docs/          Reaper-native product and production vision
 #
-# STUDIO SURFACE
-# Top bar: project identity, save state, undo/redo, playback, render, delivery.
-# Left rail: media, storyboard, shots, assets, layers, effects and generators.
-# Center: large viewer/canvas with guides, safe areas and frame navigation.
-# Bottom: multitrack timeline, exposure sheet, audio lanes and render jobs.
-# Right: context inspector, transforms, color, keyframes and selected nodes.
-# Footer: diagnostics, task states, cache and resource telemetry.
+# VISUAL DIRECTION — CINEMATIC NOIR
+# Deep black surfaces, crisp white content, restrained gray metadata and one
+# signal-yellow accent. Yellow is reserved for selection, focus and primary
+# actions. The viewer and timeline lead the hierarchy; panels stay quiet.
+# Inter Display carries hierarchy; IBM Plex Mono carries frame/timecode data.
+# Use a 4px spacing rhythm, thin separators, compact metadata and low-noise motion.
 #
-# VISUAL SYSTEM — CINEMATIC NOIR
-# Canvas #080808; surfaces #151515 / #202020; primary text #FFFFFF;
-# secondary text #A7A7A7; signal #F4D21F; borders #363636; danger #D64A4A.
-# Yellow is reserved for selection, focus and primary actions. Keep the viewer
-# and timeline dominant; prefer thin separators, compact metadata and low noise.
+# WORKSPACE MODES
+# Overview / Edit / Animate / Generate / Composite / Deliver.
+# The inspector follows selection. The viewer remains image-first.
+# Timeline lanes distinguish video, images, animation exposure and audio.
+#
+# ACCESSIBILITY
+# Keyboard-first workflows, visible focus, readable labels, non-color status
+# signals, scalable panels and a reduced-motion mode are product requirements.
 #
 # CAPABILITY HONESTY
-# Reaper modules define project, timing, animation and workflow contracts.
-# A contract is not a native decoder, GPU compositor, codec, inference host,
-# realtime audio engine or production renderer. Track these as separate gates.
+# Reaper modules implement domain contracts, semantic screens and deterministic
+# validation. Native viewer, frame rasterizer, GPU compositor, codecs, audio
+# device, AI inference and production renderer require separate qualified hosts.
 #
 # ENTRY
-# Reaper source entry point: main.rpr
-# Studio identity: studio/brand.rpr
-# Workspace layout: studio/layout.rpr
-# Production blueprint: docs/production_vision.rpr
+# main.rpr
 #
 export craft repository_profile() {
-    yield [
-        "DIND",
-        "Digital Image & Narrative Director",
-        "CINEMATIC NOIR",
-        "Reaper",
-        ".rpr",
-        "dind.source.v1",
-        "source-only"
-    ]
+    yield ["DIND", "Digital Image & Narrative Director", "CINEMATIC NOIR", "Reaper", ".rpr", "dind.source.v1", "source-only"]
 }
 
 export craft repository_departments() {
@@ -76,7 +67,7 @@ export craft repository_departments() {
         ["editing", "Video / image / audio timeline"],
         ["cgi", "Scene / camera / lighting / render adapters"],
         ["compositing", "Layers / graph / masks / color"],
-        ["generation", "Prompt / model routing / references / consistency"],
+        ["generation", "Prompt / model routing / references / continuity"],
         ["audio", "Dialogue / Foley / music / mix planning"],
         ["finishing", "Render validation / delivery / QC"]
     ]
