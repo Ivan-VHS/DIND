@@ -167,3 +167,12 @@ Run these commands in a DIND session:
 The smoke test verifies module contracts and deterministic procedural outputs. It does not claim that a GPU render, audio DSP export, model inference, device change, frame playback or GitHub merge occurred. A peer operation still needs its dedicated native adapter, verified artifact/provenance and explicit authorization.
 
 For local peer-runtime testing, check out the required peer repositories beside DIND at the pinned revisions recorded in .github/workflows/dind-rpr.yml. The full inventory and limitations are documented in docs/PEER_RUNTIME_BRIDGE.md.
+
+
+## Anime generation and sequence planning
+
+The Reaper-native anime generation layer is available through the anime-plan command. It reads a DIND generation-job JSON data document, validates its prompt blueprint, conditioning references, anchors, action phases, temporal windows, rational frame rate and bounded model profile, then writes a plan-only manifest.
+
+The planner supports declared diffusion and flow-matching profiles, locked-anchor or controlled-jitter seeds, pose/depth/canny/reference-atlas/LoRA conditioning, overlapping temporal windows and explicit frame-sequence/sprite-atlas export requirements. It lists every host capability needed by the requested job and remains blocked until an actual generation host is bound.
+
+The command does not load weights, run ControlNet, generate frames, execute optical flow, write PNG/EXR/WebP files, or build a final movie. The tests/ai_generation.rpr fixture covers the prompt compiler, generation-job validation, temporal windows, seed policy, host-admission states, sequence manifests and atlas geometry.
