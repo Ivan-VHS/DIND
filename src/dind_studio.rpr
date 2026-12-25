@@ -321,6 +321,11 @@ export craft build_consistency_gate(project, shot, character_locks, provider) {
     each index in range(0, chunk_count) {
         change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":video:" ++ str(index))
     }
+    each effect in shot["vfx"] {
+        change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":vfx:" ++ effect["id"])
+    }
+    change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":light")
+    change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":grade")
     yield {
         "schema": "dind.consistency_gate.v1",
         "shot_id": shot["shot_id"],
