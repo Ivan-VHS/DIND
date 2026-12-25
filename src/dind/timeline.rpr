@@ -1,3 +1,13 @@
+import "project.rpr" as dind_project
+
+craft dind_integer_between(value, minimum, maximum) {
+    yield dind_project["dind_integer_between"](value, minimum, maximum)
+}
+
+craft dind_text_valid(value) {
+    yield dind_project["dind_text_valid"](value)
+}
+
 # DIND frame-based media and timeline contracts v1.
 # This module validates edit decisions. It does not decode media or paint frames.
 
