@@ -56,6 +56,15 @@ make clip_result := core["dind_clip_add"](
 assert(clip_result[0] == "OK", "clip creation")
 change state := clip_result[1]
 assert(core["dind_state_valid"](state), "timeline and asset references validate")
+assert(app["dind_timeline_overlap_count"](state) == 0, "one clip has no overlap")
+
+make overlap_result := core["dind_clip_add"](
+    state, "clip-002", "track-001", "shot-001", "asset-001",
+    180, 60, 240, 1
+)
+assert(overlap_result[0] == "OK", "second clip creation")
+change state := overlap_result[1]
+assert(app["dind_timeline_overlap_count"](state) == 1, "overlapping half-open intervals are detected")
 
 make departments := [
     "storyboard", "layout", "key_animation", "inbetween",
@@ -125,7 +134,7 @@ assert(manifest_result[1][9] == "manifest_only", "delivery manifest is not a ren
 assert(core["dind_state_valid"](state), "final state validates")
 make summary := core["dind_project_summary"](state)
 assert(summary[3] == 1 and summary[4] == 1, "scene and shot counts")
-assert(summary[5] == 1 and summary[6] == 1, "track and clip counts")
+assert(summary[5] == 1 and summary[6] == 2, "track and clip counts")
 assert(summary[8] == 8 and summary[9] == 1, "department tasks and review counts")
 assert(summary[10] == 1 and summary[11] == 1, "planned but blocked render count")
 

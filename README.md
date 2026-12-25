@@ -23,7 +23,7 @@ Create a project, choose an exact frame rate and resolution, then use the comman
 - delivery — project delivery manifest.
 - save, help, quit — session commands.
 
-Project files are versioned JSON data written by the Reaper host's explicit write_json service. Timeline positions are integer frame indices. Frame-rate declarations are rational (including 24000/1001, 30000/1001 and 60000/1001).
+Project files are versioned JSON data written by the Reaper host's explicit write_json service. Timeline positions are integer frame indices. Frame-rate declarations are rational (including 24000/1001, 30000/1001 and 60000/1001). Timecode helpers use nominal integer frame rates; SMPTE drop-frame notation is not implemented.
 
 ## Implemented in this repository
 

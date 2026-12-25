@@ -91,11 +91,13 @@ export craft dind_print_show(state) {
 
 export craft dind_timeline_overlap_count(state) {
     vary overlaps := 0
-    each first in state[6] {
-        each second in state[6] {
-            when first[1] < second[1] and first[2] == second[2] and
-                 first[5] < second[5] + second[6] and
-                 second[5] < first[5] + first[6] {
+    each index in range(0, size(state[6])) {
+        each other in range(index + 1, size(state[6])) {
+            make first_clip := state[6][index]
+            make second_clip := state[6][other]
+            when first_clip[2] == second_clip[2] and
+                 first_clip[5] < second_clip[5] + second_clip[6] and
+                 second_clip[5] < first_clip[5] + first_clip[6] {
                 change overlaps := overlaps + 1
             }
         }
