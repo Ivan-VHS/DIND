@@ -10,7 +10,6 @@ import "ai_video_v4/dind_quality.rpr" as quality
 import "ai_video_v4/dind_anatomy.rpr" as anatomy
 import "ai_video_v4/dind_compositing.rpr" as compositing
 import "ai_video_v4/dind_nle.rpr" as nle
-import "ai_video_v1/dind_manifest.rpr" as legacy_manifest
 import "ai_image_v1/dind_imageforge.rpr" as imageforge
 
 make DIND_HYBRID_SCHEMA := "dind.hybrid_production_plan.v1"
@@ -159,6 +158,10 @@ export craft build_identity_stage(request, image_model_id) {
 }
 
 export craft build_prompt_layers(request, shot, character_lock) {
+    vary fps_mode := "CINEMA_VIDEO_24FPS"
+    when shot["render_mode"] == "handdrawn_keyframes" {
+        change fps_mode := "HANDDRAWN_KEYFRAMES_12FPS_ON_TWOS"
+    }
     yield {
         "A_identity_style_lock": {
             "character_id": character_lock["character_id"],
@@ -178,7 +181,7 @@ export craft build_prompt_layers(request, shot, character_lock) {
         "C_shot_cinematography": {
             "framing_camera": shot["camera_prompt"],
             "lens_profile": "virtual_35mm_anime_cinema",
-            "fps_mode": shot["render_mode"] == "cinema_video" ? "CINEMA_VIDEO_24FPS" : "HANDDRAWN_KEYFRAMES_12FPS_ON_TWOS"
+            "fps_mode": fps_mode
         },
         "D_motion_phase_performance": {
             "action": shot["motion_prompt"],
@@ -203,7 +206,7 @@ export craft build_keyframe_image_jobs(request, shot, character_lock, image_mode
             "expression": "preserve the acting intent and canonical facial construction",
             "frame_intent": keyframe["id"]
         }
-        make job_result := imageforge["compile_shot_keyframe_image_job"](
+        make job_result := video["build_shot_keyframe_image_job"](
             request["project"]["project_id"],
             request["project"],
             shot_for_imageforge,
@@ -297,6 +300,12 @@ export craft build_shot_production_card(request, shot, previous_shot_id, image_m
     make vfx := compositing["build_vfx_simulation_request"](legacy_shot)
     make prompt := video["preview_shot_prompt"](legacy_project, legacy_shot)
     make keyframe_jobs := build_keyframe_image_jobs(request, shot, character_lock, image_model_id)
+    vary provider_operation := "video_i2v"
+    vary animation_exposure := "24fps"
+    when shot["render_mode"] == "handdrawn_keyframes" {
+        change provider_operation := "animation"
+        change animation_exposure := "12fps_on_twos"
+    }
     yield {
         "schema": "dind.hybrid_shot_card.v1",
         "shot_id": shot["id"],
@@ -307,14 +316,14 @@ export craft build_shot_production_card(request, shot, previous_shot_id, image_m
         "keyframe_jobs": keyframe_jobs,
         "motion_route": {
             "mode": shot["render_mode"],
-            "provider_operation": shot["render_mode"] == "cinema_video" ? "video_i2v" : "animation",
+            "provider_operation": provider_operation,
             "provider_id": "comfyui.local.server.v1",
             "first_frame_required": true,
             "last_frame_required": true,
             "identity_reference_required": true,
             "intermediate_phase_keys_required": shot["render_mode"] == "handdrawn_keyframes",
             "fps": fps,
-            "animation_exposure": shot["render_mode"] == "handdrawn_keyframes" ? "12fps_on_twos" : "24fps",
+            "animation_exposure": animation_exposure,
             "frame_count": shot["duration_frames"],
             "chunk_plan": chunks[1],
             "dependency_policy": "short_chunks_with_canonical_identity_reference"
