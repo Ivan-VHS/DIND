@@ -31,6 +31,7 @@ assert(plan[0] == "PLAN_READY", "image generation must produce a host plan")
 assert(plan[1]["job"]["provider_id"] == "reaper.imageforge.local.v1", "local Reaper provider must be selected")
 assert(plan[1]["job"]["execution_status"] == "HOST_ACTION_REQUIRED", "planning must not claim inference ran")
 assert(plan[1]["job"]["request"]["path"] == "/v1/generations", "the canonical local endpoint must be used")
+assert(plan[1]["job"]["request"]["headers"]["Idempotency-Key"] == "film_001:shot_010:keyframe:4242", "submission must use a stable idempotency key")
 assert(plan[1]["asset_status"] == "GENERATED_CANDIDATE_REVIEW_REQUIRED", "generated candidates must not auto-publish")
 
 make invalid_batch := {
