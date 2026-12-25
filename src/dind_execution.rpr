@@ -1,0 +1,116 @@
+# Reaper-only DIND execution request authoring.
+# The host adapter is limited to provider transport and media I/O.
+
+export craft execution_version() {
+    yield "1.1.0"
+}
+
+export craft build_render_execution(plan_result, execution_id, approvals) {
+    when plan_result[0] != "PLAN_READY" {
+        yield ["ERR", "DIND-EXEC-001: only a validated PLAN_READY plan can be submitted"]
+    }
+    when length(execution_id) == 0 {
+        yield ["ERR", "DIND-EXEC-002: execution_id is required"]
+    }
+
+    make plan := plan_result[1]
+    vary tasks := []
+
+    each model_job in plan["character_bible"]["model_sheet_jobs"] {
+        change tasks := push(tasks, {
+            "kind": "image",
+            "role": "character_model_sheet",
+            "character_id": model_job["payload"]["character_lock"]["character_id"],
+            "job": model_job
+        })
+    }
+
+    each shot_plan in plan["shot_plans"] {
+        each keyframe_job in shot_plan["keyframes"]["jobs"] {
+            change tasks := push(tasks, {
+                "kind": "image",
+                "role": "keyframe",
+                "shot_id": shot_plan["shot_id"],
+                "frame": keyframe_job["payload"]["frame"],
+                "job": keyframe_job
+            })
+        }
+        each chunk in shot_plan["video_chunks"]["chunks"] {
+            change tasks := push(tasks, {
+                "kind": "video",
+                "role": "video_chunk",
+                "shot_id": shot_plan["shot_id"],
+                "chunk_index": chunk["chunk_index"],
+                "depends_on_chunk": chunk["depends_on_chunk"],
+                "job": chunk["job"]
+            })
+        }
+        each vfx_job in shot_plan["vfx_lighting_color"]["vfx_jobs"] {
+            change tasks := push(tasks, {
+                "kind": "vfx",
+                "role": "vfx_layer",
+                "shot_id": shot_plan["shot_id"],
+                "job": vfx_job
+            })
+        }
+        change tasks := push(tasks, {
+            "kind": "vfx",
+            "role": "motivated_lighting",
+            "shot_id": shot_plan["shot_id"],
+            "job": shot_plan["vfx_lighting_color"]["lighting_job"]
+        })
+        change tasks := push(tasks, {
+            "kind": "vfx",
+            "role": "shot_grade",
+            "shot_id": shot_plan["shot_id"],
+            "job": shot_plan["vfx_lighting_color"]["grade_job"]
+        })
+        change tasks := push(tasks, {
+            "kind": "qc",
+            "role": "temporal_consistency",
+            "shot_id": shot_plan["shot_id"],
+            "job": shot_plan["consistency_gate"]["job"]
+        })
+    }
+
+    # Picture encoding and master QC are visual pipeline tasks.
+    # Audio remains external: an operator may pass a manually exported
+    # VentuSample WAV to the host with --audio-file.
+    change tasks := push(tasks, {
+        "kind": "other",
+        "role": "picture_encode_contract",
+        "job": plan["master"]["picture_encode_job"]
+    })
+    change tasks := push(tasks, {
+        "kind": "qc",
+        "role": "visual_master_qc",
+        "job": plan["master"]["master_qc_job"]
+    })
+
+    yield {
+        "schema": "dind.execution_request.v1",
+        "version": "1.1.0",
+        "execution_id": execution_id,
+        "project": plan["project"],
+        "tasks": tasks,
+        "approvals": approvals,
+        "execution_policy": {
+            "application_logic": "Reaper",
+            "host_adapter_role": "provider_transport_and_media_io_only",
+            "task_order_is_authoritative": true,
+            "video_chunk_handoff": "previous_chunk_final_frame",
+            "bounded_repairs": 2,
+            "audio_owner": "VentuSample",
+            "audio_input_policy": "explicit_manually_exported_wav_only",
+            "publish_policy": "never_auto_publish"
+        },
+        "execution_status": "AWAITING_APPROVAL_OR_HOST_EXECUTION"
+    }
+}
+
+export craft write_render_execution(execution_request, output_path) {
+    when execution_request["schema"] != "dind.execution_request.v1" {
+        yield ["ERR", "DIND-EXEC-004: invalid execution request schema"]
+    }
+    yield write_json(output_path, execution_request)
+}

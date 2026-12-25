@@ -4,7 +4,7 @@
 import "../src/dind_main.rpr" as dind
 
 make request := {
-    "schema": "dind.video_request.v1",
+    "schema": "dind.video_request.v2",
     "project_id": "dind_film_demo",
     "request_id": "film_prompt_0001",
     "prompt": "A young pilot discovers an abandoned orbital garden and must restore its failing ecosystem before sunrise.",
@@ -34,7 +34,6 @@ make request := {
     "motion_prompt": "consistent character motion, physically plausible low-gravity movement",
     "color_prompt": "cool orbital shadows, warm plant highlights, controlled film contrast",
     "mood": "wonder, urgency, hope",
-    "audio_mode": "full",
     "consistency_check": true,
     "repair_flicker": true,
     "upscale": false,

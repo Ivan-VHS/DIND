@@ -31,24 +31,26 @@
     {
       "repository": "Reaper",
       "url": "https://github.com/Ivan-VHS/Reaper",
-      "role": "DIND pipeline scripting and typed render-graph authoring",
-      "mode": "optional .rpr script adapter over canonical Reaper compiler/runtime",
-      "contract": "integrations/reaper/dind_pipeline.rpr",
+      "role": "sole DIND application/control language and render-graph author",
+      "mode": "Reaper-authored production plan and versioned execution request; explicit host adapter executes media transport only",
+      "contract": "integrations/reaper-execution.v1.json",
       "upstream_contracts": [
         "Reaper/LANGUAGE.md",
         "Reaper/language/language-canon.v1.json"
       ],
       "uses": [
-        "pure frame/time calculations",
-        "render job declarations",
-        "automation recipes after verified host bindings"
+        "story and shot direction",
+        "revision-locked character bible",
+        "keyframe and video-chunk jobs",
+        "timeline/dependency graph and approval policy",
+        "deterministic dind.execution_request.v1 generation"
       ],
       "excludes": [
-        "second compiler",
-        "unverified language syntax",
-        "implicit filesystem/device/network effects"
+        "second application planner",
+        "implicit network/process effects in Reaper source",
+        "claiming native AOT parity for host integrations"
       ],
-      "maturity": "script_example_only",
+      "maturity": "reaper_source_and_execution_request_present_host_validation_required",
       "runtime_connected": false
     },
     {
@@ -78,7 +80,7 @@
       "repository": "VentuSample",
       "url": "https://github.com/Ivan-VHS/VentuSample",
       "role": "single owner of audio/DSP, offline sound generation and mixing",
-      "mode": "WAV/stem and manifest exchange; no duplicated audio engine inside DIND",
+      "mode": "WAV/stem and manifest exchange; host accepts an explicitly exported mastered WAV; no duplicated audio engine inside DIND",
       "contract": "integrations/ventusample/audio-exchange.v1.json",
       "upstream_contracts": [
         "VentuSample/docs/ARCHITECTURE.md",
@@ -86,16 +88,16 @@
         "VentuSample/docs/REPORT_ENVELOPE.md"
       ],
       "uses": [
-        "import rendered WAV stems",
-        "attach audio assets to timeline",
-        "receive deterministic generation/export provenance"
+        "manually exported audio WAV and stem import",
+        "audio timeline sync contract",
+        "retain source manifest and generator provenance when supplied"
       ],
       "excludes": [
         "second DSP implementation",
         "audio processing in other peer repositories",
         "claiming prompt-to-audio generation where source documents describe metadata-only prompts"
       ],
-      "maturity": "exchange_contract_defined",
+      "maturity": "file_exchange_supported_automatic_peer_process_not_connected",
       "runtime_connected": false
     },
     {
@@ -159,9 +161,10 @@
       "excludes": [
         "claiming all clips are artist-authored raster sprite sheets",
         "copying fighter art without asset-level provenance",
-        "mixing game combat rules into the editor core"
+        "mixing game combat rules into the editor core",
+        "treating the current skeletal pose-count manifest as finished per-frame raster art"
       ],
-      "maturity": "mapping_defined",
+      "maturity": "motion_contract_and_source_manifest_mapping_only",
       "runtime_connected": false
     },
     {

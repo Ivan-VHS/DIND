@@ -46,7 +46,7 @@ export craft compile_shot_prompt(video_brief, shot) {
     make negative := video_brief[3] ++ " " ++ shot[5]
     make continuity_notes := "profile=" ++ video_brief[4] ++ "; continuity=" ++ shot[7] ++ "; input_mode=" ++ video_brief[5]
     vary seed := shot[10]
-    when seed == 0 { change seed := video_brief[14] }
+    when seed == 0 { change seed := video_brief[13] }
     make packet := [positive, negative, shot[6], continuity_notes, seed]
     when not prompt.prompt_valid(packet) { yield ["error", "DIND-GEN-0202", "Compiled prompt packet is invalid.", []] }
     yield ["ok", packet]
@@ -62,7 +62,7 @@ export craft shot_generation_request(video_brief, shot, model_id) {
     make compiled := compile_shot_prompt(video_brief, shot)
     when compiled[0] != "ok" { yield compiled }
     vary references := shot[11]
-    when len(references) == 0 { change references := video_brief[15] }
+    when len(references) == 0 { change references := video_brief[14] }
     yield ["ok", [
         "request-" ++ shot[0],
         model_id,

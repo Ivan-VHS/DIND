@@ -1,5 +1,6 @@
 # DIND Studio 5.0.0 acceptance test.
 import "../src/dind_studio.rpr" as studio
+import "../src/dind_execution.rpr" as execution
 
 make project := {
     "project_id": "dind_acceptance_001",
@@ -33,10 +34,7 @@ make scene := {
     "dramatic_beat": "The courier notices a distant signal and stops.",
     "location": "rain-soaked old city street",
     "time_of_day": "night",
-    "dialogue": "No dialogue; reserve space for ADR.",
-    "foley": "Wet footsteps and coat movement.",
-    "ambience": "Rain and distant traffic.",
-    "score": "Restrained low strings with a slow pulse."
+    "mood": "noir suspense",
 }
 make shot := {
     "shot_id": "shot_001",
@@ -100,13 +98,6 @@ make grade := {
     "lut_id": "noir_lut",
     "display_transform": "ACES_Rec709"
 }
-make audio := {
-    "sample_rate": 48000,
-    "bit_depth": 24,
-    "channels": 2,
-    "target_lufs": -16,
-    "true_peak_dbfs": -1.5
-}
 make provider := {
     "provider_id": "comfyui.local.server.v1",
     "image_provider_id": "image_host",
@@ -126,7 +117,6 @@ make request := {
     "characters": [character],
     "director": director,
     "grade": grade,
-    "audio": audio,
     "provider": provider,
     "workflow": workflow,
     "delivery": delivery
@@ -143,7 +133,13 @@ make consistency_report := {"revision": 1, "missing_frames": 0, "critical_anatom
 make repair_plan := studio["build_consistency_repair_plan"](shot, consistency_report)
 assert(length(repair_plan["repairs"]) == 5, "consistency failures must create bounded repair actions")
 assert(repair_plan["max_iterations"] == 2, "repair loops must be bounded")
-assert(length(plan[1]["scene_sound_plans"][0]["jobs"]) == 4, "dialogue, Foley, ambience and score must be separate jobs")
-assert(plan[1]["master"]["sound_mix_job"]["job_type"] == "audio.mix_master", "final sound mix must be planned")
 assert(plan[1]["master"]["picture_encode_job"]["job_type"] == "video.encode_picture_master", "picture master must be planned")
+assert(plan[1]["master"]["picture_encode_job"]["payload"]["audio_policy"] == "external_ventusample_assets_only; no_dind_audio_processing", "sound remains external to DIND")
 assert(plan[1]["execution_status"] == "PLAN_READY_NOT_SUBMITTED", "planning must not falsely claim media generation")
+
+make approvals := {"image_generation": false, "video_generation": false, "master_encode": false, "external_provider_calls": false}
+make execution_request := execution["build_render_execution"](plan, "dind_acceptance_001_render", approvals)
+assert(execution_request["schema"] == "dind.execution_request.v1", "Reaper must author the execution request")
+assert(execution_request["execution_policy"]["application_logic"] == "Reaper", "Reaper remains the only application planner")
+assert(execution_request["approvals"]["external_provider_calls"] == false, "external provider calls are disabled by default")
+assert(length(execution_request["tasks"]) > 0, "the execution graph must contain work orders")

@@ -51,7 +51,7 @@ export craft feature_preparation_job(video_brief, request_id, manifest, shots, c
             "continuity_manifest": "dind.continuity-manifest.v1"
         },
         "priority": 60,
-        "seed": video_brief[14],
+        "seed": video_brief[13],
         "fps": video_brief[7] / video_brief[8],
         "fps_num": video_brief[7],
         "fps_den": video_brief[8],
@@ -99,11 +99,11 @@ export craft attach_feature_preparation(manifest, preparation_job) {
     yield ["ok", manifest]
 }
 
-export craft compile_feature_film(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile, request_id, output_path, output_format) {
+export craft compile_feature_film(video_brief, story_plan_value, shots, models, providers, preferred_model_id, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile, request_id, output_path, output_format) {
     when not feature_package_valid(video_brief, shots, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile) {
         yield ["error", "DIND-FEATURE-0103", "Character, world, direction, storyboard coverage or finishing profile failed validation.", []]
     }
-    make base_manifest := orchestrator.generation_host_manifest(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id, request_id, output_path, output_format)
+    make base_manifest := orchestrator.generation_host_manifest(video_brief, story_plan_value, shots, models, providers, preferred_model_id, request_id, output_path, output_format)
     when base_manifest[0] != "ok" { yield base_manifest }
     make preparation := feature_preparation_job(video_brief, request_id, base_manifest[1], shots, character_bibles, world_bibles, creative_direction, storyboard_panels, finishing_profile)
     yield attach_feature_preparation(base_manifest[1], preparation)
@@ -122,7 +122,6 @@ export craft feature_pipeline_state() {
         ["temporal-identity-anatomy-qc", "host-required"],
         ["targeted-repair-loop", "host-required"],
         ["vfx-compositing-and-color-transform", "host-required"],
-        ["dialogue-foley-music-and-mix", "host-required"],
         ["cinema-master-and-delivery-qc", "host-required"]
     ]
 }
