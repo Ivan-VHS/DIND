@@ -1,16 +1,15 @@
-# DIND application entry point.
+# DIND — Reaper source entry point.
 import "studio/boot.rpr" as boot
-import "generation/orchestrator.rpr" as generation
 
 craft main() {
     make report := boot.startup_report()
     emit "DIND — Digital Image & Narrative Director"
-    emit "Application logic: Reaper (.rpr)"
-    emit "Studio contract: " ++ text(report[0])
-    emit "Declared panels: " ++ text(report[1])
+    emit "CINEMATIC NOIR / Reaper .rpr"
+    emit "Studio state: " ++ text(report[0])
+    emit "Workspace panels: " ++ text(report[1])
     emit "Backend gates: " ++ text(report[2])
-    emit "Prompt-to-video stages: " ++ text(report[3])
-    emit "Inference state: " ++ text(generation.generation_dispatch_boundary()[0])
+    emit "Semantic screens: " ++ text(report[3])
+    emit "UX checks: " ++ text(report[4]) ++ "/" ++ text(report[5])
     yield report
 }
 
