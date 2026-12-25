@@ -1,14 +1,17 @@
 # DIND consumes stable public contracts; peer private source is never imported.
+# Duck is the operating-system/platform name; DAK is the owning repository.
 export craft integration_catalog() {
     yield [
-        ["Reaper", "language-and-application-logic", "Canonical .rpr source, prompt orchestration and versioned module contracts"],
-        ["Duck", "desktop-and-session-host", "Window, input, keychain, storage, GPU and presentation adapter"],
-        ["Pytyliki", "native-compute", "Qualified CPU/GPU primitives, model execution and diagnostics through public ABI"],
-        ["VentuSample", "audio-assets", "Audio asset generation, voice/music/effects artifacts and import contracts"],
-        ["AI Provider Host", "video-inference-adapter", "Local or HTTPS model adapters, job lifecycle, credentials and media transfer"],
-        ["OPlague", "device-diagnostics", "Read-only device and driver evidence"],
-        ["Kaskad", "numeric-validation", "Independent deterministic numeric oracles"],
-        ["SAM", "delivery-policy", "Pull-request and release policy contracts"]
+        ["DAK", "duck-platform-and-session-host", "Duck window, input, keychain, storage, GPU and codec adapter through versioned contracts"],
+        ["Reaper", "language-and-application-logic", "Canonical .rpr source, prompt orchestration, compiler/runtime and semantic job contracts"],
+        ["Pytyliki", "native-compute-and-hardware-evidence", "Read-only CPU/GPU discovery, host profile and bounded benchmarks"],
+        ["Potreby", "motion-and-pose-library", "Frame-indexed motion clips with preserved source IDs and timebase metadata"],
+        ["VentuSample", "audio-synthesis-dsp-and-mixing", "WAV stems, voice/music/effects assets, DSP and mix/master exchange"],
+        ["OPlague", "device-diagnostics", "Read-only capture/display/audio device and driver evidence"],
+        ["Kaskad", "numeric-and-render-evidence", "Reproducible timebase, deterministic calculation and render regression evidence"],
+        ["SAM", "release-policy", "Fail-closed CI and release decision policy; no branch-protection bypass"],
+        ["Kungen", "production-documentation", "Production records, shot-design lessons and handbook publishing"],
+        ["AI Provider Host", "video-inference-adapter", "Local or HTTPS model adapters, job lifecycle, credentials and media transfer"]
     ]
 }
 
@@ -17,4 +20,16 @@ export craft integration_known(repository_name) {
         when item[0] == repository_name { yield true }
     }
     yield false
+}
+
+export craft integration_catalog_valid() {
+    make items := integration_catalog()
+    when len(items) != 10 { yield false }
+    each index in range(0, len(items)) {
+        when kind(items[index]) != "list" or len(items[index]) != 3 { yield false }
+        each other_index in range(index + 1, len(items)) {
+            when items[index][0] == items[other_index][0] { yield false }
+        }
+    }
+    yield true
 }
