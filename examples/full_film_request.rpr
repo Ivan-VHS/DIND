@@ -16,6 +16,8 @@ make request := {
     "width": 1920,
     "height": 1080,
     "fps": 24,
+    "fps_num": 24,
+    "fps_den": 1,
     "duration_frames": 720,
     "seed": 2026,
     "auto_storyboard": false,
