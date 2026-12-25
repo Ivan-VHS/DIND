@@ -1,5 +1,6 @@
 # DIND Studio 5.0.0 acceptance test.
 import "../src/dind_studio.rpr" as studio
+import "../src/dind_execution.rpr" as execution
 
 make project := {
     "project_id": "dind_acceptance_001",
@@ -147,3 +148,11 @@ assert(length(plan[1]["scene_sound_plans"][0]["jobs"]) == 4, "dialogue, Foley, a
 assert(plan[1]["master"]["sound_mix_job"]["job_type"] == "audio.mix_master", "final sound mix must be planned")
 assert(plan[1]["master"]["picture_encode_job"]["job_type"] == "video.encode_picture_master", "picture master must be planned")
 assert(plan[1]["execution_status"] == "PLAN_READY_NOT_SUBMITTED", "planning must not falsely claim media generation")
+
+
+make approvals := {"image_generation":false,"video_generation":false,"master_encode":false,"external_provider_calls":false}
+make execution_request := execution["build_render_execution"](plan,"dind_acceptance_001_render",approvals)
+assert(execution_request["schema"] == "dind.execution_request.v1", "Reaper must author the execution contract")
+assert(execution_request["execution_policy"]["application_logic"] == "Reaper", "Reaper must remain the sole application logic")
+assert(execution_request["approvals"]["external_provider_calls"] == false, "external calls must be disabled by default")
+assert(length(execution_request["tasks"]) > 0, "execution graph must contain ordered production tasks")
