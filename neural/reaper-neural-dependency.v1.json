@@ -20,7 +20,9 @@
         "shot_prompt_refine",
         "storyboard_analysis",
         "continuity_notes",
-        "script_summarize"
+        "script_summarize",
+        "studio_chat",
+        "code_assist"
       ],
       "modalities": [
         "text",
@@ -45,7 +47,8 @@
         "tabular_classify",
         "tabular_regress",
         "sequence_predict",
-        "reconstruct"
+        "reconstruct",
+        "cluster"
       ],
       "modalities": [
         "tabular",
