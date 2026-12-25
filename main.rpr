@@ -1,0 +1,19 @@
+# DIND — Reaper-native animation and film studio.
+# Run from the DIND repository with the Reaper reference runtime:
+#   python -m reaper --check main.rpr
+#   python -m reaper main.rpr
+#
+# Input and output are JSON documents transported by Reaper's bounded host
+# file helpers. DIND's application logic and modules are exclusively .rpr.
+
+import "src/app.rpr" as dind
+
+emit "DIND Studio 0.1 — Reaper .rpr application"
+emit "Enter a JSON request file path."
+make request_path := ask("Request JSON: ")
+make request := read_json(request_path)
+make result := dind["dind_run"](request)
+emit "DIND response prepared."
+make output_path := ask("Output JSON path: ")
+make saved := write_json(output_path, result)
+emit "Saved DIND response: " ++ saved
