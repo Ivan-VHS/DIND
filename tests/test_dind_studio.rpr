@@ -1,4 +1,4 @@
-# DIND Studio 5.0.0 acceptance test.
+# DIND Studio 5.1.0 acceptance test.
 import "../src/dind_studio.rpr" as studio
 import "../src/dind_execution.rpr" as execution
 
@@ -197,10 +197,17 @@ assert(blocked_dispatch["blocked_count"] > 0, "unapproved generation work must r
 make sample_receipt := {
     "schema": "dind.job_receipt.v1",
     "job_key": jobs[0]["job_key"],
+    "capability": jobs[0]["requires_capability"],
+    "adapter_id": "dind-host-local",
+    "adapter_version": "1.0.0",
+    "executor_id": "test-executor",
+    "executor_version": "1.0.0",
+    "evidence_uri": "artifact://dind/evidence/job-0.json",
     "state": "SUCCEEDED",
     "artifact": {
         "uri": "artifact://dind/character-sheet.png",
         "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "size_bytes": 4096,
         "media_type": "image/png"
     }
 }
@@ -210,8 +217,14 @@ assert(receipt_check[0] == "OK", "a matching completed artifact receipt must val
 make bad_receipt := {
     "schema": "dind.job_receipt.v1",
     "job_key": jobs[0]["job_key"],
+    "capability": jobs[0]["requires_capability"],
+    "adapter_id": "dind-host-local",
+    "adapter_version": "1.0.0",
+    "executor_id": "test-executor",
+    "executor_version": "1.0.0",
+    "evidence_uri": "artifact://dind/evidence/bad.json",
     "state": "SUCCEEDED",
-    "artifact": {"uri": "artifact://bad", "sha256": "short", "media_type": "image/png"}
+    "artifact": {"uri": "artifact://bad", "sha256": "short", "size_bytes": 10, "media_type": "image/png"}
 }
 make bad_receipt_check := execution["validate_job_receipt"](jobs[0], bad_receipt)
 assert(bad_receipt_check[0] == "ERR", "a successful receipt without a SHA-256 digest must be rejected")
@@ -221,10 +234,17 @@ each job in jobs {
     change receipts := push(receipts, {
         "schema": "dind.job_receipt.v1",
         "job_key": job["job_key"],
+        "capability": job["requires_capability"],
+        "adapter_id": "dind-host-local",
+        "adapter_version": "1.0.0",
+        "executor_id": "test-executor",
+        "executor_version": "1.0.0",
+        "evidence_uri": "artifact://dind/evidence/" ++ job["job_key"],
         "state": "SUCCEEDED",
         "artifact": {
             "uri": "artifact://dind/intermediate/" ++ job["job_key"],
             "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size_bytes": 2048,
             "media_type": "application/octet-stream"
         }
     })
@@ -235,24 +255,38 @@ make master_evidence := {
     "artifact": {
         "uri": "artifact://dind/final/short-anime.mp4",
         "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "size_bytes": 10485760,
         "media_type": "video/mp4"
     },
     "metadata": {
         "container": "mp4",
         "video_codec": "h264",
         "audio_codec": "aac",
+        "pixel_format": "yuv420p",
         "fps": 24,
         "width": 1920,
-        "height": 1080
+        "height": 1080,
+        "frame_count": 48,
+        "audio_sample_rate": 48000,
+        "audio_channels": 2
     },
     "qc": {
         "status": "PASS",
         "decode_integrity": "PASS",
         "audio_sync": "PASS",
         "continuity_signoff": "PASS",
+        "watermark_scan": "PASS",
+        "loudness": "PASS",
+        "true_peak": "PASS",
+        "identity_temporal_qc": "PASS",
         "black_frames": 0,
         "missing_frames": 0,
         "report_uri": "artifact://dind/qc/master-report.json"
+    },
+    "provenance": {
+        "adapter_id": "dind-host-local",
+        "encoder_id": "ffmpeg",
+        "encoder_version": "7.1"
     }
 }
 make release_gate := execution["evaluate_release_gate"](plan[1], receipts, master_evidence)
