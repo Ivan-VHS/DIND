@@ -2,7 +2,8 @@ import "brief.rpr" as brief
 
 # Qualified model descriptor v1:
 # [model_id, provider_id, supported_modes, max_duration_frames, max_width,
-#  max_height, supports_audio, supports_references, state].
+#  max_height, supports_audio (advisory), supports_references, state].
+# Audio generation may be delegated to a different capability-qualified provider.
 
 export craft model_descriptor_valid(model) {
     when kind(model) != "list" or size(model) != 9 { yield false }
