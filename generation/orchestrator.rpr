@@ -24,8 +24,8 @@ export craft generation_preflight(video_brief, story_plan_value, shots, models, 
     when not provider.provider_supports(providers, selected[1][1], video_brief[5]) {
         yield ["error", "DIND-GEN-0105", "Provider does not declare the requested video generation mode.", [selected[1][1], video_brief[5]]]
     }
-    when video_brief[13] != "none" and not provider.provider_supports(providers, selected[1][1], "audio-generation") {
-        yield ["error", "DIND-GEN-0106", "Audio generation is requested but the provider has no qualified audio capability.", [selected[1][1]]]
+    when video_brief[13] != "none" and not provider.provider_any_supports(providers, "audio-generation") {
+        yield ["error", "DIND-GEN-0106", "Audio generation is requested but no qualified audio provider is registered.", []]
     }
     yield ["ok", [
         "plan-ready-backend-required",
@@ -79,11 +79,11 @@ export craft generation_host_manifest(video_brief, story_plan_value, shots, mode
     when not provider.provider_supports(providers, selected[1][1], video_brief[5]) {
         yield ["error", "DIND-GEN-0207", "Provider does not declare the requested generation mode.", [selected[1][1], video_brief[5]]]
     }
-    when len(shots) == 0 and video_brief[5] == "text-to-video" and not provider.provider_supports(providers, selected[1][1], "video.storyboard_planning") {
-        yield ["error", "DIND-GEN-0209", "Automatic storyboard planning is requested but the provider has no qualified storyboard capability.", [selected[1][1]]]
+    when len(shots) == 0 and video_brief[5] == "text-to-video" and not provider.provider_any_supports(providers, "video.storyboard_planning") {
+        yield ["error", "DIND-GEN-0209", "Automatic storyboard planning is requested but no qualified storyboard provider is registered.", []]
     }
-    when video_brief[13] != "none" and not provider.provider_supports(providers, selected[1][1], "audio-generation") {
-        yield ["error", "DIND-GEN-0208", "Audio generation is requested but the provider has no qualified audio capability.", [selected[1][1]]]
+    when video_brief[13] != "none" and not provider.provider_any_supports(providers, "audio-generation") {
+        yield ["error", "DIND-GEN-0208", "Audio generation is requested but no qualified audio provider is registered.", []]
     }
     make manifest := host_bridge.host_job_manifest(video_brief, shots, selected[1], audio_plan, request_id, output_path, output_format)
     when manifest[0] != "ok" { yield manifest }
