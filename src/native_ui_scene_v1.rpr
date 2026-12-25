@@ -51,11 +51,9 @@ export craft ui_identifier_valid(value, maximum) {
     when kind(value) != "text" or len(value) < 1 or len(value) > maximum {
         yield false
     }
-    make allowed := "abcdefghijklmnopqrstuvwxyz0123456789-._"
-    each character in split(value, "") {
-        when not contains(allowed, character) { yield false }
-    }
-    yield true
+    yield not contains(value, " ") and
+          not contains(value, "\n") and
+          not contains(value, "\t")
 }
 
 export craft ui_node_valid(node) {
