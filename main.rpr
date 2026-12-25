@@ -66,5 +66,5 @@ when render_plan[0] == "BLOCKED" {
 emit "Readiness summary: " ++ text(readiness)
 emit "AI generation windows (48f / 24 / 6): " ++ text(generation_windows)
 emit "Sprite atlas geometry: " ++ text(atlas_preview[1])
-emit "AI workspaces: " ++ text(contains(shell.DIND_STUDIO_PAGES, "ai-generation"))
+emit "AI workspace registered: " ++ text(shell["dind_studio_page_valid"]("ai-generation"))
 emit "Production-ready: " ++ text(readiness.production_ready)
