@@ -520,6 +520,8 @@ def composite_and_normalize_shot(
     lut_path: Path | None,
 ) -> Path:
     overlays = shot.get("overlays", [])
+    target_frames = int(shot["duration_frames"])
+    conform = f",trim=end_frame={target_frames},setpts=PTS-STARTPTS"
     command = [ffmpeg, "-hide_banner", "-y", "-i", str(source)]
     graph: list[str] = []
     base = "[0:v]"
@@ -534,13 +536,15 @@ def composite_and_normalize_shot(
             graph.append(f"[{index}:v]format=rgba[ov{index}]")
             graph.append(f"[{current}][ov{index}]overlay={x}:{y}:format=auto:shortest=1[{next_label}]")
             current = next_label
-        command.extend(["-filter_complex", ";".join(graph), "-map", f"[{current}]"])
+        graph.append(f"[{current}]{conform}[conformed]")
+        command.extend(["-filter_complex", ";".join(graph), "-map", "[conformed]"])
     else:
-        command.extend(["-vf", _video_filter(config, lut_path, fps, width, height), "-map", "0:v:0"])
+        command.extend(["-vf", _video_filter(config, lut_path, fps, width, height) + conform, "-map", "0:v:0"])
     command.extend([
         "-an", "-c:v", "libx264", "-preset", str(config.get("ffmpeg", {}).get("preset", "medium")),
         "-crf", str(int(config.get("ffmpeg", {}).get("crf", 18))),
-        "-pix_fmt", "yuv420p", "-r", str(fps), "-movflags", "+faststart", str(destination),
+        "-pix_fmt", "yuv420p", "-r", str(fps), "-frames:v", str(target_frames),
+        "-movflags", "+faststart", str(destination),
     ])
     destination.parent.mkdir(parents=True, exist_ok=True)
     run_command(command, label=f"Temporal finishing/composite for {shot['id']}")
