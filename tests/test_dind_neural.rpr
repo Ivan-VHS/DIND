@@ -119,17 +119,21 @@ make tensor_action := neural["prepare_tensor_action"](
     "attention_f32",
     ["artifact://query", "artifact://keys", "artifact://values"],
     "artifact://attention-output",
-    [1, 64]
+    [1, 2],
+    12
 )
 assert(tensor_action[0] == "HOST_ACTION_REQUIRED", "DAK CPU tensor primitives must be reachable as a host action.")
 assert(tensor_action[1]["provider_id"] == "dak.neuro.runtime.v1", "Tensor action must target the DAK Neuro Runtime ABI.")
+assert(tensor_action[1]["dak_request"]["schema"] == "dak.neurolink-tensor-request.v1", "DIND must emit the exact DAK tensor request schema.")
+assert(tensor_action[1]["native_abi"] == "dak.neurolink-host.v1", "DIND must target the DAK host dispatcher ABI.")
 
 make bad_tensor_action := neural["prepare_tensor_action"](
     tensor_request,
     "attention_f32",
     ["artifact://query"],
     "artifact://attention-output",
-    [1, 64]
+    [1, 2],
+    12
 )
 assert(bad_tensor_action[0] == "ERR", "Attention must reject an incomplete operand list.")
 
