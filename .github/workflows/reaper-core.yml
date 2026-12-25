@@ -41,13 +41,17 @@ jobs:
           python -m reaper --check src/dind/project.rpr
           python -m reaper --check src/dind/timeline.rpr
           python -m reaper --check src/dind/animation.rpr
+          python -m reaper --check src/dind/storyboard.rpr
           python -m reaper --check src/dind/compositing.rpr
+          python -m reaper --check src/dind/production.rpr
           python -m reaper --check src/dind/render.rpr
           python -m reaper --check src/dind/application_shell.rpr
           python -m reaper --check tests/domain_conformance.rpr
           python -m reaper --check tests/shell_conformance.rpr
+          python -m reaper --check tests/production_conformance.rpr
 
       - name: Run core conformance
         run: |
           python -m reaper tests/domain_conformance.rpr
           python -m reaper tests/shell_conformance.rpr
+          python -m reaper tests/production_conformance.rpr
