@@ -48,7 +48,7 @@ export craft compile_short_anime(video_brief, story_plan_value, shots, models, p
     when kind(request_id) != "text" or size(trim(request_id)) == 0 {
         yield ["error", "DIND-ANIME-0102", "A stable request id is required.", []]
     }
-    when kind(output_path) != "text" or size(trim(output_path)) == 0 or not ends_with(output_path, ".mp4") {
+    when kind(output_path) != "text" or size(trim(output_path)) == 0 or not contains(output_path, ".mp4") {
         yield ["error", "DIND-ANIME-0103", "The delivery path must be a project-relative .mp4 path.", []]
     }
     when kind(motion_library_ref) != "text" {
