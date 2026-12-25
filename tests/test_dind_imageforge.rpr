@@ -42,6 +42,15 @@ make invalid_batch := {
 }
 assert(dind["validate_imageforge_request"](invalid_batch)[0] == "ERR", "oversized image batch must be rejected")
 
+make over_budget_batch := {
+    "model": "cinematic-xl", "task": "text2img", "prompt": "a landscape",
+    "negative_prompt": "", "width": 4096, "height": 2048, "steps": 20,
+    "guidance_scale": 7.0, "seed": -1, "image": "", "mask": "",
+    "control_image": "", "strength": 0.65, "scheduler": "default",
+    "lora": "", "controlnet_scale": 1.0, "num_images": 8
+}
+assert(dind["validate_imageforge_request"](over_budget_batch)[0] == "ERR", "aggregate batch pixel budget must be enforced")
+
 make invalid_mask := {
     "model": "cinematic-xl", "task": "inpaint", "prompt": "repair the coat",
     "negative_prompt": "", "width": 1024, "height": 1024, "steps": 20,
