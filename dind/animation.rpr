@@ -131,7 +131,7 @@ export craft dind_keyframes_valid(keyframes, sequence) {
 }
 
 export craft dind_storyboard_panel_valid(panel, shots, sequence) {
-    when kind(panel) != "list" or size(panel) != 8 {
+    when kind(panel) != "list" or size(panel) != 8 or kind(shots) != "list" {
         yield false
     }
     when panel[0] != "dind.storyboard-panel.v1" or not dind_non_empty_text(panel[1], 96) or not dind_non_empty_text(panel[2], 96) {
@@ -153,6 +153,23 @@ export craft dind_storyboard_panel_valid(panel, shots, sequence) {
         }
     }
     yield shot_found
+}
+
+export craft dind_storyboard_panel_id(panel) {
+    yield panel[1]
+}
+
+export craft dind_storyboard_panels_valid(panels, shots, sequence) {
+    when kind(panels) != "list" or size(panels) > 1000000 or not dind_shots_valid(shots, sequence) {
+        yield false
+    }
+    each panel in panels {
+        when not dind_storyboard_panel_valid(panel, shots, sequence) {
+            yield false
+        }
+    }
+    make ids := panels :: map(dind_storyboard_panel_id)
+    yield size(ids) == size(ids :: unique())
 }
 
 export craft dind_animation_timing_gate(exposures, keyframes, sequence) {
