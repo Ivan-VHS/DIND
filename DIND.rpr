@@ -10,8 +10,14 @@ make compiled := dind["compile_prompt_to_video"](request)
 assert(compiled[0], "the built-in prompt request must compile")
 
 make plan := compiled[2]
+make manifest := dind["make_dispatch_manifest"](plan)
+make status := dind["application_generation_status"]()
 emit dind["dind_version"]()
 emit "DIND plan: " ++ plan["plan_id"]
 emit "Queued work orders: " ++ text(plan["job_count"])
+emit "Generation modes: " ++ text(status[1])
+emit "Style profiles: " ++ text(status[2])
+emit "Registered operations: " ++ text(status[3])
 emit "Host adapter required: " ++ text(plan["requires_host_adapter"])
-emit "This entry point compiles a plan; it does not claim that a video has already been generated."
+emit "Dispatch manifest: " ++ text(manifest["schema"])
+emit "This entry point compiles a plan; actual model inference requires a qualified DIND Host adapter."

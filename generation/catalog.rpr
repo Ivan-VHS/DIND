@@ -1,0 +1,72 @@
+# DIND video generation vocabulary. Reaper owns policy; adapters own execution.
+
+export craft generation_modes() {
+    yield [
+        ["text-to-video", "Text", "Generate a complete sequence from one creative prompt."],
+        ["script-to-video", "Script", "Convert a script or treatment into a sequence."],
+        ["image-to-video", "Image", "Animate a still image while preserving its composition."],
+        ["reference-guided", "References", "Generate video using character, style, pose or layout references."],
+        ["first-last-frame", "Keyframes", "Generate motion between explicit opening and closing frames."],
+        ["storyboard-to-video", "Storyboard", "Generate the shots defined by a storyboard."],
+        ["video-to-video", "Video", "Transform source footage while retaining its temporal structure."],
+        ["video-extension", "Extend", "Continue a source clip beyond its current ending."],
+        ["frame-interpolation", "Interpolate", "Generate intermediate frames and increase frame rate."],
+        ["keyframe-to-video", "Keyframes", "Animate a timed sequence of visual keyframes."],
+        ["text-to-animation", "Animation", "Create 2D or 3D animation from a text brief."],
+        ["video-repair", "Repair", "Repair temporal defects in existing footage."]
+    ]
+}
+
+export craft generation_mode_known(mode_id) {
+    each item in generation_modes() {
+        when item[0] == mode_id { yield true }
+    }
+    yield false
+}
+
+export craft generation_styles() {
+    yield [
+        "auto", "anime-cinematic", "anime-action", "anime-slice-of-life",
+        "anime-cel", "anime-feature", "hand-drawn-2d", "stylized-3d",
+        "cinematic-realism", "photorealistic", "stop-motion", "claymation",
+        "watercolor-story", "paper-cutout", "pixel-art", "rotoscope",
+        "motion-graphics", "documentary", "commercial", "music-video",
+        "game-cinematic", "noir", "fantasy", "science-fiction",
+        "historical", "horror", "comedy", "children", "educational",
+        "nature-documentary", "architecture-visualization", "product-film"
+    ]
+}
+
+export craft generation_style_known(style_id) {
+    yield style_id in generation_styles()
+}
+
+export craft generation_output_profiles() {
+    yield [
+        ["mp4-h264", "mp4", "h264", "Delivery"],
+        ["mp4-h265", "mp4", "h265", "High-efficiency delivery"],
+        ["mov-prores-422", "mov", "prores-422", "Editing mezzanine"],
+        ["mov-prores-4444", "mov", "prores-4444", "Alpha-capable mezzanine"],
+        ["webm-vp9", "webm", "vp9", "Web delivery"],
+        ["png-sequence", "image-sequence", "png", "Lossless frames"],
+        ["exr-sequence", "image-sequence", "openexr", "HDR and VFX frames"],
+        ["dpx-sequence", "image-sequence", "dpx", "Digital intermediate"]
+    ]
+}
+
+export craft output_profile_known(profile_id) {
+    vary found := false
+    each item in generation_output_profiles() {
+        when item[0] == profile_id { change found := true }
+    }
+    yield found
+}
+
+export craft generation_capability_groups() {
+    yield [
+        ["prompt", ["text-to-video", "script-to-video", "storyboard-to-video"]],
+        ["reference", ["image-to-video", "reference-guided", "first-last-frame"]],
+        ["source-video", ["video-to-video", "video-extension", "frame-interpolation", "video-repair"]],
+        ["animation", ["keyframe-to-video", "text-to-animation"]]
+    ]
+}

@@ -1,0 +1,93 @@
+import "brief.rpr" as brief
+import "orchestrator.rpr" as orchestrator
+import "conditioning.rpr" as conditioning
+import "motion.rpr" as motion
+import "keyframes.rpr" as keyframes
+import "source.rpr" as source
+import "variants.rpr" as variants
+import "catalog.rpr" as catalog
+import "quality.rpr" as quality
+import "host_bridge.rpr" as host_bridge
+import "plan.rpr" as plan
+
+export craft video_generation_preflight(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id, conditioning_data, motion_cues, keyframe_data, source_video, variant_data) {
+    make base := orchestrator.generation_preflight(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id)
+    when base[0] != "ok" { yield base }
+    when not conditioning.conditioning_list_valid(conditioning_data, video_brief[6]) {
+        yield ["error", "DIND-ENGINE-CONDITIONING", "Conditioning packet is invalid or outside the sequence frame range.", []]
+    }
+    when not motion.motion_packet_valid(motion_cues, video_brief[6]) {
+        yield ["error", "DIND-ENGINE-MOTION", "Motion cue packet is invalid or outside the sequence frame range.", []]
+    }
+    when not keyframes.keyframe_packet_valid(keyframe_data, video_brief[6]) {
+        yield ["error", "DIND-ENGINE-KEYFRAMES", "Keyframe packet is malformed or not chronological.", []]
+    }
+    when source.mode_requires_source(video_brief[5]) and not source.source_video_matches_brief(source_video, video_brief) {
+        yield ["error", "DIND-ENGINE-SOURCE", "This video mode requires source-video metadata for an asset listed in the brief.", []]
+    }
+    when video_brief[5] == "frame-interpolation" and not source.interpolation_plan_valid(source_video, video_brief[7], video_brief[8]) {
+        yield ["error", "DIND-ENGINE-INTERPOLATION", "Target frame rate must exceed the source rate.", []]
+    }
+    when video_brief[5] == "first-last-frame" and not keyframes.first_last_pair_valid(keyframe_data) and len(video_brief[15]) < 2 {
+        yield ["error", "DIND-ENGINE-FIRST-LAST", "Provide explicit first and last frame references.", []]
+    }
+    when video_brief[5] == "keyframe-to-video" and len(keyframe_data) < 2 {
+        yield ["error", "DIND-ENGINE-KEYFRAME-PAIR", "keyframe-to-video requires at least two timed keyframes.", []]
+    }
+    when len(variant_data) > 0 and not variants.generation_variants_valid(variant_data) {
+        yield ["error", "DIND-ENGINE-VARIANTS", "One or more generation variants are invalid.", []]
+    }
+    yield ["ok", [
+        "video-generation-ready",
+        base[1][1],
+        base[1][2],
+        len(shots),
+        len(conditioning_data),
+        len(motion_cues),
+        len(keyframe_data),
+        len(variant_data),
+        "host-inference-required"
+    ]]
+}
+
+export craft find_model(models, model_id) {
+    each model in models {
+        when model[0] == model_id { yield model }
+    }
+    yield []
+}
+
+export craft build_host_manifest(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id, request_id, output_path, conditioning_data, motion_cues, keyframe_data, source_video, variant_data) {
+    make preflight := video_generation_preflight(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id, conditioning_data, motion_cues, keyframe_data, source_video, variant_data)
+    when preflight[0] != "ok" { yield preflight }
+    make model := find_model(models, preflight[1][1])
+    when len(model) != 9 { yield ["error", "DIND-ENGINE-MODEL", "Resolved model descriptor could not be found.", []] }
+    make manifest := host_bridge.host_job_manifest_with_inputs(video_brief, shots, model, request_id, output_path, conditioning_data, motion_cues, keyframe_data, source_video)
+    when manifest[0] != "ok" { yield manifest }
+    yield ["ok", [
+        "dind.video-generation-package.v1",
+        video_brief[1],
+        manifest[1],
+        preflight[1],
+        "provider-host-required",
+        "variants-are-separate-takes"
+    ]]
+}
+
+export craft generation_quality_state(report) {
+    yield quality.quality_gate_state(report)
+}
+
+export craft generation_engine_status() {
+    yield [
+        ["modes", len(catalog.generation_modes())],
+        ["styles", len(catalog.generation_styles())],
+        ["output-profiles", len(catalog.generation_output_profiles())],
+        ["frame-window-planner", "contract-ready"],
+        ["prompt-and-shot-preflight", "contract-ready"],
+        ["model-inference", "backend-required"],
+        ["codec-and-media-host", "backend-required"],
+        ["host-bridge", host_bridge.host_dispatch_state()[0]],
+        ["work-unit-example", plan.generation_work_unit_count(240, 24)]
+    ]
+}

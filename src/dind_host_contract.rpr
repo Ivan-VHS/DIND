@@ -1,6 +1,6 @@
 # DIND Host Dispatch Contract.
-# This module defines the side-effect boundary for model/provider and media execution.
 # Reaper builds and validates jobs; the permissioned Host executes them.
+# All side effects, provider credentials and media I/O remain in the host.
 
 export craft host_contract() {
     yield {
@@ -23,12 +23,15 @@ export craft required_host_capabilities() {
         "video.image_to_video",
         "video.video_to_video",
         "video.storyboard_planning",
+        "video.first_last_frame",
+        "video.video_extension",
         "video.sequence_assembly",
         "video.temporal_analysis",
         "video.temporal_repair",
         "video.upscale",
         "animation.frame_generation",
         "animation.keyframe_generation",
+        "animation.inbetween",
         "audio.generation",
         "captions.generation",
         "render.timeline",
@@ -41,6 +44,12 @@ export craft host_lifecycle() {
 }
 
 export craft validate_host_evidence(response, expected_job) {
+    when kind(response) != "map" or kind(expected_job) != "map" {
+        yield [false, "DIND-HOST-TYPE", "response and expected_job must be maps"]
+    }
+    when not ("schema" in response) or not ("job_id" in response) or not ("operation" in response) or not ("state" in response) or not ("provider" in response) or not ("model_revision" in response) or not ("output_assets" in response) or not ("input_digest" in response) {
+        yield [false, "DIND-HOST-EVIDENCE-FIELDS", "host response is missing required evidence fields"]
+    }
     when response["schema"] != "dind.host_response.v1" {
         yield [false, "DIND-HOST-SCHEMA", "host response schema is not supported"]
     }
@@ -50,13 +59,13 @@ export craft validate_host_evidence(response, expected_job) {
     when response["state"] != "completed" {
         yield [false, "DIND-HOST-NOT-COMPLETE", "job is not completed; failed or queued work cannot be imported"]
     }
-    when length(response["provider"]) == 0 or length(response["model_revision"]) == 0 {
+    when kind(response["provider"]) != "text" or length(trim(response["provider"])) == 0 or kind(response["model_revision"]) != "text" or length(trim(response["model_revision"])) == 0 {
         yield [false, "DIND-HOST-PROVENANCE", "provider and model revision are required for completed work"]
     }
-    when length(response["output_assets"]) == 0 {
+    when kind(response["output_assets"]) != "list" or length(response["output_assets"]) == 0 {
         yield [false, "DIND-HOST-NO-ASSET", "completed generation job must return at least one output asset"]
     }
-    when length(response["input_digest"]) == 0 {
+    when kind(response["input_digest"]) != "text" or length(trim(response["input_digest"])) == 0 {
         yield [false, "DIND-HOST-DIGEST", "host evidence must include an input digest"]
     }
     yield [true, "OK", "host evidence is internally consistent"]

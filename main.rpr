@@ -1,8 +1,10 @@
 # DIND — Reaper source entry point.
 import "studio/boot.rpr" as boot
+import "src/dind_main.rpr" as generation
 
 craft main() {
     make report := boot.startup_report()
+    make video := generation.application_generation_status()
     emit "DIND — Digital Image & Narrative Director"
     emit "CINEMATIC NOIR / Reaper .rpr"
     emit "Studio state: " ++ text(report[0])
@@ -10,7 +12,10 @@ craft main() {
     emit "Backend gates: " ++ text(report[2])
     emit "Semantic screens: " ++ text(report[3])
     emit "UX checks: " ++ text(report[4]) ++ "/" ++ text(report[5])
-    yield report
+    emit "Video generation: " ++ text(video[0])
+    emit "Generation modes: " ++ text(video[1])
+    emit "Qualified inference host: required"
+    yield [report, video]
 }
 
 main()

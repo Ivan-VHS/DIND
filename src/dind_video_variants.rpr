@@ -1,0 +1,58 @@
+# Builds optional alternative takes without contaminating the primary master sequence.
+import "dind_video_jobs.rpr" as jobs
+import "dind_video_registry.rpr" as registry
+
+# Each variant: [variant_id, seed_offset, prompt_suffix, style_id, strength, output_profile].
+export craft make_variant_jobs(request, preflight_job_id) {
+    vary planned := []
+    vary job_ids := []
+    vary variant_index := 0
+    each variant in request["variant_requests"] {
+        make operation_contract := jobs.mode_operation(request["mode"])
+        make variant_seed := request["seed"] + variant[1]
+        make variant_job := jobs.make_job(
+            request,
+            "variant_" ++ variant[0],
+            operation_contract[0],
+            {
+                "prompt": request["prompt"] ++ " " ++ variant[2],
+                "negative_prompt": request["negative_prompt"],
+                "style_id": variant[3],
+                "variant_id": variant[0],
+                "variant_strength": variant[4],
+                "output_profile": variant[5],
+                "references": request["references"],
+                "conditioning": request["conditioning"],
+                "motion_cues": request["motion_cues"],
+                "keyframes": request["keyframes"],
+                "source_video": request["source_video"],
+                "width": request["width"],
+                "height": request["height"],
+                "fps": request["fps"],
+                "fps_num": request["fps_num"],
+                "fps_den": request["fps_den"],
+                "duration_frames": request["duration_frames"],
+                "seed": variant_seed,
+                "preflight_report_from_job": preflight_job_id,
+                "temporal_policy": request["temporal_policy"]
+            },
+            {
+                "media_type": "video",
+                "container": registry.output_profile_container(variant[5]),
+                "output_profile": variant[5],
+                "width": request["width"],
+                "height": request["height"],
+                "fps": request["fps"],
+                "frame_count": request["duration_frames"],
+                "require_provider_provenance": true,
+                "require_checksum": true
+            },
+            [preflight_job_id],
+            operation_contract[1]
+        )
+        change planned := push(planned, variant_job)
+        change job_ids := push(job_ids, variant_job["job_id"])
+        change variant_index := variant_index + 1
+    }
+    yield [planned, job_ids]
+}

@@ -11,6 +11,9 @@ export craft max_generation_shots() { yield 500 }
 export craft max_generation_references() { yield 256 }
 export craft max_render_queue() { yield 256 }
 export craft max_asset_records() { yield 100000 }
+export craft max_generation_frames() { yield 10000000 }
+export craft max_generation_variants() { yield 32 }
+export craft max_motion_cues() { yield 10000 }
 
 export craft integer_in_range(value, minimum, maximum) {
     when kind(value) != "number" { yield false }

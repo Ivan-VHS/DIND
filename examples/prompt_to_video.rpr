@@ -1,0 +1,26 @@
+# End-to-end prompt-to-video compilation example.
+# This compiles a Reaper job graph. It does not execute model inference.
+import "../src/dind_video_registry.rpr" as registry
+import "../src/dind_video_pipeline.rpr" as pipeline
+
+make request := registry.request_template()
+make validation := registry.validate_request(request)
+assert(validation[0], "built-in video request must validate")
+
+make compilation := pipeline.compile_prompt_to_video(request)
+assert(compilation[0], "valid prompt must compile into a DIND generation plan")
+
+make generation_plan := compilation[2]
+make dispatch_manifest := pipeline.make_dispatch_manifest(generation_plan)
+
+emit "Request: " ++ request["request_id"]
+emit "Prompt: " ++ request["prompt"]
+emit "Mode: " ++ request["mode"]
+emit "Style: " ++ request["style_id"]
+emit "Frame size: " ++ text(request["width"]) ++ "x" ++ text(request["height"])
+emit "Frame rate: " ++ text(request["fps_num"]) ++ "/" ++ text(request["fps_den"])
+emit "Duration (frames): " ++ text(request["duration_frames"])
+emit "Output profile: " ++ request["output_profile"]
+emit "Work orders: " ++ text(generation_plan["job_count"])
+emit "Dispatch schema: " ++ dispatch_manifest["schema"]
+emit "Execution state: host adapter required"

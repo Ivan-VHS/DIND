@@ -1,0 +1,34 @@
+import "../core/limits.rpr" as limits
+import "catalog.rpr" as catalog
+
+# Variant v1: [variant_id, seed_offset, prompt_suffix, style_id, strength, output_profile].
+export craft generation_variant_valid(variant) {
+    when kind(variant) != "list" or size(variant) != 6 { yield false }
+    when kind(variant[0]) != "text" or size(trim(variant[0])) == 0 { yield false }
+    when not limits.integer_in_range(variant[1], 0, 2147483647) { yield false }
+    when kind(variant[2]) != "text" or size(variant[2]) > limits.max_generation_prompt() { yield false }
+    when kind(variant[3]) != "text" or not catalog.generation_style_known(variant[3]) { yield false }
+    when kind(variant[4]) != "number" or variant[4] < 0 or variant[4] > 2 { yield false }
+    when kind(variant[5]) != "text" or not catalog.output_profile_known(variant[5]) { yield false }
+    yield true
+}
+
+export craft generation_variants_valid(variants) {
+    when kind(variants) != "list" or len(variants) == 0 or len(variants) > limits.max_generation_variants() { yield false }
+    each variant in variants {
+        when not generation_variant_valid(variant) { yield false }
+    }
+    yield true
+}
+
+export craft variant_seed(base_seed, seed_offset) {
+    when not limits.integer_in_range(base_seed, 0, 4294967295) { yield -1 }
+    when not limits.integer_in_range(seed_offset, 0, 2147483647) { yield -1 }
+    when base_seed + seed_offset > 4294967295 { yield -1 }
+    yield base_seed + seed_offset
+}
+
+export craft variant_request_id(request_id, variant_id) {
+    when kind(request_id) != "text" or kind(variant_id) != "text" { yield "" }
+    yield request_id ++ "::" ++ variant_id
+}

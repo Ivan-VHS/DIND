@@ -1,38 +1,28 @@
 # DIND Prompt-to-Video Registry.
-# Reaper owns the request model, validation rules and generation operation names.
-# Providers are discovered by the DIND Host; credentials never belong in this source.
+# Reaper validates requests and builds provider-neutral plans.
+# A qualified DIND Host performs inference and media I/O; secrets never enter .rpr source.
 
-export craft engine_version() {
-    yield "DIND Prompt Video Engine 1.0.0"
-}
+export craft engine_version() { yield "DIND Prompt Video Engine 1.1.0" }
 
 export craft supported_modes() {
     yield [
-        "text_to_video",
-        "image_to_video",
-        "video_to_video",
-        "frame_animation",
-        "keyframe_animation"
+        "text_to_video", "script_to_video", "image_to_video", "reference_to_video",
+        "video_to_video", "storyboard_to_video", "first_last_frame", "video_extension",
+        "frame_interpolation", "frame_animation", "keyframe_animation",
+        "keyframe_to_video", "text_to_animation", "video_repair"
     ]
 }
 
 export craft supported_styles() {
     yield [
-        "auto",
-        "anime_cinematic",
-        "anime_action",
-        "anime_slice_of_life",
-        "live_action_cinema",
-        "stylized_3d",
-        "photorealistic",
-        "stop_motion",
-        "motion_graphics",
-        "documentary",
-        "commercial",
-        "music_video",
-        "game_cinematic",
-        "watercolor_story",
-        "noir"
+        "auto", "anime_cinematic", "anime_action", "anime_slice_of_life",
+        "anime_cel", "anime_feature", "hand_drawn_2d", "live_action_cinema",
+        "cinematic_realism", "stylized_3d", "photorealistic", "stop_motion",
+        "claymation", "motion_graphics", "documentary", "commercial",
+        "music_video", "game_cinematic", "watercolor_story", "paper_cutout",
+        "pixel_art", "rotoscope", "noir", "fantasy", "science_fiction",
+        "historical", "horror", "comedy", "children", "educational",
+        "nature_documentary", "architecture_visualization", "product_film"
     ]
 }
 
@@ -42,8 +32,12 @@ export craft operation_catalog() {
         {"operation": "video.generate_from_prompt", "capability": "video.text_to_video", "stage": "generation"},
         {"operation": "video.generate_from_reference", "capability": "video.image_to_video", "stage": "generation"},
         {"operation": "video.hybrid_refine", "capability": "video.video_to_video", "stage": "generation"},
+        {"operation": "video.generate_between_frames", "capability": "video.first_last_frame", "stage": "generation"},
+        {"operation": "video.extend_clip", "capability": "video.video_extension", "stage": "generation"},
+        {"operation": "video.repair_source", "capability": "video.temporal_repair", "stage": "repair"},
         {"operation": "animation.generate_frame_sequence", "capability": "animation.frame_generation", "stage": "generation"},
         {"operation": "animation.generate_keyframes", "capability": "animation.keyframe_generation", "stage": "generation"},
+        {"operation": "animation.interpolate_frames", "capability": "animation.inbetween", "stage": "generation"},
         {"operation": "video.assemble_sequence", "capability": "video.sequence_assembly", "stage": "assembly"},
         {"operation": "video.temporal_consistency", "capability": "video.temporal_analysis", "stage": "quality"},
         {"operation": "video.temporal_repair", "capability": "video.temporal_repair", "stage": "repair"},
@@ -57,25 +51,13 @@ export craft operation_catalog() {
 
 export craft provider_capabilities() {
     yield [
-        "video.text_to_video",
-        "video.image_to_video",
-        "video.video_to_video",
-        "video.storyboard_planning",
-        "video.character_reference",
-        "video.temporal_analysis",
-        "video.temporal_repair",
-        "video.upscale",
-        "animation.frame_generation",
-        "animation.keyframe_generation",
-        "animation.inbetween",
-        "audio.dialogue",
-        "audio.music",
-        "audio.sound_effects",
-        "audio.ambience",
-        "audio.generation",
-        "captions.generation",
-        "render.timeline",
-        "render.master_qc"
+        "video.text_to_video", "video.image_to_video", "video.video_to_video",
+        "video.storyboard_planning", "video.character_reference", "video.first_last_frame",
+        "video.video_extension", "video.temporal_analysis", "video.temporal_repair",
+        "video.upscale", "video.sequence_assembly", "animation.frame_generation",
+        "animation.keyframe_generation", "animation.inbetween", "audio.dialogue",
+        "audio.music", "audio.sound_effects", "audio.ambience", "audio.generation",
+        "captions.generation", "render.timeline", "render.master_qc"
     ]
 }
 
@@ -93,115 +75,242 @@ export craft request_template() {
         "width": 1920,
         "height": 1080,
         "fps": 24,
+        "fps_num": 24,
+        "fps_den": 1,
         "duration_frames": 240,
         "seed": 41,
         "auto_storyboard": true,
         "shot_plan": [],
         "references": [],
+        "conditioning": [],
+        "motion_cues": [],
+        "keyframes": [],
+        "source_video": [],
+        "variant_requests": [],
         "camera_prompt": "low tracking shot, controlled camera drift",
         "lens_profile": "auto",
         "lighting_prompt": "neon practicals, wet-street reflections, soft volumetric haze",
         "motion_prompt": "natural body motion, coherent cloth and rain movement",
         "color_prompt": "deep blacks, restrained cyan and amber highlights",
         "mood": "tense, cinematic, atmospheric",
-        "audio_mode": "none",
+        "temporal_policy": "preserve_subject_identity_and_motion",
         "consistency_check": true,
         "repair_flicker": false,
         "upscale": false,
         "captions": false,
+        "audio_mode": "none",
         "output_format": "mp4",
+        "output_profile": "mp4-h264",
         "output_path": "deliveries/final.mp4",
         "max_retries": 2
     }
 }
 
-export craft is_supported_mode(mode) {
-    when mode == "text_to_video" { yield true }
-    when mode == "image_to_video" { yield true }
-    when mode == "video_to_video" { yield true }
-    when mode == "frame_animation" { yield true }
-    when mode == "keyframe_animation" { yield true }
-    yield false
+export craft is_supported_mode(mode) { yield mode in supported_modes() }
+export craft is_supported_style(style_id) { yield style_id in supported_styles() }
+
+export craft supported_output_profiles() {
+    yield ["mp4-h264", "mp4-h265", "mov-prores-422", "mov-prores-4444", "webm-vp9", "png-sequence", "exr-sequence", "dpx-sequence"]
 }
 
-export craft is_supported_style(style_id) {
-    when style_id == "auto" { yield true }
-    when style_id == "anime_cinematic" { yield true }
-    when style_id == "anime_action" { yield true }
-    when style_id == "anime_slice_of_life" { yield true }
-    when style_id == "live_action_cinema" { yield true }
-    when style_id == "stylized_3d" { yield true }
-    when style_id == "photorealistic" { yield true }
-    when style_id == "stop_motion" { yield true }
-    when style_id == "motion_graphics" { yield true }
-    when style_id == "documentary" { yield true }
-    when style_id == "commercial" { yield true }
-    when style_id == "music_video" { yield true }
-    when style_id == "game_cinematic" { yield true }
-    when style_id == "watercolor_story" { yield true }
-    when style_id == "noir" { yield true }
-    yield false
+export craft is_supported_output_profile(profile_id) {
+    yield profile_id in supported_output_profiles()
+}
+
+export craft output_profile_container(profile_id) {
+    when profile_id == "mp4-h264" or profile_id == "mp4-h265" { yield "mp4" }
+    when profile_id == "mov-prores-422" or profile_id == "mov-prores-4444" { yield "mov" }
+    when profile_id == "webm-vp9" { yield "webm" }
+    when profile_id == "png-sequence" { yield "png-sequence" }
+    when profile_id == "exr-sequence" { yield "exr-sequence" }
+    when profile_id == "dpx-sequence" { yield "dpx-sequence" }
+    yield ""
+}
+
+export craft mode_requires_reference(mode) {
+    yield mode == "image_to_video" or mode == "reference_to_video" or mode == "video_to_video" or mode == "first_last_frame" or mode == "video_extension" or mode == "frame_interpolation" or mode == "video_repair"
+}
+
+export craft mode_requires_source_video(mode) {
+    yield mode == "video_to_video" or mode == "video_extension" or mode == "frame_interpolation" or mode == "video_repair"
+}
+
+export craft source_video_valid(source) {
+    when kind(source) != "list" or length(source) != 10 { yield false }
+    when kind(source[0]) != "text" or length(trim(source[0])) == 0 { yield false }
+    when kind(source[1]) != "number" or kind(source[2]) != "number" or source[1] < 0 or source[2] <= source[1] { yield false }
+    when kind(source[3]) != "number" or kind(source[4]) != "number" or source[3] <= 0 or source[4] <= 0 { yield false }
+    when kind(source[5]) != "number" or kind(source[6]) != "number" or source[5] < 16 or source[6] < 16 { yield false }
+    when kind(source[7]) != "boolean" or kind(source[8]) != "text" or kind(source[9]) != "text" { yield false }
+    yield true
+}
+
+export craft variant_request_valid(variant) {
+    when kind(variant) != "list" or length(variant) != 6 { yield false }
+    when kind(variant[0]) != "text" or length(trim(variant[0])) == 0 { yield false }
+    when kind(variant[1]) != "number" or variant[1] < 0 or variant[1] > 2147483647 or variant[1] % 1 != 0 { yield false }
+    when kind(variant[2]) != "text" or length(variant[2]) > 20000 { yield false }
+    when kind(variant[3]) != "text" or not is_supported_style(variant[3]) { yield false }
+    when kind(variant[4]) != "number" or variant[4] < 0 or variant[4] > 2 { yield false }
+    when kind(variant[5]) != "text" or not is_supported_output_profile(variant[5]) { yield false }
+    yield true
 }
 
 export craft validate_request(request) {
+    when kind(request) != "map" {
+        yield [false, "DIND-VIDEO-TYPE", "request must be a Reaper map"]
+    }
+
+    each field in [
+        "schema", "project_id", "request_id", "prompt", "negative_prompt",
+        "mode", "style_id", "provider_id", "model_id", "width", "height",
+        "fps", "fps_num", "fps_den", "duration_frames", "seed", "auto_storyboard",
+        "shot_plan", "references", "conditioning", "motion_cues", "keyframes",
+        "source_video", "variant_requests", "camera_prompt", "lens_profile",
+        "lighting_prompt", "motion_prompt", "color_prompt", "mood", "temporal_policy",
+        "consistency_check", "repair_flicker", "upscale", "captions", "audio_mode",
+        "output_format", "output_profile", "output_path", "max_retries"
+    ] {
+        when not (field in request) {
+            yield [false, "DIND-VIDEO-FIELD", "required request field is missing: " ++ field]
+        }
+    }
+
     when request["schema"] != "dind.video_request.v1" {
         yield [false, "DIND-VIDEO-SCHEMA", "request schema must be dind.video_request.v1"]
     }
-    when length(request["project_id"]) == 0 or length(request["request_id"]) == 0 {
+    when kind(request["project_id"]) != "text" or length(trim(request["project_id"])) == 0 or kind(request["request_id"]) != "text" or length(trim(request["request_id"])) == 0 {
         yield [false, "DIND-VIDEO-IDENTITY", "project_id and request_id are required"]
     }
-    when length(request["prompt"]) == 0 {
-        yield [false, "DIND-VIDEO-PROMPT-EMPTY", "a non-empty creative prompt is required"]
+    when kind(request["prompt"]) != "text" or length(trim(request["prompt"])) == 0 or kind(request["negative_prompt"]) != "text" {
+        yield [false, "DIND-VIDEO-PROMPT-EMPTY", "a non-empty prompt and text negative prompt are required"]
     }
     when length(request["prompt"]) > 20000 or length(request["negative_prompt"]) > 20000 {
         yield [false, "DIND-VIDEO-PROMPT-LIMIT", "prompt fields exceed the 20000-character limit"]
     }
-    when not is_supported_mode(request["mode"]) {
+    when kind(request["mode"]) != "text" or not is_supported_mode(request["mode"]) {
         yield [false, "DIND-VIDEO-MODE", "unsupported video generation mode"]
     }
-    when not is_supported_style(request["style_id"]) {
+    when kind(request["style_id"]) != "text" or not is_supported_style(request["style_id"]) {
         yield [false, "DIND-VIDEO-STYLE", "unsupported style profile"]
     }
-    when request["width"] <= 0 or request["height"] <= 0 or request["width"] > 8192 or request["height"] > 8192 {
-        yield [false, "DIND-VIDEO-DIMENSIONS", "frame dimensions must be between 1 and 8192 pixels"]
+    when kind(request["width"]) != "number" or kind(request["height"]) != "number" or request["width"] < 16 or request["height"] < 16 or request["width"] > 16384 or request["height"] > 16384 or request["width"] % 1 != 0 or request["height"] % 1 != 0 {
+        yield [false, "DIND-VIDEO-DIMENSIONS", "frame dimensions must be whole numbers between 16 and 16384 pixels"]
     }
-    when request["fps"] != 12 and request["fps"] != 15 and request["fps"] != 24 and request["fps"] != 25 and request["fps"] != 30 and request["fps"] != 48 and request["fps"] != 50 and request["fps"] != 60 {
-        yield [false, "DIND-VIDEO-FPS", "fps must be one of 12, 15, 24, 25, 30, 48, 50 or 60"]
+    when kind(request["fps"]) != "number" or request["fps"] <= 0 or request["fps"] > 240 {
+        yield [false, "DIND-VIDEO-FPS", "fps must be a positive number not greater than 240"]
     }
-    when request["duration_frames"] <= 0 or request["duration_frames"] > 86400 {
-        yield [false, "DIND-VIDEO-DURATION", "duration_frames must be between 1 and 86400"]
+    when kind(request["fps_num"]) != "number" or kind(request["fps_den"]) != "number" or request["fps_num"] <= 0 or request["fps_den"] <= 0 or request["fps_num"] > 240 * request["fps_den"] {
+        yield [false, "DIND-VIDEO-FPS-RATIONAL", "fps_num/fps_den must describe a positive rational rate not greater than 240 fps"]
     }
-    when request["mode"] == "image_to_video" and length(request["references"]) == 0 {
-        yield [false, "DIND-VIDEO-REFERENCE", "image_to_video requires at least one reference asset"]
+    when request["fps"] + 0.01 < request["fps_num"] / request["fps_den"] or request["fps"] - 0.01 > request["fps_num"] / request["fps_den"] {
+        yield [false, "DIND-VIDEO-FPS-MISMATCH", "fps display value must be within 0.01 fps of the authoritative rational rate"]
     }
-    when request["mode"] == "video_to_video" and length(request["references"]) == 0 {
-        yield [false, "DIND-VIDEO-SOURCE", "video_to_video requires a source video reference"]
+    when kind(request["duration_frames"]) != "number" or request["duration_frames"] <= 0 or request["duration_frames"] > 10000000 or request["duration_frames"] % 1 != 0 {
+        yield [false, "DIND-VIDEO-DURATION", "duration_frames must be a positive whole number within the generation limit"]
+    }
+    when kind(request["seed"]) != "number" or request["seed"] < 0 or request["seed"] > 4294967295 or request["seed"] % 1 != 0 {
+        yield [false, "DIND-VIDEO-SEED", "seed must be an unsigned 32-bit integer"]
+    }
+    when kind(request["auto_storyboard"]) != "boolean" or kind(request["consistency_check"]) != "boolean" or kind(request["repair_flicker"]) != "boolean" or kind(request["upscale"]) != "boolean" or kind(request["captions"]) != "boolean" {
+        yield [false, "DIND-VIDEO-FLAGS", "generation flags must be boolean"]
+    }
+    when kind(request["shot_plan"]) != "list" or length(request["shot_plan"]) > 500 {
+        yield [false, "DIND-VIDEO-SHOT-PLAN", "shot_plan must be a list of at most 500 shots"]
+    }
+    when kind(request["references"]) != "list" or length(request["references"]) > 256 {
+        yield [false, "DIND-VIDEO-REFERENCES", "references must be a list of at most 256 asset IDs"]
+    }
+    each reference_id in request["references"] {
+        when kind(reference_id) != "text" or length(trim(reference_id)) == 0 {
+            yield [false, "DIND-VIDEO-REFERENCE-ID", "reference IDs must be non-empty text"]
+        }
+    }
+    when kind(request["conditioning"]) != "list" or length(request["conditioning"]) > 256 {
+        yield [false, "DIND-VIDEO-CONDITIONING", "conditioning must be a bounded list"]
+    }
+    when kind(request["motion_cues"]) != "list" or length(request["motion_cues"]) > 10000 {
+        yield [false, "DIND-VIDEO-MOTION", "motion_cues must be a bounded list"]
+    }
+    when kind(request["keyframes"]) != "list" or length(request["keyframes"]) > 10000 {
+        yield [false, "DIND-VIDEO-KEYFRAMES", "keyframes must be a bounded list"]
+    }
+    when kind(request["source_video"]) != "list" {
+        yield [false, "DIND-VIDEO-SOURCE-METADATA", "source_video must be a validated metadata list or empty"]
+    }
+    when kind(request["variant_requests"]) != "list" or length(request["variant_requests"]) > 32 {
+        yield [false, "DIND-VIDEO-VARIANTS", "variant_requests must contain no more than 32 variants"]
+    }
+    each variant in request["variant_requests"] {
+        when not variant_request_valid(variant) {
+            yield [false, "DIND-VIDEO-VARIANT-INVALID", "each variant must contain an ID, seed offset, prompt suffix, supported style, strength and output profile"]
+        }
+        when request["seed"] + variant[1] > 4294967295 {
+            yield [false, "DIND-VIDEO-VARIANT-SEED", "variant seed offset exceeds the unsigned 32-bit limit"]
+        }
+    }
+    when kind(request["provider_id"]) != "text" or length(trim(request["provider_id"])) == 0 or kind(request["model_id"]) != "text" or length(trim(request["model_id"])) == 0 {
+        yield [false, "DIND-VIDEO-PROVIDER", "provider_id and model_id must be explicit values or auto"]
+    }
+    when mode_requires_reference(request["mode"]) and length(request["references"]) == 0 {
+        yield [false, "DIND-VIDEO-REFERENCE", "this generation mode requires at least one reference asset"]
+    }
+    when request["mode"] == "first_last_frame" and length(request["references"]) < 2 {
+        yield [false, "DIND-VIDEO-FIRST-LAST", "first_last_frame requires an opening and a closing frame reference"]
+    }
+    when mode_requires_source_video(request["mode"]) and not source_video_valid(request["source_video"]) {
+        yield [false, "DIND-VIDEO-SOURCE", "this generation mode requires a valid source_video descriptor"]
+    }
+    when mode_requires_source_video(request["mode"]) and not (request["source_video"][0] in request["references"]) {
+        yield [false, "DIND-VIDEO-SOURCE-REFERENCE", "source_video asset ID must also be listed in references"]
+    }
+    when request["mode"] == "storyboard_to_video" and length(request["shot_plan"]) == 0 {
+        yield [false, "DIND-VIDEO-STORYBOARD", "storyboard_to_video requires an explicit shot_plan"]
+    }
+    when request["mode"] == "keyframe_to_video" and length(request["keyframes"]) < 2 {
+        yield [false, "DIND-VIDEO-KEYFRAME-PAIR", "keyframe_to_video requires at least two keyframes"]
     }
     when request["audio_mode"] != "none" and request["audio_mode"] != "generate" and request["audio_mode"] != "dialogue" and request["audio_mode"] != "music" and request["audio_mode"] != "foley" and request["audio_mode"] != "full" {
         yield [false, "DIND-VIDEO-AUDIO-MODE", "unsupported audio generation mode"]
     }
-    when request["output_format"] != "mp4" and request["output_format"] != "mov" and request["output_format"] != "webm" {
-        yield [false, "DIND-VIDEO-FORMAT", "output_format must be mp4, mov or webm"]
+    when request["output_format"] != "mp4" and request["output_format"] != "mov" and request["output_format"] != "webm" and request["output_format"] != "png-sequence" and request["output_format"] != "exr-sequence" and request["output_format"] != "dpx-sequence" {
+        yield [false, "DIND-VIDEO-FORMAT", "unsupported output format"]
     }
-    when length(request["provider_id"]) == 0 or length(request["model_id"]) == 0 {
-        yield [false, "DIND-VIDEO-PROVIDER", "provider_id and model_id must be explicit values or auto"]
+    when kind(request["output_profile"]) != "text" or not is_supported_output_profile(request["output_profile"]) or output_profile_container(request["output_profile"]) != request["output_format"] {
+        yield [false, "DIND-VIDEO-OUTPUT-PROFILE", "output_profile must be supported and match output_format"]
     }
-    when length(request["output_path"]) == 0 {
-        yield [false, "DIND-VIDEO-OUTPUT-PATH", "output_path is required"]
+    when kind(request["output_path"]) != "text" or length(trim(request["output_path"])) == 0 {
+        yield [false, "DIND-VIDEO-OUTPUT-PATH", "a project-relative output path is required"]
     }
-    when request["max_retries"] < 0 or request["max_retries"] > 10 {
-        yield [false, "DIND-VIDEO-RETRIES", "max_retries must be between 0 and 10"]
+    when kind(request["max_retries"]) != "number" or request["max_retries"] < 0 or request["max_retries"] > 10 or request["max_retries"] % 1 != 0 {
+        yield [false, "DIND-VIDEO-RETRIES", "max_retries must be a whole number between 0 and 10"]
+    }
+    when kind(request["temporal_policy"]) != "text" or length(trim(request["temporal_policy"])) == 0 {
+        yield [false, "DIND-VIDEO-TEMPORAL-POLICY", "temporal_policy must be explicit"]
     }
     when request["repair_flicker"] and not request["consistency_check"] {
         yield [false, "DIND-VIDEO-REPAIR-ORDER", "flicker repair requires consistency_check"]
     }
     each shot in request["shot_plan"] {
-        when length(shot["shot_id"]) == 0 or length(shot["prompt"]) == 0 {
-            yield [false, "DIND-VIDEO-SHOT-IDENTITY", "every shot needs shot_id and prompt"]
+        when kind(shot) != "map" {
+            yield [false, "DIND-VIDEO-SHOT-TYPE", "each shot must be a map"]
         }
-        when shot["start_frame"] < 0 or shot["end_frame"] <= shot["start_frame"] or shot["end_frame"] > request["duration_frames"] {
-            yield [false, "DIND-VIDEO-SHOT-RANGE", "shot frames must be a valid half-open range inside the project duration"]
+        when not ("shot_id" in shot) or not ("prompt" in shot) or not ("start_frame" in shot) or not ("end_frame" in shot) {
+            yield [false, "DIND-VIDEO-SHOT-FIELDS", "every shot requires shot_id, prompt, start_frame and end_frame"]
         }
+        when kind(shot["shot_id"]) != "text" or length(trim(shot["shot_id"])) == 0 or kind(shot["prompt"]) != "text" or length(trim(shot["prompt"])) == 0 {
+            yield [false, "DIND-VIDEO-SHOT-IDENTITY", "every shot needs a non-empty ID and prompt"]
+        }
+        when kind(shot["start_frame"]) != "number" or kind(shot["end_frame"]) != "number" or shot["start_frame"] < 0 or shot["end_frame"] <= shot["start_frame"] or shot["end_frame"] > request["duration_frames"] {
+            yield [false, "DIND-VIDEO-SHOT-RANGE", "shot frames must be a valid half-open range inside project duration"]
+        }
+    }
+    vary previous_end := 0
+    each shot in request["shot_plan"] {
+        when shot["start_frame"] < previous_end {
+            yield [false, "DIND-VIDEO-SHOT-ORDER", "shot_plan must be chronological and non-overlapping"]
+        }
+        change previous_end := shot["end_frame"]
     }
     yield [true, "OK", "video request is valid"]
 }

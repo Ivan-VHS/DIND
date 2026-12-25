@@ -10,8 +10,9 @@ export craft panel_catalog() {
         ["viewer", "center", "Canvas / frame preview / safe areas / guides / frame navigation"],
         ["timeline", "bottom", "Video / image / animation / audio / effects lanes"],
         ["inspector", "right", "Transform / color / motion / selected properties"],
-        ["generation-dock", "right-lower", "Prompt / model / references / generation queue"],
-        ["task-console", "footer", "Diagnostics / render / cache / resource status"],
+        ["generation-dock", "right-lower", "Prompt / mode / model / references / conditioning / variants / generation queue"],
+        ["generation-storyboard", "left-lower", "Scene breakdown / shot prompts / camera / continuity / transitions"],
+        ["task-console", "footer", "Diagnostics / inference / render / cache / resource status"],
         ["exposure-sheet", "timeline-mode", "Drawing cells / holds / timing / onion skin"]
     ]
 }

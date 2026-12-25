@@ -1,13 +1,26 @@
 import "brief.rpr" as brief
 import "director.rpr" as director
 import "model_router.rpr" as router
+import "conditioning.rpr" as conditioning
+import "motion.rpr" as motion
+import "keyframes.rpr" as keyframes
+import "source.rpr" as source_contract
 import "../src/dind_video_registry.rpr" as video_registry
 import "../src/dind_host_contract.rpr" as host_contract
 
 export craft host_mode(mode) {
-    when mode == "text-to-video" or mode == "script-to-video" { yield "text_to_video" }
-    when mode == "image-to-video" or mode == "reference-guided" { yield "image_to_video" }
+    when mode == "text-to-video" { yield "text_to_video" }
+    when mode == "script-to-video" { yield "script_to_video" }
+    when mode == "image-to-video" { yield "image_to_video" }
+    when mode == "reference-guided" { yield "reference_to_video" }
     when mode == "video-to-video" { yield "video_to_video" }
+    when mode == "first-last-frame" { yield "first_last_frame" }
+    when mode == "storyboard-to-video" { yield "storyboard_to_video" }
+    when mode == "video-extension" { yield "video_extension" }
+    when mode == "frame-interpolation" { yield "frame_interpolation" }
+    when mode == "keyframe-to-video" { yield "keyframe_to_video" }
+    when mode == "text-to-animation" { yield "text_to_animation" }
+    when mode == "video-repair" { yield "video_repair" }
     yield ""
 }
 
@@ -19,7 +32,8 @@ export craft host_style(profile) {
     when profile == "music-video" { yield "music_video" }
     when profile == "game-trailer" { yield "game_cinematic" }
     when profile == "motion-design" { yield "motion_graphics" }
-    when profile == "animation" { yield "stylized_3d" }
+    when profile == "animation" { yield "hand_drawn_2d" }
+    when profile == "experimental" { yield "auto" }
     yield "auto"
 }
 
@@ -32,9 +46,15 @@ export craft host_audio_mode(mode) {
 }
 
 export craft host_operation(mode) {
-    when mode == "text-to-video" or mode == "script-to-video" { yield "video.generate_from_prompt" }
+    when mode == "text-to-video" or mode == "script-to-video" or mode == "storyboard-to-video" { yield "video.generate_from_prompt" }
     when mode == "image-to-video" or mode == "reference-guided" { yield "video.generate_from_reference" }
     when mode == "video-to-video" { yield "video.hybrid_refine" }
+    when mode == "first-last-frame" { yield "video.generate_between_frames" }
+    when mode == "video-extension" { yield "video.extend_clip" }
+    when mode == "frame-interpolation" { yield "animation.interpolate_frames" }
+    when mode == "keyframe-to-video" { yield "animation.generate_keyframes" }
+    when mode == "text-to-animation" { yield "animation.generate_frame_sequence" }
+    when mode == "video-repair" { yield "video.repair_source" }
     yield ""
 }
 
@@ -56,8 +76,21 @@ export craft host_shot_record(shot) {
 }
 
 export craft host_video_request(video_brief, shots, model, request_id, output_path) {
-    when not brief.video_brief_valid(video_brief) or not director.shot_plan_valid(video_brief, shots) {
-        yield ["error", "DIND-HOST-0101", "Video brief or shot plan is invalid.", []]
+    yield host_video_request_with_inputs(video_brief, shots, model, request_id, output_path, [], [], [], [])
+}
+
+export craft host_video_request_with_inputs(video_brief, shots, model, request_id, output_path, conditioning_data, motion_cues, keyframe_data, source_video) {
+    when not brief.video_brief_valid(video_brief) {
+        yield ["error", "DIND-HOST-0101", "Video brief is invalid.", []]
+    }
+    when kind(shots) != "list" {
+        yield ["error", "DIND-HOST-0101A", "Shot plan must be a list.", []]
+    }
+    when len(shots) > 0 and not director.shot_plan_valid(video_brief, shots) {
+        yield ["error", "DIND-HOST-0101B", "Shot plan is invalid.", []]
+    }
+    when len(shots) == 0 and video_brief[5] == "storyboard-to-video" {
+        yield ["error", "DIND-HOST-0101C", "storyboard-to-video requires an explicit shot plan.", []]
     }
     when not router.model_descriptor_valid(model) or model[8] != "qualified" {
         yield ["error", "DIND-HOST-0102", "A qualified model descriptor is required.", []]
@@ -65,12 +98,35 @@ export craft host_video_request(video_brief, shots, model, request_id, output_pa
     when kind(request_id) != "text" or size(trim(request_id)) == 0 or kind(output_path) != "text" or size(trim(output_path)) == 0 {
         yield ["error", "DIND-HOST-0103", "Request id and project-relative output path are required.", []]
     }
+    when not conditioning.conditioning_list_valid(conditioning_data, video_brief[6]) {
+        yield ["error", "DIND-HOST-0103A", "Conditioning packet is invalid.", []]
+    }
+    when not motion.motion_packet_valid(motion_cues, video_brief[6]) {
+        yield ["error", "DIND-HOST-0103B", "Motion cue packet is invalid.", []]
+    }
+    when not keyframes.keyframe_packet_valid(keyframe_data, video_brief[6]) {
+        yield ["error", "DIND-HOST-0103C", "Keyframe packet is invalid.", []]
+    }
+    when source_contract.mode_requires_source(video_brief[5]) and not source_contract.source_video_matches_brief(source_video, video_brief) {
+        yield ["error", "DIND-HOST-0103D", "A validated source video matching the brief is required.", []]
+    }
+    when video_brief[5] == "frame-interpolation" and not source_contract.interpolation_plan_valid(source_video, video_brief[7], video_brief[8]) {
+        yield ["error", "DIND-HOST-0103E", "Frame interpolation target rate must exceed source rate.", []]
+    }
+    when video_brief[5] == "keyframe-to-video" and len(keyframe_data) < 2 {
+        yield ["error", "DIND-HOST-0103F", "keyframe-to-video requires at least two timed keyframes.", []]
+    }
     make mode := host_mode(video_brief[5])
     when size(mode) == 0 { yield ["error", "DIND-HOST-0104", "The host video registry does not support this input mode.", [video_brief[5]]] }
     make audio_mode := host_audio_mode(video_brief[13])
     when size(audio_mode) == 0 { yield ["error", "DIND-HOST-0105", "The host video registry does not support this audio mode.", [video_brief[13]]] }
     make shot_records := shots :: map(host_shot_record)
-    make first_shot := shots[0]
+    vary camera_note := ""
+    vary shot_motion_note := ""
+    when len(shots) > 0 {
+        change camera_note := shots[0][8]
+        change shot_motion_note := shots[0][9]
+    }
     make request := {
         "schema": "dind.video_request.v1",
         "project_id": video_brief[1],
@@ -88,21 +144,28 @@ export craft host_video_request(video_brief, shots, model, request_id, output_pa
         "fps_den": video_brief[8],
         "duration_frames": video_brief[6],
         "seed": video_brief[14],
-        "auto_storyboard": false,
+        "auto_storyboard": len(shots) == 0,
         "shot_plan": shot_records,
         "references": video_brief[15],
-        "camera_prompt": first_shot[8],
+        "conditioning": conditioning_data,
+        "motion_cues": motion_cues,
+        "keyframes": keyframe_data,
+        "source_video": source_video,
+        "variant_requests": [],
+        "camera_prompt": camera_note,
         "lens_profile": "auto",
         "lighting_prompt": "",
-        "motion_prompt": first_shot[9],
+        "motion_prompt": shot_motion_note,
         "color_prompt": "",
         "mood": "",
-        "audio_mode": audio_mode,
+        "temporal_policy": "preserve_subject_identity_and_motion",
         "consistency_check": true,
         "repair_flicker": false,
         "upscale": false,
         "captions": false,
+        "audio_mode": audio_mode,
         "output_format": "mp4",
+        "output_profile": "mp4-h264",
         "output_path": output_path,
         "max_retries": 2
     }
@@ -112,7 +175,11 @@ export craft host_video_request(video_brief, shots, model, request_id, output_pa
 }
 
 export craft host_job_manifest(video_brief, shots, model, request_id, output_path) {
-    make request_result := host_video_request(video_brief, shots, model, request_id, output_path)
+    yield host_job_manifest_with_inputs(video_brief, shots, model, request_id, output_path, [], [], [], [])
+}
+
+export craft host_job_manifest_with_inputs(video_brief, shots, model, request_id, output_path, conditioning_data, motion_cues, keyframe_data, source_video) {
+    make request_result := host_video_request_with_inputs(video_brief, shots, model, request_id, output_path, conditioning_data, motion_cues, keyframe_data, source_video)
     when request_result[0] != "ok" { yield request_result }
     make operation := host_operation(video_brief[5])
     when size(operation) == 0 { yield ["error", "DIND-HOST-0106", "No host operation is registered for this mode.", []] }
@@ -122,7 +189,7 @@ export craft host_job_manifest(video_brief, shots, model, request_id, output_pat
         "operation": operation,
         "provider_id": model[1],
         "model_id": model[0],
-        "idempotency_key": request_id,
+        "idempotency_key": request_id ++ "::" ++ operation,
         "project_root_policy": "project_root_only",
         "payload": request_result[1],
         "evidence_schema": "dind.host_response.v1",

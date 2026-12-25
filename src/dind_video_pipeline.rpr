@@ -1,8 +1,11 @@
 # DIND Prompt-to-Video Pipeline.
 # Compiles a creative request into a dependency-ordered, provider-neutral job plan.
+# Compiling a graph does not execute inference or claim that media has been generated.
 
 import "dind_video_registry.rpr" as registry
 import "dind_video_jobs.rpr" as jobs
+import "dind_video_variants.rpr" as variants
+import "dind_video_controls.rpr" as controls
 import "dind_host_contract.rpr" as host
 
 export craft compile_prompt_to_video(request) {
@@ -11,8 +14,14 @@ export craft compile_prompt_to_video(request) {
         yield [false, validation[1], validation[2]]
     }
 
+    make control_validation := controls["validate_generation_controls"](request)
+    when not control_validation[0] {
+        yield [false, control_validation[1], control_validation[2]]
+    }
+
     vary planned_jobs := []
     vary generation_job_ids := []
+    vary variant_job_ids := []
     make preflight_job := jobs["make_preflight_job"](request)
     change planned_jobs := push(planned_jobs, preflight_job)
 
@@ -30,6 +39,12 @@ export craft compile_prompt_to_video(request) {
             change shot_index := shot_index + 1
         }
     }
+
+    make variant_plan := variants["make_variant_jobs"](request, preflight_job["job_id"])
+    each variant_job in variant_plan[0] {
+        change planned_jobs := push(planned_jobs, variant_job)
+    }
+    change variant_job_ids := variant_plan[1]
 
     vary current_video_job_id := generation_job_ids[0]
     when length(generation_job_ids) > 1 {
@@ -84,6 +99,7 @@ export craft compile_prompt_to_video(request) {
         "jobs": planned_jobs,
         "job_count": length(planned_jobs),
         "generation_job_ids": generation_job_ids,
+        "variant_job_ids": variant_job_ids,
         "master_job_id": master_job["job_id"],
         "qc_job_id": qc_job["job_id"],
         "requires_host_adapter": true,

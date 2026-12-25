@@ -1,0 +1,25 @@
+# Temporal and delivery QC report v1:
+# [missing_frames, duplicate_frames, black_frames, decode_errors,
+#  continuity_score, flicker_score, audio_sync_ms, review_required].
+export craft quality_report_valid(report) {
+    when kind(report) != "list" or size(report) != 8 { yield false }
+    each index in range(0, 4) {
+        when kind(report[index]) != "number" or report[index] < 0 or report[index] % 1 != 0 { yield false }
+    }
+    when kind(report[4]) != "number" or report[4] < 0 or report[4] > 1 { yield false }
+    when kind(report[5]) != "number" or report[5] < 0 or report[5] > 1 { yield false }
+    when kind(report[6]) != "number" { yield false }
+    when kind(report[7]) != "boolean" { yield false }
+    yield true
+}
+
+export craft quality_report_passes(report) {
+    when not quality_report_valid(report) { yield false }
+    yield report[0] == 0 and report[1] == 0 and report[2] == 0 and report[3] == 0 and report[4] >= 0.8 and report[5] <= 0.25 and report[6] >= -80 and report[6] <= 80 and not report[7]
+}
+
+export craft quality_gate_state(report) {
+    when not quality_report_valid(report) { yield ["invalid", "Quality report is malformed."] }
+    when quality_report_passes(report) { yield ["pass", "Frame integrity, continuity, flicker and audio synchronization satisfy the configured gate."] }
+    yield ["review-required", "The host QC system must review temporal consistency, audio synchronization or frame integrity."]
+}

@@ -1,0 +1,24 @@
+import "../core/limits.rpr" as limits
+
+# Deterministic frame-window planning; execution is owned by the provider host.
+export craft generation_work_unit_count(total_frames, window_frames) {
+    when not limits.integer_in_range(total_frames, 1, limits.max_generation_frames()) { yield -1 }
+    when not limits.integer_in_range(window_frames, 1, limits.max_generation_frames()) { yield -1 }
+    vary cursor := 0
+    vary count := 0
+    while cursor < total_frames {
+        change count := count + 1
+        change cursor := cursor + window_frames
+    }
+    yield count
+}
+
+export craft frame_window_valid(start_frame, end_frame, total_frames) {
+    yield limits.integer_in_range(start_frame, 0, total_frames - 1) and limits.integer_in_range(end_frame, 1, total_frames) and end_frame > start_frame
+}
+
+export craft generation_window_summary(total_frames, window_frames) {
+    make units := generation_work_unit_count(total_frames, window_frames)
+    when units < 0 { yield ["invalid", 0, 0] }
+    yield ["plan-ready", units, total_frames, window_frames]
+}

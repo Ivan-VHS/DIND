@@ -1,0 +1,61 @@
+import "../src/dind_video_registry.rpr" as registry
+import "../src/dind_video_pipeline.rpr" as pipeline
+import "../src/dind_video_controls.rpr" as controls
+import "../src/dind_video_jobs.rpr" as jobs
+import "../generation/conditioning.rpr" as conditioning
+import "../generation/motion.rpr" as motion
+import "../generation/keyframes.rpr" as keyframes
+import "../generation/source.rpr" as source
+import "../generation/quality.rpr" as quality
+
+export craft run_video_generation_smoke() {
+    make request := registry.request_template()
+    make request_check := registry.validate_request(request)
+    assert(request_check[0], "built-in prompt-to-video request must validate")
+    assert(registry.is_supported_output_profile("mp4-h264"), "MP4 H.264 delivery profile must be registered")
+    assert(registry.output_profile_container("mov-prores-422") == "mov", "ProRes profile must resolve to a MOV container")
+
+    make control_check := controls.validate_generation_controls(request)
+    assert(control_check[0], "empty optional control packets must validate for prompt-only generation")
+
+    make compiled := pipeline.compile_prompt_to_video(request)
+    assert(compiled[0], "prompt-to-video job graph must compile")
+    make plan := compiled[2]
+    assert(plan["schema"] == "dind.generation_plan.v1", "generation plan schema must be stable")
+    assert(plan["plan_is_not_execution"], "a compiled plan must not claim inference happened")
+    assert(plan["requires_host_adapter"], "the plan must explicitly require a host adapter")
+    assert(plan["job_count"] >= 4, "the default plan must include preflight, generation, finishing and QC")
+    make manifest := pipeline.make_dispatch_manifest(plan)
+    assert(manifest["schema"] == "dind.host_dispatch.v1", "host dispatch envelope must compile")
+
+    make reference_condition := ["character", "hero-sheet-01", 1, 0, 240, true]
+    assert(conditioning.conditioning_entry_valid(reference_condition, 240), "character reference conditioning must validate")
+    make camera_motion := ["camera-main", "camera", "dolly-in", "forward", 0.7, 0, 240, "ease-in-out", "controlled camera push"]
+    assert(motion.motion_cue_valid(camera_motion, 240), "camera motion cue must validate")
+    make start_keyframe := ["opening", 0, "frame-first", "first", 1, 41, true]
+    make end_keyframe := ["closing", 239, "frame-last", "last", 1, 42, true]
+    assert(keyframes.keyframe_packet_valid([start_keyframe, end_keyframe], 240), "ordered first/last keyframes must validate")
+    assert(keyframes.first_last_pair_valid([start_keyframe, end_keyframe]), "keyframe pair must expose endpoints")
+
+    make source_video := ["source-clip", 0, 120, 24, 1, 1920, 1080, true, "h264", "rec709"]
+    assert(source.source_video_valid(source_video), "source-video metadata must validate")
+    assert(source.extension_plan_valid(source_video, 96, 24), "source extension window must validate")
+    assert(source.interpolation_plan_valid(source_video, 60, 1), "interpolation to a higher rational frame rate must validate")
+    assert(not source.interpolation_plan_valid(source_video, 24, 1), "interpolation to the same frame rate must be rejected")
+
+    make variant := ["take-b", 7, "soft atmospheric haze", "anime_cinematic", 0.8, "mov-prores-422"]
+    assert(registry.variant_request_valid(variant), "variant request with a supported style and output profile must validate")
+    assert(registry.output_profile_container(variant[5]) == "mov", "variant output must preserve the selected output profile")
+
+    make good_qc := [0, 0, 0, 0, 0.95, 0.05, 0, false]
+    assert(quality.quality_report_passes(good_qc), "clean temporal QC report must pass")
+    make bad_qc := [0, 0, 0, 0, 0.4, 0.8, 0, true]
+    assert(not quality.quality_report_passes(bad_qc), "unstable temporal QC report must require review")
+
+    assert(jobs.mode_operation("first_last_frame")[0] == "video.generate_between_frames", "endpoint-conditioned mode must map to a supported host operation")
+    assert(jobs.mode_operation("frame_interpolation")[0] == "animation.interpolate_frames", "interpolation mode must map to an animation operation")
+    yield true
+}
+
+assert(run_video_generation_smoke(), "DIND video generation smoke contracts must pass")
+emit "DIND video generation smoke contracts: PASS"

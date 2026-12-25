@@ -1,0 +1,48 @@
+import "../core/limits.rpr" as limits
+import "brief.rpr" as brief
+
+# Source-video descriptor v1:
+# [asset_id, start_frame, end_frame, fps_num, fps_den, width, height,
+#  has_audio, codec, color_space].
+export craft source_video_valid(source) {
+    when kind(source) != "list" or size(source) != 10 { yield false }
+    when kind(source[0]) != "text" or size(trim(source[0])) == 0 { yield false }
+    when not limits.integer_in_range(source[1], 0, limits.max_generation_frames()) { yield false }
+    when not limits.integer_in_range(source[2], 1, limits.max_generation_frames()) or source[2] <= source[1] { yield false }
+    when not limits.integer_in_range(source[3], 1, limits.max_fps()) { yield false }
+    when not limits.integer_in_range(source[4], 1, 100000) { yield false }
+    when not limits.integer_in_range(source[5], 16, limits.max_project_width()) { yield false }
+    when not limits.integer_in_range(source[6], 16, limits.max_project_height()) { yield false }
+    when kind(source[7]) != "boolean" or kind(source[8]) != "text" or kind(source[9]) != "text" { yield false }
+    yield true
+}
+
+export craft mode_requires_source(mode_id) {
+    yield mode_id == "video-to-video" or mode_id == "video-extension" or mode_id == "frame-interpolation" or mode_id == "video-repair"
+}
+
+export craft source_video_matches_brief(source, video_brief) {
+    when not source_video_valid(source) or not brief.video_brief_valid(video_brief) { yield false }
+    when not mode_requires_source(video_brief[5]) { yield false }
+    yield source[0] in video_brief[15]
+}
+
+export craft extension_plan_valid(source, appended_frames, overlap_frames) {
+    when not source_video_valid(source) { yield false }
+    when not limits.integer_in_range(appended_frames, 1, limits.max_generation_frames()) { yield false }
+    when not limits.integer_in_range(overlap_frames, 1, source[2] - source[1]) { yield false }
+    yield true
+}
+
+export craft interpolation_plan_valid(source, target_fps_num, target_fps_den) {
+    when not source_video_valid(source) { yield false }
+    when not limits.integer_in_range(target_fps_num, 1, limits.max_fps()) { yield false }
+    when not limits.integer_in_range(target_fps_den, 1, 100000) { yield false }
+    yield target_fps_num * source[4] > source[3] * target_fps_den
+}
+
+export craft source_video_preflight(source, video_brief) {
+    when not source_video_valid(source) { yield ["error", "DIND-SOURCE-INVALID"] }
+    when not source_video_matches_brief(source, video_brief) { yield ["error", "DIND-SOURCE-MISMATCH"] }
+    yield ["ok", source[0], source[8], source[9]]
+}

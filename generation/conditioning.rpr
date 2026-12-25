@@ -1,0 +1,49 @@
+import "../core/limits.rpr" as limits
+
+# Conditioning record v1:
+# [kind, asset_id, strength, start_frame, end_frame, locked].
+export craft conditioning_kinds() {
+    yield [
+        "image", "character", "style", "palette", "pose", "depth", "edge",
+        "segmentation", "layout", "video", "audio", "mask", "motion", "first-frame",
+        "last-frame", "face-identity", "wardrobe", "environment"
+    ]
+}
+
+export craft conditioning_entry_valid(entry, duration_frames) {
+    when kind(entry) != "list" or size(entry) != 6 { yield false }
+    when kind(entry[0]) != "text" or not (entry[0] in conditioning_kinds()) { yield false }
+    when kind(entry[1]) != "text" or size(trim(entry[1])) == 0 { yield false }
+    when kind(entry[2]) != "number" or entry[2] < 0 or entry[2] > 2 { yield false }
+    when not limits.integer_in_range(entry[3], 0, duration_frames - 1) { yield false }
+    when not limits.integer_in_range(entry[4], 1, duration_frames) or entry[4] <= entry[3] { yield false }
+    when kind(entry[5]) != "boolean" { yield false }
+    yield true
+}
+
+export craft conditioning_list_valid(entries, duration_frames) {
+    when kind(entries) != "list" or len(entries) > limits.max_generation_references() { yield false }
+    each entry in entries {
+        when not conditioning_entry_valid(entry, duration_frames) { yield false }
+    }
+    yield true
+}
+
+export craft conditioning_kind_present(entries, kind_id) {
+    each entry in entries {
+        when entry[0] == kind_id { yield true }
+    }
+    yield false
+}
+
+export craft conditioning_locked_count(entries) {
+    vary total := 0
+    each entry in entries {
+        when entry[5] { change total := total + 1 }
+    }
+    yield total
+}
+
+export craft conditioning_requires_pair(entries, first_kind, last_kind) {
+    yield conditioning_kind_present(entries, first_kind) and conditioning_kind_present(entries, last_kind)
+}

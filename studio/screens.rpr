@@ -40,13 +40,17 @@ export craft animate_screen() {
 
 export craft generate_screen() {
     yield ["generate", "Generate", [
-        ["generate-title", "heading", "AI generation", "", false],
-        ["prompt-label", "heading", "Describe the shot", "", false],
-        ["prompt-placeholder", "text", "Describe action, camera, lighting and visual style.", "", false],
-        ["reference-title", "heading", "Character and style references", "", false],
-        ["consistency-badge", "badge", "Continuity controls", "", true],
+        ["generate-title", "heading", "Prompt-to-video studio", "", false],
+        ["prompt-label", "heading", "Describe the film, scene or shot", "", false],
+        ["prompt-placeholder", "text", "Describe the subject, action, camera, lighting, visual style and intended result.", "", false],
+        ["mode-help", "text", "Text · Script · Image · References · First/last frame · Storyboard · Video transform · Extend · Interpolate · Animation", "", false],
+        ["reference-title", "heading", "References and conditioning", "", false],
+        ["conditioning-help", "text", "Character identity · Style · Pose · Depth · Layout · Masks · Palette · Motion", "", false],
+        ["motion-title", "heading", "Camera and motion", "", false],
+        ["motion-help", "text", "Timed camera moves, subject actions, environmental motion and keyframes.", "", false],
+        ["consistency-badge", "badge", "Continuity and temporal QC", "", true],
         ["generation-state", "text", "Connect a qualified model provider to enable inference.", "", false],
-        ["submit-generation", "button", "Generate frames", "generation.submit", true]
+        ["submit-generation", "button", "Build generation plan", "generation.prompt_to_video", true]
     ]]
 }
 

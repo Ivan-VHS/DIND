@@ -1,0 +1,43 @@
+import "../core/limits.rpr" as limits
+
+# Visual keyframe v1:
+# [keyframe_id, frame_index, asset_id, role, strength, seed, locked].
+export craft keyframe_roles() {
+    yield ["first", "last", "key", "pose", "camera", "style", "character", "layout"]
+}
+
+export craft keyframe_valid(keyframe, duration_frames) {
+    when kind(keyframe) != "list" or size(keyframe) != 7 { yield false }
+    when kind(keyframe[0]) != "text" or size(trim(keyframe[0])) == 0 { yield false }
+    when not limits.integer_in_range(keyframe[1], 0, duration_frames - 1) { yield false }
+    when kind(keyframe[2]) != "text" or size(trim(keyframe[2])) == 0 { yield false }
+    when kind(keyframe[3]) != "text" or not (keyframe[3] in keyframe_roles()) { yield false }
+    when kind(keyframe[4]) != "number" or keyframe[4] < 0 or keyframe[4] > 2 { yield false }
+    when not limits.integer_in_range(keyframe[5], 0, 4294967295) { yield false }
+    when kind(keyframe[6]) != "boolean" { yield false }
+    yield true
+}
+
+export craft keyframe_packet_valid(keyframes, duration_frames) {
+    when kind(keyframes) != "list" or len(keyframes) > limits.max_keyframes_per_property() { yield false }
+    each keyframe in keyframes {
+        when not keyframe_valid(keyframe, duration_frames) { yield false }
+    }
+    vary previous_frame := -1
+    each keyframe in keyframes {
+        when keyframe[1] < previous_frame { yield false }
+        change previous_frame := keyframe[1]
+    }
+    yield true
+}
+
+export craft has_keyframe_role(keyframes, role) {
+    each keyframe in keyframes {
+        when keyframe[3] == role { yield true }
+    }
+    yield false
+}
+
+export craft first_last_pair_valid(keyframes) {
+    yield has_keyframe_role(keyframes, "first") and has_keyframe_role(keyframes, "last")
+}

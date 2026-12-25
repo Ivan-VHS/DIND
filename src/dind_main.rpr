@@ -1,0 +1,33 @@
+# DIND Reaper application facade used by the repository entry point.
+import "dind_video_registry.rpr" as registry
+import "dind_video_pipeline.rpr" as pipeline
+
+export craft dind_version() {
+    yield registry.engine_version()
+}
+
+export craft request_template() {
+    yield registry.request_template()
+}
+
+export craft compile_prompt_to_video(request) {
+    yield pipeline.compile_prompt_to_video(request)
+}
+
+export craft make_dispatch_manifest(plan) {
+    yield pipeline.make_dispatch_manifest(plan)
+}
+
+export craft execution_boundary() {
+    yield pipeline.execution_boundary()
+}
+
+export craft application_generation_status() {
+    yield [
+        registry.engine_version(),
+        len(registry.supported_modes()),
+        len(registry.supported_styles()),
+        len(registry.operation_catalog()),
+        "provider-host-required"
+    ]
+}

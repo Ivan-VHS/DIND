@@ -1,0 +1,54 @@
+import "../core/limits.rpr" as limits
+
+# Motion cue v1:
+# [cue_id, target, motion, direction, intensity, start_frame, end_frame, easing, prompt_note].
+export craft motion_targets() {
+    yield ["camera", "subject", "environment", "object", "lighting", "particles", "cloth", "hair"]
+}
+
+export craft motion_types() {
+    yield [
+        "locked", "pan", "tilt", "dolly-in", "dolly-out", "truck", "crane",
+        "orbit", "roll", "handheld", "push-pull", "zoom", "rack-focus",
+        "walk", "run", "gesture", "facial", "cloth", "wind", "rain", "debris",
+        "parallax", "morph", "inbetween", "loop"
+    ]
+}
+
+export craft easing_types() {
+    yield ["linear", "ease-in", "ease-out", "ease-in-out", "hold", "spring"]
+}
+
+export craft motion_cue_valid(cue, duration_frames) {
+    when kind(cue) != "list" or size(cue) != 9 { yield false }
+    when kind(cue[0]) != "text" or size(trim(cue[0])) == 0 { yield false }
+    when kind(cue[1]) != "text" or not (cue[1] in motion_targets()) { yield false }
+    when kind(cue[2]) != "text" or not (cue[2] in motion_types()) { yield false }
+    when kind(cue[3]) != "text" { yield false }
+    when kind(cue[4]) != "number" or cue[4] < 0 or cue[4] > 1 { yield false }
+    when not limits.integer_in_range(cue[5], 0, duration_frames - 1) { yield false }
+    when not limits.integer_in_range(cue[6], 1, duration_frames) or cue[6] <= cue[5] { yield false }
+    when kind(cue[7]) != "text" or not (cue[7] in easing_types()) { yield false }
+    when kind(cue[8]) != "text" { yield false }
+    yield true
+}
+
+export craft motion_packet_valid(cues, duration_frames) {
+    when kind(cues) != "list" or len(cues) > limits.max_motion_cues() { yield false }
+    each cue in cues {
+        when not motion_cue_valid(cue, duration_frames) { yield false }
+    }
+    yield true
+}
+
+export craft motion_summary(cues) {
+    vary camera_count := 0
+    vary subject_count := 0
+    vary environment_count := 0
+    each cue in cues {
+        when cue[1] == "camera" { change camera_count := camera_count + 1 }
+        when cue[1] == "subject" { change subject_count := subject_count + 1 }
+        when cue[1] == "environment" { change environment_count := environment_count + 1 }
+    }
+    yield [len(cues), camera_count, subject_count, environment_count]
+}

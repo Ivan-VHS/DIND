@@ -1,0 +1,152 @@
+# DIND Prompt-to-Video Production Pipeline
+# Reaper source contract: dind.video_request.v1 / dind.generation_plan.v1.
+
+# INTENT
+# DIND accepts a natural-language creative brief and compiles it into a bounded,
+# provider-neutral job graph. Reaper remains the source of truth for prompt,
+# timing, references, continuity, shot planning, retries and acceptance rules.
+
+export craft pipeline_contract() {
+    yield [
+        "dind.video_request.v1",
+        "dind.job.v1",
+        "dind.generation_plan.v1",
+        "dind.host_dispatch.v1",
+        "dind.host_response.v1",
+        "dind.generated-video.v1"
+    ]
+}
+
+# INPUT MODES
+# text_to_video: prompt-only film/clip generation.
+# script_to_video: treatment or script is decomposed into shots by a qualified planner.
+# image_to_video / reference_to_video: references guide composition and identity.
+# first_last_frame: two endpoint frames constrain motion.
+# storyboard_to_video: each shot is generated and assembled in declared order.
+# video_to_video: source footage is restyled or transformed.
+# video_extension: source ending is continued with an overlap window.
+# frame_interpolation: source frames are expanded to a higher rational frame rate.
+# frame_animation / keyframe_animation / text_to_animation:
+#   image sequence, keyframe or animation workflows.
+# video_repair: source footage is repaired by a qualified temporal model.
+
+export craft input_modes() {
+    yield [
+        ["text_to_video", "Prompt-only generation"],
+        ["script_to_video", "Script or treatment to shot plan"],
+        ["image_to_video", "Still image animation"],
+        ["reference_to_video", "Character/style/reference guided video"],
+        ["video_to_video", "Source video transformation"],
+        ["storyboard_to_video", "Shot-plan generation and assembly"],
+        ["first_last_frame", "Opening and closing frame conditioned generation"],
+        ["video_extension", "Temporal continuation of source footage"],
+        ["frame_interpolation", "Frame rate expansion"],
+        ["frame_animation", "Frame sequence generation"],
+        ["keyframe_animation", "Timed keyframe animation"],
+        ["keyframe_to_video", "Keyframe conditioned video"],
+        ["text_to_animation", "Animation from prompt"],
+        ["video_repair", "Temporal/source repair"]
+    ]
+}
+
+# REQUEST CONTRACT
+# The request map holds:
+# identity, prompt, negative prompt, mode/style, provider/model hints, width/height,
+# FPS plus numerator/denominator, frame duration, seed, shot plan, references,
+# conditioning, motion cues, keyframes, source-video metadata, output profile/path,
+# audio and captions options, temporal policy and retries.
+#
+# High-level generation/brief.rpr uses hyphenated modes. The host bridge maps them
+# to the low-level underscore identifiers used by src/dind_video_registry.rpr.
+
+# TEMPORAL SEMANTICS
+# All sequence and shot ranges are half-open: [start_frame, end_frame).
+# FPS is represented as a rational pair (fps_num, fps_den); a decimal FPS field
+# is a display/compatibility value only. Shot lists must be chronological and
+# non-overlapping. Seed offsets are deterministic and bounded.
+
+# CONDITIONING
+# Each conditioning item has a kind, asset ID, strength in [0,2], frame range and
+# lock flag. Kinds include character, style, palette, pose, depth, edge,
+# segmentation, layout, video, audio, mask, motion, first/last frame and wardrobe.
+# Host adapters must confirm that each referenced asset exists and can be decoded.
+
+# MOTION
+# Timed cues target camera, subject, environment, object, lighting, particles,
+# cloth and hair. Motion type, direction, intensity, range and easing are explicit.
+# The host model adapter decides which controls it can faithfully honor.
+
+# KEYFRAMES
+# Keyframes identify an asset and role, frame index, conditioning strength, seed
+# and lock flag. The packet is chronological; first/last roles can anchor a clip.
+
+# MODEL ROUTING
+# Only model descriptors marked qualified are eligible. Compatibility covers
+# mode, duration, resolution, audio and reference support. Provider manifests hold
+# only credential references, such as OS keychain/vault handles; never raw secrets.
+
+# JOB DAG
+# Preflight validates project-root paths, source assets, model capabilities and
+# resource limits. Generation is split by shot when a shot plan is supplied.
+# Optional variant jobs are isolated alternatives, not silently mixed into master.
+# Temporal analysis and optional repair run before finishing. Audio/subtitle tasks
+# may join the output, then the timeline master is rendered and QC is run.
+
+export craft job_stages() {
+    yield [
+        ["preflight", "Validate request, references, source media and resource limits"],
+        ["generation", "Run one whole-clip or one job per shot"],
+        ["variants", "Generate separate prompt/seed/style takes"],
+        ["assembly", "Assemble shot outputs in chronological order"],
+        ["temporal-qc", "Measure identity, anatomy, flicker and motion continuity"],
+        ["repair", "Optionally repair temporal defects without overwriting the source"],
+        ["finishing", "Upscale and generate audio/captions when requested"],
+        ["master", "Render the final sequence with rational frame timing"],
+        ["delivery-qc", "Verify frame count, decode, black frames, sync and checksum"]
+    ]
+}
+
+# OUTPUT PROFILES
+# mp4-h264 / mp4-h265: standard compressed delivery.
+# mov-prores-422 / mov-prores-4444: editing mezzanine and alpha-capable master.
+# webm-vp9: web delivery.
+# png-sequence / exr-sequence / dpx-sequence: frame-accurate image sequences
+# for compositing, HDR/VFX and digital-intermediate finishing. The host adapter
+# must verify that the selected profile and container are compatible.
+
+# HOST BOUNDARY
+# The Reaper reference runtime does not call remote AI services implicitly.
+# A trusted DIND Host Adapter implements the host ABI and owns credentials,
+# API requests, worker polling, cancellation, retries, sandboxed media decoding,
+# downloads, checksums and final media registration. Native FFI is opt-in and must
+# load only a trusted explicit path with --allow-native-ffi.
+#
+# A job becomes completed only when host evidence matches its job ID and operation,
+# includes provider/model provenance, output assets and the input digest.
+# No model provider is marked connected by the source-only contract.
+
+export craft execution_requirements() {
+    yield [
+        "qualified text/image/video model adapters",
+        "credential-safe provider registry and secret store",
+        "durable idempotent job worker with poll/cancel/retry",
+        "semantic prompt-to-storyboard planner for arbitrary scripts",
+        "media decoder/prober and project-root-safe asset ingest",
+        "video encoder/container muxer and audio synchronizer",
+        "temporal QC and optional repair/upscale workers",
+        "host evidence verifier and asset registry"
+    ]
+}
+
+export craft contract_status() {
+    yield [
+        ["request-validation", "Reaper-contract"],
+        ["shot-and-story-plan", "Reaper-contract"],
+        ["model-capability-routing", "Reaper-contract"],
+        ["conditioning-motion-keyframe-validation", "Reaper-contract"],
+        ["job-graph-and-variant-planning", "Reaper-contract"],
+        ["host-dispatch-interface", "Reaper-contract"],
+        ["actual-model-inference", "qualified-host-required"],
+        ["final-video-render-and-ingest", "qualified-host-required"]
+    ]
+}

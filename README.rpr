@@ -1,17 +1,17 @@
 # DIND — Digital Image & Narrative Director
 # Canonical source repository: Reaper (.rpr) only.
-#
+
 # PRODUCT
 # A cinematic production workspace for anime, frame animation, motion design,
 # editing, AI-assisted video creation, compositing, CGI and finishing.
-#
+
 # SOURCE POLICY
 # - All tracked project source, contracts, tests and product documentation are .rpr.
 # - Reaper owns application logic, workflow policy and semantic UI descriptors.
 # - No parallel Python / JavaScript / TypeScript / C / C++ / Rust implementation.
 # - Native GPU, windowing, codecs, inference and persistent storage remain explicit
 #   host capabilities; declared capability is never misrepresented as executed.
-#
+
 # REPOSITORY MAP
 # core/          results, limits and capability maturity
 # studio/        brand, design system, UI screens, layout, workspaces and UX QA
@@ -20,46 +20,72 @@
 # animation/     drawing metadata, exposure, interpolation, rigs and cameras
 # story/         storyboard and shot planning
 # media/         asset metadata, import, proxy and audio clip contracts
-# generation/    prompt brief, semantic scene-plan contract, shot director, model routing,
-#                provider ABI, continuity, audio/subtitle plan and output validation
+# generation/    prompt brief, modes, scene/shot direction, model routing,
+#                provider ABI, conditioning, motion, keyframes, variants, audio and QC
 # compositing/   layers, node graph, masks and color contracts
 # render/        settings, queue, validation and export profiles
 # pipeline/      production stages and delivery gates
 # storage/       manifests and recovery snapshots
 # security/      workspace path and destructive action policy
 # integrations/  versioned boundaries to the Ivan-VHS project family
+# src/           generation registry, immutable job factory, DAG, host ABI and façade
 # tests/         executable Reaper assertions
 # examples/      native .rpr production examples
-# docs/          Reaper-native product vision, production pipeline and roadmap
-#
+# docs/          Reaper-native product vision, pipeline and implementation gates
+
+# PROMPT-TO-VIDEO WORKFLOW
+# 1. Submit one natural-language prompt or a script/treatment.
+# 2. Validate style, negative prompt, frame size, rational FPS, duration and output.
+# 3. Optionally add image/video/character/style/pose/depth/edge/layout/mask references.
+# 4. Add timed camera, subject, environment, lighting and particle motion cues.
+# 5. Build scenes and shots, preserving continuity IDs and half-open frame ranges.
+# 6. Route only to a qualified provider/model with matching capabilities.
+# 7. Compile deterministic, idempotent jobs for generation and optional variants.
+# 8. Run temporal consistency, optional repair, audio/subtitle, assembly and master QC.
+# 9. Import only host-completed outputs with provider provenance, checksum and metadata.
+
+# MODES
+# Text-to-video / script-to-video / image-to-video / reference-guided /
+# first-last-frame / storyboard-to-video / video-to-video / video extension /
+# frame interpolation / keyframe-to-video / text-to-animation / video repair.
+
+# CONTROLS
+# Character and style references, pose/depth/edge/segmentation/layout controls,
+# masks, palettes, first/last frame references, timed keyframes and motion cues.
+# Deterministic seed and prompt/style variant planning are supported by the contracts.
+
+# STUDIO SURFACE
+# Overview / Edit / Animate / Generate / Composite / Deliver.
+# Viewer-first central canvas; timeline-anchored editing; storyboard and prompt docks;
+# frame exposure sheet; audio lanes; inspector; diagnostics and render queue.
+
 # VISUAL DIRECTION — CINEMATIC NOIR
 # Deep black surfaces, crisp white content, restrained gray metadata and one
-# signal-yellow accent. Yellow is reserved for selection, focus and primary
-# actions. The viewer and timeline lead the hierarchy; panels stay quiet.
-# Inter Display carries hierarchy; IBM Plex Mono carries frame/timecode data.
-# Use a 4px spacing rhythm, thin separators, compact metadata and low-noise motion.
-#
-# WORKSPACE MODES
-# Overview / Edit / Animate / Generate / Composite / Deliver.
-# The inspector follows selection. The viewer remains image-first.
-# Timeline lanes distinguish video, images, animation exposure and audio.
-#
-# ACCESSIBILITY
-# Keyboard-first workflows, visible focus, readable labels, non-color status
-# signals, scalable panels and a reduced-motion mode are product requirements.
-#
-# CAPABILITY HONESTY
-# Reaper modules implement domain contracts, semantic screens and deterministic
-# validation. Native viewer, frame rasterizer, GPU compositor, codecs, audio
-# device, AI inference and production renderer require separate qualified hosts.
-#
+# signal-yellow accent. Yellow is reserved for selection, focus and primary actions.
+# The viewer and timeline lead the hierarchy; panels stay quiet.
+# Keyboard-first workflows, visible focus and reduced-motion behavior are required.
+
+# CAPABILITY HONESTY / EXECUTION BOUNDARY
+# Reaper implements request validation, prompt/shot contracts, capability routing,
+# job planning, deterministic variants, conditioning, motion, keyframe/source
+# preflight, output validation and host evidence rules.
+# Actual AI inference, provider discovery, secret retrieval, worker execution,
+# polling/cancellation, media transfer, decoding, encoding, GPU compositing and
+# real-time playback require a separately installed, qualified DIND Host Adapter.
+# Provider descriptors in generation/providers.rpr are currently unconfigured.
+# The optional native FFI is never loaded automatically and requires Reaper's
+# explicit --allow-native-ffi permission plus a trusted ABI-compatible host.
+# A queued plan is not a generated video. Completion requires validated host evidence.
+
 # DOCUMENTATION
 # docs/production_vision.rpr — product vision, visual direction and pipeline.
 # docs/roadmap.rpr — milestones and acceptance gates.
-#
+# docs/prompt_to_video_pipeline.rpr — request, job graph, provider and output contracts.
+
 # ENTRY
-# main.rpr
-#
+# DIND.rpr — builds and prints a demo generation plan.
+# main.rpr — studio boot and capability summary.
+
 export craft repository_profile() {
     yield ["DIND", "Digital Image & Narrative Director", "CINEMATIC NOIR", "Reaper", ".rpr", "dind.source.v1", "source-only"]
 }
@@ -72,7 +98,7 @@ export craft repository_departments() {
         ["editing", "Video / image / audio timeline"],
         ["cgi", "Scene / camera / lighting / render adapters"],
         ["compositing", "Layers / graph / masks / color"],
-        ["generation", "Prompt-to-video / scene and shot plans / model routing / references / audio"],
+        ["generation", "Prompt-to-video / modes / conditioning / variants / model routing"],
         ["audio", "Dialogue / Foley / music / mix planning"],
         ["finishing", "Render validation / delivery / QC"]
     ]

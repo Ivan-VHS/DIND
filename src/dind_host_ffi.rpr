@@ -1,9 +1,13 @@
 # Optional native bridge for a separately installed DIND Host Adapter.
 # The bridge is intentionally not bundled as an opaque binary and is never auto-loaded.
-# Reaper must run with the explicit native-FFI permission and a trusted host attached.
-# The approved adapter exports a narrow UTF-8 C-string ABI:
+# Reaper must run with explicit native-FFI permission and a trusted host attached.
+#
+# ABI v1:
 #   dind_host_submit_json(const char *dispatch_json) -> const char *result_json
 #   dind_host_poll_json(const char *plan_id) -> const char *status_json
+# ABI v2 adds:
+#   dind_host_cancel_json(const char *job_id) -> const char *result_json
+#   dind_host_provider_catalog_json(const char *query_json) -> const char *catalog_json
 # Provider credentials remain inside the adapter's OS-backed secret store.
 
 export craft open_host_bridge(library_path) {
@@ -11,6 +15,15 @@ export craft open_host_bridge(library_path) {
     make submit_json := ffi_bind(library, "dind_host_submit_json", "cstr", "cstr")
     make poll_json := ffi_bind(library, "dind_host_poll_json", "cstr", "cstr")
     yield [library, submit_json, poll_json]
+}
+
+export craft open_host_bridge_v2(library_path) {
+    make library := ffi_open(library_path)
+    make submit_json := ffi_bind(library, "dind_host_submit_json", "cstr", "cstr")
+    make poll_json := ffi_bind(library, "dind_host_poll_json", "cstr", "cstr")
+    make cancel_json := ffi_bind(library, "dind_host_cancel_json", "cstr", "cstr")
+    make provider_catalog_json := ffi_bind(library, "dind_host_provider_catalog_json", "cstr", "cstr")
+    yield [library, submit_json, poll_json, cancel_json, provider_catalog_json]
 }
 
 export craft submit_serialized_manifest(bridge, manifest_json) {
@@ -21,6 +34,18 @@ export craft submit_serialized_manifest(bridge, manifest_json) {
 export craft poll_plan(bridge, plan_id) {
     make poll_json := bridge[2]
     yield poll_json(plan_id)
+}
+
+export craft cancel_job(bridge, job_id) {
+    when size(bridge) < 4 { yield "DIND_HOST_ABI_V2_REQUIRED" }
+    make cancel_json := bridge[3]
+    yield cancel_json(job_id)
+}
+
+export craft provider_catalog(bridge, query_json) {
+    when size(bridge) < 5 { yield "DIND_HOST_ABI_V2_REQUIRED" }
+    make provider_catalog_json := bridge[4]
+    yield provider_catalog_json(query_json)
 }
 
 export craft close_host_bridge(bridge) {

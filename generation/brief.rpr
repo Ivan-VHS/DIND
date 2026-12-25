@@ -10,7 +10,7 @@ export craft content_profile_valid(profile) {
 }
 
 export craft input_mode_valid(mode) {
-    yield mode == "text-to-video" or mode == "image-to-video" or mode == "video-to-video" or mode == "reference-guided" or mode == "script-to-video"
+    yield mode == "text-to-video" or mode == "image-to-video" or mode == "video-to-video" or mode == "reference-guided" or mode == "script-to-video" or mode == "first-last-frame" or mode == "storyboard-to-video" or mode == "video-extension" or mode == "frame-interpolation" or mode == "keyframe-to-video" or mode == "text-to-animation" or mode == "video-repair"
 }
 
 export craft aspect_ratio_valid(ratio) {
@@ -25,6 +25,10 @@ export craft audio_mode_valid(mode) {
     yield mode == "none" or mode == "voiceover" or mode == "music" or mode == "full"
 }
 
+export craft input_mode_requires_reference(mode) {
+    yield mode == "image-to-video" or mode == "video-to-video" or mode == "reference-guided" or mode == "first-last-frame" or mode == "video-extension" or mode == "frame-interpolation" or mode == "video-repair"
+}
+
 export craft video_brief_valid(brief) {
     when kind(brief) != "list" or size(brief) != 16 { yield false }
     when brief[0] != "dind.video-brief.v1" { yield false }
@@ -32,7 +36,7 @@ export craft video_brief_valid(brief) {
     when kind(brief[2]) != "text" or size(trim(brief[2])) == 0 or size(brief[2]) > limits.max_generation_prompt() { yield false }
     when kind(brief[3]) != "text" or size(brief[3]) > limits.max_generation_prompt() { yield false }
     when not content_profile_valid(brief[4]) or not input_mode_valid(brief[5]) { yield false }
-    when not limits.integer_in_range(brief[6], 1, 10000000) { yield false }
+    when not limits.integer_in_range(brief[6], 1, limits.max_generation_frames()) { yield false }
     when not timebase.timebase_valid(brief[7], brief[8]) { yield false }
     when not limits.integer_in_range(brief[9], 16, limits.max_project_width()) { yield false }
     when not limits.integer_in_range(brief[10], 16, limits.max_project_height()) { yield false }
@@ -40,11 +44,12 @@ export craft video_brief_valid(brief) {
     when kind(brief[12]) != "text" or not quality_valid(brief[12]) { yield false }
     when kind(brief[13]) != "text" or not audio_mode_valid(brief[13]) { yield false }
     when not limits.integer_in_range(brief[14], 0, 4294967295) { yield false }
-    when kind(brief[15]) != "list" { yield false }
+    when kind(brief[15]) != "list" or len(brief[15]) > limits.max_generation_references() { yield false }
     each reference_id in brief[15] {
         when kind(reference_id) != "text" or size(trim(reference_id)) == 0 { yield false }
     }
-    when brief[5] != "text-to-video" and len(brief[15]) == 0 { yield false }
+    when input_mode_requires_reference(brief[5]) and len(brief[15]) == 0 { yield false }
+    when brief[5] == "first-last-frame" and len(brief[15]) < 2 { yield false }
     yield true
 }
 

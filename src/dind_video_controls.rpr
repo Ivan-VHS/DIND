@@ -1,0 +1,34 @@
+# Validation for timed controls, keyframes and source-video metadata.
+# The provider adapter receives only normalized, bounded control packets.
+import "../generation/conditioning.rpr" as conditioning
+import "../generation/motion.rpr" as motion
+import "../generation/keyframes.rpr" as keyframes
+import "../generation/source.rpr" as source
+
+export craft validate_generation_controls(request) {
+    when not conditioning.conditioning_list_valid(request["conditioning"], request["duration_frames"]) {
+        yield [false, "DIND-CONTROL-CONDITIONING", "conditioning packet is malformed or exceeds the allowed frame range"]
+    }
+    when not motion.motion_packet_valid(request["motion_cues"], request["duration_frames"]) {
+        yield [false, "DIND-CONTROL-MOTION", "motion cue packet is malformed or exceeds the allowed frame range"]
+    }
+    when not keyframes.keyframe_packet_valid(request["keyframes"], request["duration_frames"]) {
+        yield [false, "DIND-CONTROL-KEYFRAMES", "keyframe packet is malformed, unsorted or outside the sequence"]
+    }
+    when (request["mode"] == "video_to_video" or request["mode"] == "video_extension" or request["mode"] == "frame_interpolation" or request["mode"] == "video_repair") and not source.source_video_valid(request["source_video"]) {
+        yield [false, "DIND-CONTROL-SOURCE", "this mode requires a valid source-video descriptor"]
+    }
+    when request["mode"] == "frame_interpolation" and not source.interpolation_plan_valid(request["source_video"], request["fps_num"], request["fps_den"]) {
+        yield [false, "DIND-CONTROL-INTERPOLATION", "target rational frame rate must exceed the source frame rate"]
+    }
+    when request["mode"] == "video_extension" and request["source_video"][2] <= request["source_video"][1] {
+        yield [false, "DIND-CONTROL-EXTENSION", "source range must have positive duration"]
+    }
+    when request["mode"] == "keyframe_to_video" and len(request["keyframes"]) < 2 {
+        yield [false, "DIND-CONTROL-KEYFRAME-PAIR", "keyframe_to_video needs at least two timed keyframes"]
+    }
+    when request["mode"] == "first_last_frame" and len(request["references"]) < 2 {
+        yield [false, "DIND-CONTROL-FIRST-LAST", "first_last_frame needs first and last visual references"]
+    }
+    yield [true, "OK", "conditioning, motion, keyframes and source metadata are valid"]
+}
