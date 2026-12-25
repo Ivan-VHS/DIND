@@ -36,3 +36,22 @@ RVoid's runtime source can load a local verified checkpoint, but the checkpoint 
 ## Integration rule
 
 DIND should bind to versioned peer contracts/ABIs and explicit host adapters. Keep each domain engine in its owning repository, record source revision and licence/provenance in the adapter manifest, and never expose a capability in the UI as executable until its adapter and acceptance tests pass.
+
+
+## Direct Reaper module bindings
+
+The CI workflow now sparse-checks out and pins the peer .rpr modules actually consumed by integrations/peer_runtime.rpr:
+
+| Owner | Imported source | Executed checks |
+|---|---|---|
+| DAK | integrations/reaper/desktop_shell_profile.rpr, DAK/graphics/compositor.rpr | Mora profile, framebuffer geometry and backend preference validation |
+| Reaper | reaper/generative/{glyphloom,markforge,surfacecraft,diagramica,kinetica}.rpr | SVG glyph, identicon, pattern, graph and particle-plan generation |
+| Pytyliki | reaper/portfolio/processor/01_logical_threads.rpr | Bounded processor-profile validation |
+| VentuSample | integrations/reaper/{audio_orchestrator,audio_shell,saas_common}.rpr | Offline audio profile and real-time callback policy |
+| OPlague | reaper/portfolio/read_only_guard/37_read_capability_count.rpr | Read-only capability-bound validation |
+| Kaskad | reaper/chromatic_harmony.rpr | CASCADE-H 53-model self-test and triadic palette calculation |
+| Potreby | reaper/presentation_contracts.rpr | Default visual-profile validation |
+| SAM | reaper/portfolio/merge_gate/13_required_approvals.rpr | Required-approval threshold validation |
+| Kungen | reaper/portfolio/learning_materials/61_source_count.rpr | Learning-source provenance count validation |
+
+These imports execute Reaper contracts and bounded procedural/vector functions only. They do not turn a policy record into a full native engine. The CI workflow pins peer revisions and checks out only the paths required by the bridge.
