@@ -32,7 +32,10 @@ workflow instead of replacing it.
 src/dind_hybrid_anime.rpr defines the canonical project, character bible,
 scene/shot prompts, keyframe phases, audio inputs and delivery intent.
 src/dind_hybrid_production.rpr compiles that input into
-dind.hybrid_production_plan.v1: versioned identity locks, four prompt layers,
+dind.hybrid_production_plan.v1. Version 1 intentionally requires one canonical
+character reference per shot; multi-character shots fail validation instead of
+silently conditioning only the first character. Extend the host workflow with
+additional identity-image inputs before removing that guard. versioned identity locks, four prompt layers,
 ImageForge reference/keyframe action envelopes, Wan I2V vs. hand-drawn motion
 routes, deterministic seeds, chunk schedules, continuity/anatomy/compositing/QC
 contracts, edit timeline and master-delivery intent.
