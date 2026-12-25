@@ -2,6 +2,7 @@
 # All DIND application/domain logic is written in Reaper .rpr.
 import "core.rpr" as core
 import "project.rpr" as project
+import "project_io.rpr" as project_io
 import "timeline.rpr" as timeline
 import "animation.rpr" as animation
 import "camera.rpr" as camera
@@ -59,6 +60,17 @@ export craft dind_run(request) {
             get(request, "fps", 24),
             get(request, "duration_frames", 1440),
             get(request, "color_pipeline", "acescg")
+        )
+    }
+    when action == "project.save" {
+        yield project_io["dind_project_save"](
+            get(request, "project", nothing),
+            get(request, "path", "")
+        )
+    }
+    when action == "project.load" {
+        yield project_io["dind_project_load"](
+            get(request, "path", "")
         )
     }
     when action == "project.validate" {
