@@ -18,8 +18,8 @@ jobs:
     runs-on: [self-hosted, windows, x64, gpu]
     timeout-minutes: 720
     env:
-      DIND_HOST_CONFIG: C:\\DIND\\host.local.json
-      DIND_PROJECT_ROOT: C:\\DIND\\projects\\short-anime
+      DIND_HOST_CONFIG: 'C:\DIND\host.local.json'
+      DIND_PROJECT_ROOT: 'C:\DIND\projects\short-anime'
     steps:
       - name: Checkout selected DIND revision
         uses: actions/checkout@v4
@@ -32,8 +32,8 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           if (-not (Test-Path -LiteralPath $env:DIND_HOST_CONFIG -PathType Leaf)) { throw "Missing $env:DIND_HOST_CONFIG" }
-          if (-not (Test-Path -LiteralPath "$env:DIND_PROJECT_ROOT\\workflows\\anime_t2v_api.json" -PathType Leaf)) { throw "Missing ComfyUI API workflow JSON" }
-          if (-not (Test-Path -LiteralPath "$env:DIND_PROJECT_ROOT\\audio\\short_anime_premix.wav" -PathType Leaf)) { throw "Missing VentuSample mastered WAV" }
+          if (-not (Test-Path -LiteralPath "$env:DIND_PROJECT_ROOT\workflows\anime_t2v_api.json" -PathType Leaf)) { throw "Missing ComfyUI API workflow JSON" }
+          if (-not (Test-Path -LiteralPath "$env:DIND_PROJECT_ROOT\audio\short_anime_premix.wav" -PathType Leaf)) { throw "Missing VentuSample mastered WAV" }
           foreach ($tool in @("python", "ffmpeg", "ffprobe")) {
             if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "Required tool not found: $tool" }
           }
@@ -77,7 +77,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           $delivery = Join-Path $env:DIND_PROJECT_ROOT "deliveries"
           New-Item -ItemType Directory -Force -Path $delivery | Out-Null
-          $wav = Join-Path $env:DIND_PROJECT_ROOT "audio\\short_anime_premix.wav"
+          $wav = Join-Path $env:DIND_PROJECT_ROOT "audio\short_anime_premix.wav"
           $mp3 = Join-Path $delivery "short_anime.mp3"
           & ffmpeg -hide_banner -y -i $wav -map 0:a:0 -vn -c:a libmp3lame -b:a 320k -ar 48000 -ac 2 -id3v2_version 3 -write_xing 1 -metadata title="Last Light Courier - Original Score" -metadata album="DIND Original Soundtrack" $mp3
           if ($LASTEXITCODE -ne 0) { throw "MP3 encoding failed" }
@@ -87,8 +87,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $mp4 = Join-Path $env:DIND_PROJECT_ROOT "deliveries\\short_anime.mp4"
-          $mp3 = Join-Path $env:DIND_PROJECT_ROOT "deliveries\\short_anime.mp3"
+          $mp4 = Join-Path $env:DIND_PROJECT_ROOT "deliveries\short_anime.mp4"
+          $mp3 = Join-Path $env:DIND_PROJECT_ROOT "deliveries\short_anime.mp3"
           if (-not (Test-Path -LiteralPath $mp4 -PathType Leaf)) { throw "MP4 master missing" }
           if (-not (Test-Path -LiteralPath $mp3 -PathType Leaf)) { throw "MP3 master missing" }
           & ffmpeg -v error -i $mp4 -f null -
@@ -104,7 +104,7 @@ jobs:
           $mp3Probe | Set-Content -Encoding utf8 artifacts/mp3_probe.json
           Copy-Item -LiteralPath $mp4 -Destination artifacts/short_anime.mp4
           Copy-Item -LiteralPath $mp3 -Destination artifacts/short_anime.mp3
-          $hashLines = Get-FileHash -Algorithm SHA256 artifacts/short_anime.mp4, artifacts/short_anime.mp3 | ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" }
+          $hashLines = Get-FileHash -Algorithm SHA256 -Path @("artifacts/short_anime.mp4", "artifacts/short_anime.mp3") | ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" }
           $hashLines | Set-Content -Encoding ascii artifacts/SHA256SUMS.txt
 
       - name: Upload MP4 and MP3 masters
