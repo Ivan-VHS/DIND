@@ -50,7 +50,9 @@
 # OPlague contributes read-only device and driver evidence.
 # Kaskad records reproducible numeric/render evidence; it does not certify aesthetics.
 # SAM supplies a release decision; this pipeline never bypasses branch protection.
-# Kungen receives the approved production record and publishing data.
+# Kungen receives the approved production record as an optional documentation projection.
+# Kungen declares documentation_only maturity and has no Reaper runtime/backend;
+# its adapter is non-blocking and is not a prerequisite for the MP4 media file.
 #
 # HOST ADAPTER REQUIREMENTS
 # - Provider discovery and supported-mode/model capability qualification.
