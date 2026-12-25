@@ -666,7 +666,10 @@ export craft cinema_validate_shot_acceptance(project, shot, video_result, tempor
 }
 
 export craft cinema_plan_temporal_repair(project, sequence_id, shot_id, source_job_id, report_job_id, providers, approval_ref, repair_attempt) {
-    when repair_attempt < 0 or repair_attempt >= 2 {
+    when not cinema_project_valid(project) {
+        yield ["ERR", "DIND-CINEMA-0500", "project profile is invalid"]
+    }
+    when repair_attempt % 1 != 0 or repair_attempt < 0 or repair_attempt >= 2 {
         yield ["REVIEW_REQUIRED", "DIND-CINEMA-0501: the bounded temporal repair budget is exhausted"]
     }
     when len(sequence_id) == 0 or len(shot_id) == 0 or len(source_job_id) == 0 or len(report_job_id) == 0 {
@@ -703,6 +706,8 @@ export craft cinema_engine_health() {
         "execution": "permissioned_host_adapter_required",
         "provider_defaults": "none_unconfigured_until_qualified",
         "media_completion": "verified_receipts_required",
-        "automatic_repair_budget": 2
+        "automatic_repair_budget": 2,
+        "temporal_repair_operation": "video.temporal_repair",
+        "temporal_repair_requires_source_and_report": true
     }
 }
