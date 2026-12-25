@@ -1,3 +1,9 @@
+import "project.rpr" as dind_project
+
+craft dind_text_valid(value) {
+    yield dind_project["dind_text_valid"](value)
+}
+
 # DIND compositing graph contract v1.
 # This is graph validation only. Pixel execution requires a real compositor backend.
 
