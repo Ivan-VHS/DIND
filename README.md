@@ -105,6 +105,16 @@ python -m reaper tests/test_dind_imageforge.rpr
 ~~~
 
 
+## Reaper-native Image-First Hybrid Anime Pipeline
+
+- `src/dind_hybrid_anime.rpr` is the canonical project/character/shot request.
+- `src/dind_hybrid_production.rpr` compiles the identity bible, four-layer prompts, ImageForge keyframe jobs, Wan I2V/pose-animation routes, temporal contracts, QC gates, edit plan and delivery plan. Reaper remains the application-logic source of truth.
+- `examples/hybrid_anime.rpr` emits the Reaper-compiled host request; `tests/test_dind_hybrid_production.rpr` exercises the pipeline compiler.
+- `tools/dind_hybrid_pipeline.py` is infrastructure only. It consumes the Reaper-generated prompts, seeds and shot routes, calls approved ComfyUI workflows, and performs FFmpeg media operations.
+- Run `python -m reaper --check examples/hybrid_anime.rpr`, then `python -m reaper examples/hybrid_anime.rpr > hybrid_request.json`. Use `--dry-run` first; actual inference requires a configured local GPU host and explicit `--approve`.
+
+See [Image-First Hybrid Pipeline](docs/IMAGE_FIRST_HYBRID_PIPELINE.md) for model workflow exports, local setup, QC limits and delivery instructions.
+
 ## Reaper-only short-anime execution path
 
 - `src/dind_short_anime.rpr` contains the creative brief, consistent courier design, three shots, frame ranges and deterministic seeds.
