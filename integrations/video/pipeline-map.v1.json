@@ -1,0 +1,72 @@
+{
+  "schema": "dind.video-pipeline-map.v1",
+  "version": 1,
+  "target": "DIND timeline-to-frame-to-export pipeline",
+  "existing_dind_status": "foundation_only_no_native_codec_or_production_renderer",
+  "stages": [
+    {
+      "id": "project_timeline",
+      "responsibility": "DIND-owned tracks, clip trims, frame timebase, keyframes and edit decisions",
+      "status": "product_target_contract",
+      "inputs": [
+        "video",
+        "image",
+        "audio",
+        "animation"
+      ],
+      "outputs": [
+        "ordered_frame_and_audio_jobs"
+      ]
+    },
+    {
+      "id": "frame_sources",
+      "responsibility": "Resolve imported stills, sprite frames and procedural vector outputs",
+      "status": "peer_sources_catalogued",
+      "sources": [
+        "Reaper Glyphloom/Markforge/Surfacecraft/Diagramica/Kinetica",
+        "Potreby sprite-animation bridge",
+        "SAM frame-input ABI"
+      ]
+    },
+    {
+      "id": "audio_mix",
+      "responsibility": "Resolve audio clips, effects, stems and time-aligned render jobs",
+      "status": "peer_engine_catalogued_adapter_required",
+      "source": "VentuSample offline audio/DSP/render engines",
+      "realtime_neural_execution": "denied"
+    },
+    {
+      "id": "compositing",
+      "responsibility": "Layer ordering, alpha, masks, transforms, blend modes and color-space conversion",
+      "status": "native_dind_backend_not_implemented",
+      "dependency": "DIND-owned render graph and qualified DAK/native graphics adapter"
+    },
+    {
+      "id": "frame_render",
+      "responsibility": "Deterministic frame evaluation and preview rendering",
+      "status": "production_backend_not_implemented",
+      "dependency": "DIND native renderer; explicit Vulkan/OpenGL/CPU backend qualification"
+    },
+    {
+      "id": "encode_export",
+      "responsibility": "Mux rendered frames with audio into target video containers/codecs",
+      "status": "native_codec_backend_not_implemented",
+      "dependency": "qualified codec/muxer adapter with cancellation, timestamps and error recovery"
+    },
+    {
+      "id": "ai_video_generation",
+      "responsibility": "Learned image/video generation and temporal consistency",
+      "status": "not_found_in_inspected_repositories",
+      "dependency": "verified video model weights, runtime, temporal conditioning, provenance and evaluation suite"
+    }
+  ],
+  "production_gates": [
+    "frame-timebase and frame-order determinism",
+    "alpha/compositing and color-space conformance",
+    "audio/video timestamp synchronization",
+    "codec/container compatibility matrix",
+    "bounded memory, cancellation and crash-safe export",
+    "reproducible render fixtures and visual regression tests",
+    "model artifact rights, provenance and hash verification before any AI generation"
+  ]
+}

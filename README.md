@@ -26,6 +26,21 @@ The launcher serves the local application and opens it in a browser. No network 
 
 DIND consumes versioned public contracts and artifacts. It does not import private implementation files from peer repositories or duplicate their domain engines. See [the integration matrix](docs/INTEGRATION_MATRIX.md) and [architecture](ARCHITECTURE.md).
 
+## Neural, audio and visual integration foundation
+
+The ecosystem inventory and initial routing layer are maintained in:
+
+- `integrations/neural/registry.v1.json` — neural runtimes, model interfaces, contracts and readiness boundaries.
+- `integrations/audio/capability-map.v1.json` — VentuSample, audio-domain adapters and system audio ownership.
+- `integrations/visual/capability-map.v1.json` — procedural graphics, sprite animation, vision utilities and frame contracts.
+- `integrations/video/pipeline-map.v1.json` — DIND timeline/render boundaries and missing native video backends.
+- `integrations/dind_media_hub.rpr` — Reaper-language admission and routing policy.
+- `tests/dind_media_hub.rpr` — executable policy fixtures.
+
+These files catalog peer capabilities; they do not imply that external engines, model weights, device drivers or codecs have been copied into DIND or are already executable inside the studio. Neural execution is local/offline by default, and unverified or contract-only backends are rejected.
+
+See [the ecosystem integration matrix](docs/INTEGRATION_MATRIX.md) for source ownership, status and remaining work.
+
 ## Repository
 
 - `app/` — browser editor surface.
