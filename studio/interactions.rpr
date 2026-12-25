@@ -1,23 +1,36 @@
 import "../core/capabilities.rpr" as capabilities
 
-# Command IDs are stable public UI actions. Backend gates prevent fake buttons.
+# Stable action registry. Backend gates stop unavailable controls from pretending to work.
 export craft action_catalog() {
     yield [
-        ["project.new", "contract", "Create an in-memory project model"],
+        ["project.new", "project-model", "Create an in-memory project model"],
         ["project.open", "project-persistence", "Open a stored project"],
         ["project.save", "project-persistence", "Persist project atomically"],
+        ["edit.undo", "contract", "Undo the latest edit operation"],
+        ["edit.redo", "contract", "Redo the latest edit operation"],
+        ["playback.toggle", "codec-decode", "Start or stop the native viewer playback"],
         ["timeline.split", "timeline-policy", "Split selected clip at playhead"],
+        ["timeline.zoom_fit", "contract", "Fit the timeline range to the viewer width"],
         ["animation.add_keyframe", "keyframe-policy", "Add a keyframe record"],
-        ["generation.submit", "generation-inference", "Run an AI generation provider"],
+        ["generation.focus_prompt", "contract", "Focus the generation prompt editor"],
+        ["generation.submit", "generation-inference", "Run a qualified AI generation provider"],
         ["render.enqueue", "render-engine", "Submit a render job"],
         ["delivery.validate", "contract", "Validate delivery manifest"]
     ]
+}
+
+export craft action_registered(action_id) {
+    each action in action_catalog() {
+        when action[0] == action_id { yield true }
+    }
+    yield false
 }
 
 export craft action_state(action_id) {
     each action in action_catalog() {
         when action[0] == action_id {
             when action[1] == "contract" { yield ["available", action[2]] }
+            when capabilities.capability_state(action[1]) == "contract" { yield ["available", action[2]] }
             when capabilities.capability_state(action[1]) == "implemented" { yield ["available", action[2]] }
             yield ["disabled", action[2] ++ " — required backend is not qualified."]
         }
