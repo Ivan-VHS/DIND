@@ -145,6 +145,10 @@ export craft validate_cinema_shot(project, shot, video_result, temporal_report, 
     yield cinema["cinema_validate_shot_acceptance"](project, shot, video_result, temporal_report, repair_attempt)
 }
 
+export craft validate_cinema_master(project, sequence, master_result, qc_report) {
+    yield cinema["cinema_validate_master_acceptance"](project, sequence, master_result, qc_report)
+}
+
 export craft cinema_engine_health() {
     yield cinema["cinema_engine_health"]()
 }
