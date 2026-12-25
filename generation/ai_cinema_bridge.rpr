@@ -161,7 +161,7 @@ export craft build_audio_generation_requests(project_id, sequence_id, video_brie
         change requests := push(requests, music_request[1])
     }
     when audio_plan[3] {
-        make foley_prompt := "Create synchronized Foley and environmental sound effects for the following ordered shots: "
+        vary foley_prompt := "Create synchronized Foley and environmental sound effects for the following ordered shots: "
         each shot in shots {
             change foley_prompt := foley_prompt ++ shot[1] ++ "; action: " ++ shot[4] ++ "; "
         }
