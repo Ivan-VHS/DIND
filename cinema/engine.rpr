@@ -42,9 +42,18 @@ export craft cinema_pipeline_stages() {
     ]
 }
 
+export craft cinema_host_style(style_id) {
+    when style_id == "anime" { yield "anime_cinematic" }
+    when style_id == "narrative-film" { yield "live_action_cinema" }
+    when style_id == "animation" { yield "stylized_3d" }
+    yield style_id
+}
+
 export craft cinema_project_valid(project) {
     when len(project["project_id"]) == 0 { yield false }
     when len(project["output_path"]) == 0 { yield false }
+    when len(project["style_id"]) == 0 { yield false }
+    when project["seed"] < 0 { yield false }
     when project["fps"] < 1 or project["fps"] > 240 { yield false }
     when project["width"] < 64 or project["width"] > 16384 { yield false }
     when project["height"] < 64 or project["height"] > 16384 { yield false }
@@ -427,7 +436,7 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
                 "prompt": "DIND cinema sequence preflight",
                 "negative_prompt": "",
                 "mode": "frame_animation",
-                "style_id": project["style_id"],
+                "style_id": cinema_host_style(project["style_id"]),
                 "width": project["width"],
                 "height": project["height"],
                 "fps": project["fps"],
