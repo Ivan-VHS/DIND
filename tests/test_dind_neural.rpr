@@ -157,3 +157,11 @@ make mismatched_tensor_result := tensor_result
 change mismatched_tensor_result["output_ref"] := "artifact://unexpected-output"
 make mismatched_tensor_report := neural["validate_tensor_result"](expected_tensor, mismatched_tensor_result)
 assert(mismatched_tensor_report[0] == "ERR", "Tensor output identity mismatch must be rejected.")
+
+make dense_route := neural["route_for"]("dense_predict", "tabular")
+assert(dense_route[0] == "OK", "Reaper Neural Systems v1 dense route must be available.")
+assert(dense_route[1]["provider_id"] == "reaper.neural.systems.v1", "Dense Reaper-source prediction must use its own provider.")
+
+make python_family_route := neural["route_for"]("sequence_predict", "sequence")
+assert(python_family_route[0] == "OK", "The fixed-window recurrent reference family must be routable.")
+assert(python_family_route[1]["provider_id"] == "reaper.neural.reference.v1", "Recurrent model family must use the shared Python CPU reference.")
