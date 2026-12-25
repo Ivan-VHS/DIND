@@ -58,6 +58,9 @@ export craft validate_imageforge_request(request) {
     when request["width"] * request["height"] > 16000000 {
         yield ["ERR", "DIND-IMAGE-006: request exceeds 16 megapixels"]
     }
+    when request["width"] * request["height"] * request["num_images"] > 64000000 {
+        yield ["ERR", "DIND-IMAGE-020: aggregate batch exceeds 64 megapixels"]
+    }
     when request["steps"] < 1 or request["steps"] > 150 {
         yield ["ERR", "DIND-IMAGE-007: steps must be within 1..150"]
     }
