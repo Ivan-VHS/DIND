@@ -268,7 +268,7 @@ export craft dind_command(state, project_path, command) {
         make property := lower(dind_ask_text("Property (position_x/position_y/scale_x/scale_y/rotation/opacity/camera_x/camera_y/camera_zoom): "))
         make key_id := dind_ask_text("Keyframe id: ")
         make frame := dind_ask_number("Frame index: ")
-        make value := to_number(dind_ask_text("Numeric value: "), 0)
+        make value := to_float(dind_ask_text("Numeric value: "))
         make mode := lower(dind_ask_text("Interpolation (hold/linear/smooth): "))
         make result := animation["dind_animation_keyframe_add"](
             take, channel_id, property, key_id, frame, value, mode
