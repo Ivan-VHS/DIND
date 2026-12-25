@@ -87,10 +87,11 @@ make provider := {
     "max_frames_per_job": 24,
     "capabilities": [
         "image.keyframe_generation",
-        "video.image_to_video",
-        "vision.temporal_qc",
-        "compositing.graph_render",
-        "media.encode_mux"
+        "animation.frame_generation",
+        "video.temporal_analysis",
+        "compositing.graph",
+        "render.timeline",
+        "render.master_qc"
     ]
 }
 make providers := [provider]
@@ -123,16 +124,22 @@ make plan := cinema.cinema_compile_sequence(project, "sequence-main", shots, pro
 assert(plan[0] == "PLAN_READY", "cinema sequence compiler failed")
 assert(plan[1]["application_logic_language"] == "Reaper", "application logic must remain Reaper-native")
 assert(plan[1]["sequence"]["frame_count"] == 96, "compiled sequence duration mismatch")
-assert(plan[1]["job_count"] == 15, "two-shot work-order count mismatch")
+assert(plan[1]["job_count"] == 16, "two-shot work-order count mismatch")
 assert(plan[1]["blocked_job_count"] == 0, "qualified fixture provider and approval should resolve the plan")
 assert(plan[1]["execution_status"] == "NOT_SUBMITTED", "planning must not claim inference was submitted")
 assert(plan[1]["plan_is_not_execution"], "manifest must identify itself as a plan")
 assert(plan[1]["jobs"][4]["depends_on_job_ids"][3] == plan[1]["jobs"][3]["job_id"], "second animation chunk must depend on the first chunk")
-assert(plan[1]["jobs"][14]["operation"] == "delivery.encode_master", "final work order must encode the movie master")
+assert(plan[1]["jobs"][14]["operation"] == "delivery.encode_master", "penultimate work order must encode the movie master")
+assert(plan[1]["jobs"][15]["operation"] == "delivery.validate_master", "final work order must validate the master")
+make dispatch := cinema.cinema_make_dispatch_manifest(plan)
+assert(dispatch[0] == "OK", "ready cinema plan must convert to the standard host manifest")
+assert(dispatch[1]["schema"] == "dind.host_dispatch.v1", "cinema dispatch must use the standard host contract")
+assert(dispatch[1]["dependency_policy"] == "do_not_run_before_dependencies_complete", "host dispatch must preserve dependency ordering")
 
 make no_provider_plan := cinema.cinema_compile_sequence(project, "sequence-no-provider", shots, [], "approval://acceptance/no-provider", "h264", 24)
 assert(no_provider_plan[0] == "PLAN_READY", "unconfigured pipeline should still produce an inspectable plan")
 assert(no_provider_plan[1]["blocked_job_count"] > 0, "unconfigured providers must block external work")
+assert(cinema.cinema_make_dispatch_manifest(no_provider_plan[1])[0] == "BLOCKED", "blocked plan must not be submitted")
 
 make no_approval_plan := cinema.cinema_compile_sequence(project, "sequence-no-approval", shots, providers, "", "h264", 24)
 assert(no_approval_plan[0] == "PLAN_READY", "approval preflight should still produce an inspectable plan")
