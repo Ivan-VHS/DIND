@@ -112,8 +112,8 @@ export craft build_execution_manifest(plan, host_adapter, approvals) {
     when host_adapter["protocol_version"] != "dind.host.v1" {
         yield ["ERR", "DIND-DISPATCH-003: unsupported DIND host protocol"]
     }
-    when length(host_adapter["adapter_id"]) == 0 or length(host_adapter["capabilities"]) == 0 {
-        yield ["ERR", "DIND-DISPATCH-004: adapter identity and capabilities are required"]
+    when length(host_adapter["adapter_id"]) == 0 or length(host_adapter["capabilities"]) == 0 or length(host_adapter["provider_ids"]) == 0 {
+        yield ["ERR", "DIND-DISPATCH-004: adapter identity, capabilities and provider ids are required"]
     }
 
     make delivery := plan["master"]["picture_encode_job"]["payload"]["delivery_profile"]
@@ -132,14 +132,21 @@ export craft build_execution_manifest(plan, host_adapter, approvals) {
     vary blocked := []
 
     each job in jobs {
-        when job["schema"] != "dind.job.v1" or length(job["job_key"]) == 0 or length(job["job_type"]) == 0 {
-            yield ["ERR", "DIND-DISPATCH-006: malformed dind.job.v1 work order"]
+        when job["schema"] != "dind.job.v1" or length(job["job_key"]) == 0 or length(job["job_type"]) == 0 or length(job["provider_id"]) == 0 {
+            yield ["ERR", "DIND-DISPATCH-006: malformed work order; schema, key, type and provider id are required"]
         }
 
         vary capability_supported := false
         each capability in host_adapter["capabilities"] {
             when capability == job["requires_capability"] {
                 change capability_supported := true
+            }
+        }
+
+        vary provider_configured := false
+        each provider_id in host_adapter["provider_ids"] {
+            when provider_id == job["provider_id"] {
+                change provider_configured := true
             }
         }
 
@@ -159,6 +166,9 @@ export craft build_execution_manifest(plan, host_adapter, approvals) {
         when not capability_supported {
             change blockers := push(blockers, "host_capability_missing")
         }
+        when not provider_configured {
+            change blockers := push(blockers, "provider_not_configured")
+        }
         when not approval_found {
             change blockers := push(blockers, "user_approval_missing")
         }
@@ -173,6 +183,7 @@ export craft build_execution_manifest(plan, host_adapter, approvals) {
             "job_key": job["job_key"],
             "job_type": job["job_type"],
             "requires_capability": job["requires_capability"],
+            "provider_id": job["provider_id"],
             "requires_user_approval": job["requires_user_approval"],
             "idempotency_key": "dind.v1:" ++ job["job_key"],
             "adapter_id": host_adapter["adapter_id"],
