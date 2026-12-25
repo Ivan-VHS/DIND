@@ -2,83 +2,59 @@
 
 ## Product boundary
 
-DIND is a single application whose product logic is Reaper `.rpr`. Reaper remains the only language authority. Modules in this repository are ordinary Reaper modules; they do not create a second parser, compiler, runtime, media ABI or hidden foreign-language application.
+DIND is one application with one canonical application language: Reaper .rpr. Project rules, timeline semantics, animation data, camera paths, exposure sheets, optics presets, compositing descriptions, numeric rig checks, editorial audio metadata and render-job policy live in Reaper modules.
 
-The application is organized as a modular monolith:
+This repository does not introduce a second parser, compiler, runtime or language-specific product layer. Reaper owns source semantics and execution. Host mechanisms are reached only through future versioned contracts; a contract record does not make a host engine exist.
 
-```text
-DIND Reaper source
-  ├── project model
-  ├── track and timeline model
-  ├── animation/keyframe model
-  ├── render-profile model
-  └── capability registry
-          │
-          ▼
-Reaper semantic core / reference runtime
-          │
-          ▼
-Versioned host-service boundary (future)
-  ├── persistent storage
-  ├── media probe and demux/decode
-  ├── audio I/O and DSP integration
-  ├── GPU resource and compositor services
-  └── encode / image-sequence output
-```
+## Current module graph
 
-The lower host-service layer is a future integration boundary, not a current implementation. Reaper's current source documentation distinguishes its hosted reference runtime from its bounded native C17 compiler subset. DIND therefore validates and runs its present `.rpr` domain logic through the reference runtime; it does not claim a self-contained native desktop binary.
+- main.rpr and studio.rpr: application entry point and manifest
+- project.rpr: project, tracks, media assets and shots
+- timeline.rpr: frame-accurate clips and edit operations
+- animation.rpr: scalar curves and interpolation
+- exposure_sheet.rpr: genga, douga, cleanup and paint timing
+- camera.rpr: virtual-camera records and path sampling
+- optics.rpr: optical-profile metadata
+- anatomy.rpr: numeric rig and joint-range checks
+- composite.rpr: layer-stack contracts
+- vfx.rpr: constant-gravity point-particle kinematics
+- audio.rpr: editorial audio tracks and cue metadata
+- render.rpr: output-profile metadata validation
+- pipeline.rpr: implementation and host-dependency ledger
 
 ## Time model
 
-The timeline uses integer frame indices and a rational frame rate:
+Authoritative edit time is an integer frame index with a rational frame rate: fps = fps_num / fps_den. Seconds are derived for display or interchange. A clip stores a timeline start and a half-open source range [source_in, source_out); duration is source_out - source_in. A clip is visible when timeline_start <= frame < timeline_start + duration.
 
-`fps = fps_num / fps_den`
+Exposure rows also use half-open frame ranges. This avoids ambiguity at cuts and prevents floating-point time from becoming the authoritative edit position.
 
-This avoids accumulating floating-point seconds as the authoritative edit position. Seconds are derived only for display or interchange. A clip stores a timeline start frame and a half-open source range `[source_in, source_out)`; its duration is `source_out - source_in`. A clip is visible on frame `f` when:
+## Versioned records
 
-`timeline_start <= f < timeline_start + duration`
+Project v2 fields: schema/version; project name; width/height; rational frame-rate numerator/denominator; audio sample rate/channels; working color-profile label/audio bit depth; tracks; media-asset descriptors; shot descriptors; render-profile descriptors.
 
-The project record is a versioned positional contract until Reaper's typed-record capability is suitable for this use. Its layout is:
+Track: [id, name, kind, muted, solo, locked, clips].
+Clip: [id, asset_id, track_id, timeline_start, source_in, source_out, enabled, opacity].
+Asset: [id, uri, media_kind, online].
+Shot: [id, sequence_id, start_frame, end_frame_exclusive, description].
+Keyframe: [frame, scalar_value, interpolation].
+Camera-path key: [frame, camera_record, interpolation].
+Exposure sheet: [schema, fps_num, fps_den, first_frame, end_frame_exclusive, layers].
+Exposure: [first_frame, end_frame_exclusive, drawing_id, role].
 
-| Index | Field |
-|---:|---|
-| 0 | schema identifier |
-| 1 | schema version |
-| 2 | project name |
-| 3–4 | width, height |
-| 5–6 | frame-rate numerator, denominator |
-| 7–8 | audio sample rate, channel count |
-| 9 | working color-profile label |
-| 10 | audio bit depth |
-| 11 | tracks |
-| 12 | media-asset records |
+## Reaper-only source policy
 
-Track layout: `[id, name, kind, muted, solo, locked, clips]`.
+All DIND product and domain logic in this repository is .rpr. The reference runtime used to validate and execute those source modules is currently Python-hosted as part of Reaper; that host dependency is not DIND application logic. Do not add Python/JavaScript/C/C++/Rust application implementations to bypass Reaper.
 
-Clip layout: `[id, asset_id, track_id, timeline_start, source_in, source_out, enabled, opacity]`.
+The present Reaper C17 AOT compiler supports a bounded subset and does not yet compile this full application graph to a self-contained desktop binary. DIND CI therefore uses Reaper's reference runtime until native backend conformance expands. Native media mechanisms must not be disguised as .rpr no-op stubs.
 
-Keyframe layout: `[frame, scalar_value, interpolation]`, where interpolation is `hold`, `linear` or `smooth` for the segment that begins at that keyframe.
+## Capability boundaries
 
-Render-profile layout: `[schema, width, height, fps_num, fps_den, first_frame, end_frame_exclusive, container, codec, color_profile, bit_depth]`.
+- Project, edit-time, animation, exposure-sheet and metadata contracts are real Reaper source logic.
+- Optical profiles describe lens characteristics but do not physically simulate glass, bokeh or aberrations.
+- Numeric rig checks enforce declared joint ranges but cannot inspect rendered images or prove anatomy.
+- The compositor module validates stack descriptors; it does not blend pixels.
+- The VFX module evaluates a simple 2D ballistic point particle; it does not solve cloth, hair, fluids or rigid bodies.
+- Audio records describe editorial tracks; they do not decode or mix PCM.
+- Color-profile labels and 8K dimensions are request metadata until a tested color and render backend exists.
 
-## Determinism and validation
-
-- Frame positions are integer-valued and non-negative.
-- Frame rates are positive rational values and bounded by the current project contract.
-- Clip source ranges are half-open and must have positive duration.
-- IDs are unique within their owning collection.
-- Animation keyframes are strictly frame-ordered.
-- Invalid project, clip, keyframe and render-profile data fail closed.
-- Render settings describe a requested output; they do not prove an encoder exists.
-
-## Color and image fidelity
-
-A color-profile string is metadata only in this milestone. Selecting `ACEScg`, Rec.709, Display-P3 or an HDR label does not apply a transform, manage display calibration, preserve scene-linear values or produce an HDR master. Those behaviors require a verified color-management and pixel-processing backend.
-
-Likewise, a resolution field accepting 7680×4320 does not prove 8K playback or rendering throughput.
-
-## Integration policy
-
-Reaper owns the language and application orchestration. A later media host must expose a versioned capability contract and explicit resource ownership. It must not parse `.rpr` or duplicate DIND timeline semantics. Any specialist repository integration must preserve its domain ownership and be covered by contract tests.
-
-The first host boundary should be persistent project I/O with atomic writes and bounded file access. Media probing, decoding, audio, GPU composition and encoding are separate capabilities; they must not be combined into a single unverifiable "render" call.
+The first production dependencies are persistent project storage, media probing/decoding and a real desktop playback/viewer loop. GPU compositing, ACES/HDR, simulation, 3D rendering, audio DSP and encoding follow as separate testable host capabilities.

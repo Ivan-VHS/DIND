@@ -13,8 +13,12 @@ jobs:
   reaper-source:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out DIND
+      - name: Check out DIND source branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 1
+          persist-credentials: false
 
       - name: Set up Python for the Reaper reference toolchain
         uses: actions/setup-python@v5
@@ -27,6 +31,7 @@ jobs:
           repository: Ivan-VHS/Reaper
           ref: f19b0b267caee97ea3704f104cefd89ba66979a9
           path: .toolchain/Reaper
+          persist-credentials: false
 
       - name: Install Reaper reference runtime
         working-directory: .toolchain/Reaper

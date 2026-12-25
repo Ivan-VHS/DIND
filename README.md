@@ -1,48 +1,37 @@
 # DIND
 
-**DIND** is a Reaper-first video, animation and filmmaking application. Its application logic is authored in the canonical `.rpr` language.
+**DIND** is a Reaper-first video, animation and anime-studio project. All product and domain logic in this repository is authored in canonical .rpr.
 
-This repository starts with a deliberately narrow, executable foundation: project settings, track and clip contracts, frame-based timeline validation, scalar keyframe interpolation, and render-profile validation. It does **not** yet contain a media decoder, real-time playback engine, GPU compositor, VFX simulator, audio renderer, or file encoder.
+## Reaper source modules
 
-## Current implementation
+| Module | Scope |
+|---|---|
+| project.rpr | project v2, tracks, assets, shots |
+| timeline.rpr | frame-accurate clips and edit operations |
+| animation.rpr | keyframes and interpolation |
+| exposure_sheet.rpr | genga, douga, cleanup and paint exposures |
+| camera.rpr | virtual-camera data and path sampling |
+| optics.rpr | Helios/Industar preset metadata |
+| anatomy.rpr | numeric rig and joint-limit validation |
+| composite.rpr | compositing-layer descriptors |
+| vfx.rpr | basic 2D point-particle kinematics |
+| audio.rpr | editorial audio-cue metadata |
+| render.rpr | output-profile validation (metadata only) |
+| pipeline.rpr | capability and production-gate registry |
 
-| Area | State | What is actually present |
-|---|---|---|
-| Project model | Implemented | Versioned project record, resolution, rational frame rate, audio format and track validation |
-| Track model | Implemented | Video/audio/text/vector/camera/effect track descriptors |
-| Timeline | Implemented | Frame-based clips, source ranges, visibility checks, unique IDs and duration calculation |
-| Animation | Implemented | Ordered scalar keyframes and hold/linear/smooth segment evaluation |
-| Render profiles | Implemented | Export configuration validation and frame-count calculation; metadata only |
-| Desktop UI | Planned | No editor shell or interactive panels yet |
-| Media import/probe | Planned | No container parser or metadata probe yet |
-| Playback/proxies | Planned | No demux/decode, cache or preview renderer yet |
-| Compositing/VFX/CGI | Planned | No pixel renderer, node graph, 3D renderer or simulation backend yet |
-| Color/HDR/ACES | Planned | Profiles can be described; no color transform or HDR mastering implementation yet |
-| Export | Planned | No encoder or rendered-frame output yet |
+## Honest current state
 
-A capability marked **implemented** means the corresponding Reaper module and contract exist. It does not imply an end-to-end media pipeline.
+The authoring model and metadata contracts are Reaper source. They do not yet constitute a full nonlinear editor or a rendered-media pipeline. The repository does not currently ship a media decoder, playback engine, desktop editing UI, pixel compositor, ACES/HDR transform, audio DSP engine, cloth/fluid/rigid-body solver, 3D path tracer or video encoder.
 
-## Source policy
+The supplied pseudo-.rpr LUT table and opaque binary bank were reviewed but not imported: they contain no documented pixel/LUT encoding and the pseudo-source is not valid canonical Reaper syntax. See docs/IMPORT_NOTES.md.
 
-- Product and application logic belongs in `.rpr` files.
-- Reaper owns parsing, semantics, diagnostics and execution.
-- No Python, JavaScript, C, C++, Rust or other language is used as DIND application source.
-- CI uses the existing Reaper reference runtime as the current validation host. That runtime is Python-hosted today; this is a toolchain dependency, not DIND application logic.
-- Host media mechanisms must not be simulated by metadata structures or falsely reported as available.
+## Verify
 
-## Development
+Install the pinned Reaper reference runtime and run:
 
-Use the pinned Reaper toolchain revision listed in `.github/workflows/reaper-verify.yml`.
+    python -m reaper --check src/dind/main.rpr
+    python -m reaper tests/core_smoke.rpr
 
-From the DIND repository root, after installing that Reaper checkout:
+The current Reaper reference runtime is Python-hosted. This is a validation/runtime dependency, not DIND application source. The native C17 AOT backend remains a bounded subset and is not yet sufficient to ship this whole application as a native standalone binary.
 
-```sh
-python -m reaper --check src/dind/main.rpr
-python -m reaper tests/core_smoke.rpr
-```
-
-The test exercises the Reaper reference runtime. The native C17 AOT backend is not suitable for this application yet: the current documented backend is a bounded scalar/control-flow subset and does not compile the collection, import, string and application-runtime surface DIND needs.
-
-## Roadmap
-
-Read [Architecture](docs/ARCHITECTURE.md) and [Production gates](docs/PRODUCTION_GATES.md) before extending the project. The next meaningful vertical slice is persistent project I/O through a versioned, capability-gated Reaper host service, followed by a media-probe contract and deterministic proxy-generation path. Neither should be marked complete until it has executable implementation and tests.
+See docs/ARCHITECTURE.md and docs/PRODUCTION_GATES.md.

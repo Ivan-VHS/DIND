@@ -1,59 +1,64 @@
 # Production gates
 
-DIND is not production-ready yet. These are release gates, not feature promises.
+DIND is not production-ready yet. A checkbox is completed only after implementation, positive/negative/boundary tests, integration evidence and reproducible target results exist.
 
-## Gate 1 — project foundation
+## Gate 1 — authoring data and edit model
 
-- [x] Versioned project record and validation
+- [x] Versioned project v2, track, asset and shot records
 - [x] Rational frame-rate contract
-- [x] Track and clip records
-- [x] Half-open source range and frame visibility
-- [x] Ordered scalar keyframes and deterministic interpolation
-- [x] Render-profile metadata validation
+- [x] Frame-based clip ranges, visibility, move and trim operations
+- [x] Scalar keyframes and hold/linear/smooth interpolation
+- [x] Anime exposure sheets with genga/douga/cleanup/paint roles
+- [x] Virtual camera records and deterministic path sampling
+- [x] Helios/Industar optical-profile metadata
+- [x] Numeric joint-range and rig guardrails
+- [x] Compositing-layer descriptor validation
+- [x] Deterministic 2D constant-gravity point-particle evaluation
+- [x] Editorial audio-track and cue metadata
+- [x] Render-profile metadata validation only
 - [ ] Persistent project save/load with atomic replacement
-- [ ] Schema migration and backward-compatibility tests
-- [ ] Undo/redo command journal and recovery
+- [ ] Schema migrations, undo/redo and recovery journal
 
 ## Gate 2 — media ingest and playback
 
-- [ ] File chooser and capability-gated file access
-- [ ] Container/codec probing with clear unsupported-format diagnostics
-- [ ] Audio/video demux and decode
+- [ ] File chooser and capability-gated filesystem access
+- [ ] Container/codec probing with explicit unsupported-format diagnostics
+- [ ] Real audio/video demux and decode
 - [ ] Proxy generation and relinking
-- [ ] Frame cache, scrub and dropped-frame telemetry
-- [ ] Audio waveform and synchronized playback
+- [ ] Frame cache, scrubbing and dropped-frame telemetry
+- [ ] Audio waveform, synchronized playback and preview output
 
 ## Gate 3 — editing workspace
 
-- [ ] Desktop shell, viewer, timeline, inspector and media bin
-- [ ] Multitrack editing, ripple/roll/slip/slide operations
-- [ ] Keyframe editor, graph editor, onion-skin and exposure sheet
-- [ ] Storyboard, shot list and scene/sequence management
-- [ ] Accessibility, keyboard maps and crash recovery
+- [ ] Interactive desktop shell, viewer, timeline, media bin and inspectors
+- [ ] Multitrack ripple/roll/slip/slide operations
+- [ ] Graph editor, onion skin and exposure-sheet UI
+- [ ] Storyboard, shot list and sequence/scene management UI
+- [ ] Accessibility, keyboard maps, autosave and crash recovery
 
 ## Gate 4 — picture, color and sound
 
-- [ ] Color-managed pixel pipeline with documented transforms
-- [ ] ACES implementation and conformance tests before advertising ACES support
+- [ ] Pixel compositor with alpha/premultiplication and linear-light semantics
+- [ ] Masks, chroma/luma keying, tracking, stabilization and optical flow
+- [ ] Color-managed processing with ACES conformance tests
 - [ ] HDR metadata, output transforms and display validation
 - [ ] 10/16-bit processing without unintended quantization
-- [ ] Audio mixing, automation, meters and loudness analysis
-- [ ] External audio/DSP integration only through a versioned contract
+- [ ] PCM audio playback, mixing, automation, meters and loudness analysis
 
-## Gate 5 — compositing, animation and CGI
+## Gate 5 — animation, simulation and CGI
 
-- [ ] 2D compositing graph and alpha/linear-light semantics
-- [ ] Masks, keying, tracking, stabilization and optical flow
-- [ ] Particle, fluid, cloth and rigid-body simulation
-- [ ] 3D scene graph, materials, lighting, camera and path-tracing backend
-- [ ] Hybrid 2D/3D and NPR rendering
-- [ ] Character rigs, constraints, deformation and animation validation
-- [ ] Genga/douga exposure-sheet workflow and frame review tools
+- [ ] Character asset and rig import/export
+- [ ] Image-based anatomy/pose validation and consistent character review
+- [ ] 2D/3D hybrid render graph, cel/NPR shaders and line rendering
+- [ ] Particle, fluid, cloth, hair and rigid-body solvers
+- [ ] 3D scene graph, materials, lighting, virtual camera and path tracing
+- [ ] AOV generation and multilayer compositing
+- [ ] Genga/douga production tools and frame review
 
 ## Gate 6 — render and delivery
 
 - [ ] Real render scheduler, cancellation and resumable jobs
-- [ ] Rendered-frame checksums and deterministic manifests
+- [ ] Rendered-frame output, checksums and deterministic manifests
 - [ ] Image-sequence and video encoders
 - [ ] Color/HDR and audio/video sync validation
 - [ ] 4K/8K performance and memory benchmarks on named hardware
@@ -62,4 +67,4 @@ DIND is not production-ready yet. These are release gates, not feature promises.
 
 ## Release rule
 
-A checkbox is completed only when implementation, positive/negative/boundary tests, integration evidence and reproducible target results exist. A metadata field, capability catalogue entry, parser acceptance or green documentation check is not evidence that a decoder, compositor, simulator, GPU renderer or encoder works.
+A metadata field, preset catalog, capability row, parser acceptance or green documentation check is not evidence that a decoder, compositor, simulator, CGI renderer, color transform, audio engine or encoder works.
