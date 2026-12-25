@@ -6,6 +6,7 @@ import "dind_host_contract.rpr" as host
 import "dind_host_ffi.rpr" as host_ffi
 import "../generation/feature_pipeline.rpr" as feature
 import "ai_video_v4/dind_main.rpr" as advanced
+import "../cinema/engine.rpr" as cinema
 
 export craft dind_version() {
     yield "DIND AI Video Studio 4.2.0"
@@ -124,6 +125,30 @@ export craft feature_pipeline_state() {
     yield feature["feature_pipeline_state"]()
 }
 
+export craft cinema_engine_version() {
+    yield cinema["cinema_engine_version"]()
+}
+
+export craft cinema_capabilities() {
+    yield cinema["cinema_required_capabilities"]()
+}
+
+export craft compile_cinema_sequence(project, sequence_id, shots, providers, approval_ref, codec_id, max_frames_per_job) {
+    yield cinema["cinema_compile_sequence"](project, sequence_id, shots, providers, approval_ref, codec_id, max_frames_per_job)
+}
+
+export craft cinema_dispatch_manifest(plan) {
+    yield cinema["cinema_make_dispatch_manifest"](plan)
+}
+
+export craft validate_cinema_shot(project, shot, video_result, temporal_report, repair_attempt) {
+    yield cinema["cinema_validate_shot_acceptance"](project, shot, video_result, temporal_report, repair_attempt)
+}
+
+export craft cinema_engine_health() {
+    yield cinema["cinema_engine_health"]()
+}
+
 export craft health_contract() {
     yield {
         "application_logic": "Reaper .rpr",
@@ -143,6 +168,10 @@ export craft health_contract() {
         "prompt_schema": "dind.ai_storyboard_request.v1",
         "advanced_plan_schema": "dind.video_generation_plan.v1",
         "prompt_to_video": "host_storyboard_then_provider_generation",
-        "generic_provider": "generic.async.http.v1"
+        "generic_provider": "generic.async.http.v1",
+        "cinema_engine_entry_point": "cinema/engine.rpr",
+        "cinema_engine_version": cinema["cinema_engine_version"](),
+        "cinema_engine_schema": "dind.cinema-production.v1",
+        "cinema_execution": "permissioned_host_adapter_required"
     }
 }
