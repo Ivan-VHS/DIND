@@ -99,7 +99,7 @@ export craft generation_runtime_state() {
         ["video-model-inference", "backend-required"],
         ["voice-music-effects-generation", "backend-required"],
         ["job-dispatch-poll-cancel-retry-and-download", "backend-required"],
-        ["generated-media-ingest", "backend-required"]
+        ["generated-media-ingest-final-render-and-encode", "backend-required"]
     ]
 }
 
