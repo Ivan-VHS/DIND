@@ -263,12 +263,9 @@ export craft dind_generation_quality_report_valid(report, expected_frames) {
     when not ("schema" in report) or report.schema != "dind.generation-quality.v1" { yield false }
     when not ("version" in report) or report.version != 1 { yield false }
     when not ("frame_count" in report) or not core["dind_integer"](report.frame_count, 1, 10000000) or report.frame_count != expected_frames { yield false }
-    when not core["dind_number"](report.character_identity_score, 0, 1) { yield false }
-    when not core["dind_number"](report.silhouette_stability_score, 0, 1) { yield false }
-    when not core["dind_number"](report.pose_consistency_score, 0, 1) { yield false }
-    when not core["dind_number"](report.flicker_score, 0, 1) { yield false }
-    when not core["dind_number"](report.window_seam_score, 0, 1) { yield false }
-    when not core["dind_number"](report.reference_similarity_score, 0, 1) { yield false }
+    each score_name in ["character_identity_score", "silhouette_stability_score", "pose_consistency_score", "flicker_score", "window_seam_score", "reference_similarity_score"] {
+        when not (score_name in report) or not core["dind_number"](report[score_name], 0, 1) { yield false }
+    }
     yield true
 }
 
@@ -276,12 +273,9 @@ export craft dind_generation_quality_policy_valid(policy) {
     when kind(policy) != "map" or size(policy) != 8 { yield false }
     when not ("schema" in policy) or policy.schema != "dind.generation-quality-policy.v1" { yield false }
     when not ("version" in policy) or policy.version != 1 { yield false }
-    when not core["dind_number"](policy.min_character_identity_score, 0, 1) { yield false }
-    when not core["dind_number"](policy.min_silhouette_stability_score, 0, 1) { yield false }
-    when not core["dind_number"](policy.min_pose_consistency_score, 0, 1) { yield false }
-    when not core["dind_number"](policy.max_flicker_score, 0, 1) { yield false }
-    when not core["dind_number"](policy.max_window_seam_score, 0, 1) { yield false }
-    when not core["dind_number"](policy.min_reference_similarity_score, 0, 1) { yield false }
+    each score_name in ["min_character_identity_score", "min_silhouette_stability_score", "min_pose_consistency_score", "max_flicker_score", "max_window_seam_score", "min_reference_similarity_score"] {
+        when not (score_name in policy) or not core["dind_number"](policy[score_name], 0, 1) { yield false }
+    }
     yield true
 }
 
@@ -335,6 +329,10 @@ export craft dind_generation_execution_result(plan, host_result, policy) {
     }
     when host_result.state != "completed" {
         yield ["ERR", "DIND-GEN-011", "generation host state must be completed, failed or cancelled"]
+    }
+    when size(host_result) != 10 { yield ["ERR", "DIND-GEN-018", "completed generation result has an unexpected field set"] }
+    each required_field in ["frame_sequence_uri", "manifest_uri", "produced_frame_count", "fps_num", "fps_den", "width", "height", "quality_report"] {
+        when not (required_field in host_result) { yield ["ERR", "DIND-GEN-019", "completed generation result is missing a required field"] }
     }
     when not ("frame_sequence_uri" in host_result) or not core["dind_relative_path"](host_result.frame_sequence_uri, 4096) {
         yield ["ERR", "DIND-GEN-012", "completed generation is missing a safe frame-sequence path"]
