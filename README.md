@@ -9,7 +9,11 @@ DIND is a frame-based editing and production workspace for live-action, anime, h
 - Versioned project-document contract with frame rate, dimensions, duration and color-space fields.
 - Frame-based timeline validation, unique clip IDs, overlap analysis and timecode conversion.
 - Scalar keyframe channels with hold, linear, ease-in, ease-out and smoothstep interpolation.
-- Anime exposure sheets with genga, douga, breakdowns, holds, cel layers and frame lookup.\n- Structured positive/negative prompt compilation with an explicit five-section anime prompt blueprint.\n- Diffusion and flow-matching job contracts, bounded step budgets, locked seeds, controlled jitter and ControlNet/LoRA/reference-atlas inputs.\n- Sorted action-phase tracks and overlapping temporal-window plans for shot-level continuity.\n- Frame-sequence manifests, alpha/bit-depth validation, sprite-atlas geometry and multi-artifact export preflight.
+- Anime exposure sheets with genga, douga, breakdowns, holds, cel layers and frame lookup.
+- Structured positive/negative prompt compilation with an explicit five-section anime prompt blueprint.
+- Diffusion and flow-matching job contracts, bounded step budgets, locked seeds, controlled jitter and ControlNet/LoRA/reference-atlas inputs.
+- Sorted action-phase tracks and overlapping temporal-window plans for shot-level continuity.
+- Frame-sequence manifests, alpha/bit-depth validation, sprite-atlas geometry and multi-artifact export preflight.
 - Per-character rig constraints for bone lengths, pose geometry and frame-to-frame joint displacement checks.
 - Storyboard shot records, virtual-camera movement vocabulary and Helios/Industar lens metadata.
 - Acyclic compositor graph validation and deterministic topological ordering, including line-art, cel-shading, optical-flow, warp, roto and finishing operator types.
@@ -47,7 +51,8 @@ python -m reaper --check main.rpr
 python -m reaper --check tests/conformance.rpr
 python -m reaper tests/conformance.rpr
 python -m reaper main.rpr
-python -m reaper examples/anime_short.rpr\npython -m reaper examples/anime_generation.rpr
+python -m reaper examples/anime_short.rpr
+python -m reaper examples/anime_generation.rpr
 ~~~
 
 These commands invoke the current Reaper reference toolchain. They are not DIND application source; DIND's authored application logic remains .rpr.
