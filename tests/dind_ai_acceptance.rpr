@@ -96,7 +96,7 @@ export craft run_dind_ai_acceptance() {
     vary failed := 0
     each check in checks {
         when check[1] { change passed := passed + 1 }
-        otherwise { change failed := failed + 1 }
+        when not check[1] { change failed := failed + 1 }
     }
     yield ["DIND-AI-ACCEPTANCE-v1", passed, failed, checks, "reference-runtime execution required for final certification"]
 }
