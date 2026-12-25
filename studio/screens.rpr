@@ -50,12 +50,14 @@ export craft generate_screen() {
         ["consistency-badge", "badge", "Character · style · palette · seed · temporal consistency", "", true],
         ["storyboard-title", "heading", "Scenes and shot director", "", false],
         ["storyboard-description", "text", "Break the prompt into scenes, beats, shot ranges, camera and motion direction.", "", false],
+        ["character-locks", "badge", "Revision-locked character and world bibles", "", true],
+        ["keyframe-direction", "text", "Approve genga keyframes before pose-conditioned inbetweens and chunked motion generation.", "", false],
+        ["temporal-qc", "text", "Review identity, anatomy, palette, camera axis, flicker and bounded repair passes.", "", false],
         ["model-title", "heading", "Model and provider router", "", false],
-        ["model-description", "text", "Choose a qualified model or route by mode, duration, resolution, references and audio.", "", false],
-        ["audio-title", "heading", "Audio and subtitles", "", false],
-        ["audio-description", "text", "Dialogue · voiceover · music · ambience · sound effects · aligned subtitles.", "", false],
+        ["model-description", "text", "Choose a qualified video model by mode, duration, resolution, references and temporal quality.", "", false],
         ["delivery-title", "heading", "Video delivery", "", false],
-        ["delivery-description", "text", "Preview or master · MP4/MOV/WEBM · color space · media verification.", "", false],
+        ["delivery-description", "text", "Picture master · MP4/MOV/WEBM · color space · visual decode, frame and checksum verification.", "", false],
+        ["external-stems", "text", "Optional linked WAV stem manifest from VentuSample; no audio generation or DSP inside DIND.", "", false],
         ["generation-state", "text", "Connect a qualified model provider and DIND Host Adapter to enable inference.", "", false],
         ["submit-generation", "button", "Generate complete video", "generation.submit", true]
     ]]

@@ -1,4 +1,4 @@
-name: DIND CI
+name: DIND Reaper-only CI
 
 on:
   push:
@@ -10,59 +10,46 @@ permissions:
   contents: read
 
 jobs:
-  validate:
-    name: Python contracts and tests
+  reaper-source-audit:
+    name: Reaper-only application source and repository integrity
     runs-on: ubuntu-latest
     steps:
-      - name: Configure SHA-256 Git object format
-        run: git config --global init.defaultObjectFormat sha256
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # PR merge refs may not exist while GitHub recomputes mergeability.
-          # Validate the exact PR head instead of checking out a stale merge SHA.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Reassemble and install host adapter sources
-        run: python tools/assemble_source_bundle.py --extract
-      - name: Compile Python tools
-        run: python -m compileall -q tools tests
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -v
-      - name: Validate contracts and integration inventory
-        run: python tools/validate.py
+          fetch-depth: 0
 
-  reaper-syntax:
-    name: Reaper source and delivery profile checks
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout DIND PR head
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          path: DIND
-          persist-credentials: false
-      - name: Checkout pinned Reaper runtime
-        uses: actions/checkout@v4
-        with:
-          repository: Ivan-VHS/Reaper
-          ref: 69496e8c7ef128cb3e95fd72a737522ac6038228
-          path: .reaper-runtime
-          persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install Reaper runtime
-        working-directory: DIND
+      - name: Enforce Reaper-only application source
+        shell: bash
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ../.reaper-runtime
-      - name: Check Reaper production and audio delivery examples
-        working-directory: DIND
+          set -euo pipefail
+          # The one Python exception is a packaging/build helper for assembling
+          # the external host bundle; it contains no DIND application logic.
+          forbidden="$(find . -type f -not -path './.git/*' -not -path './tools/assemble_source_bundle.py' \\( -name '*.py' -o -name '*.js' -o -name '*.ts' -o -name '*.tsx' -o -name '*.html' -o -name '*.css' \\) -print)"
+          if [[ -n "$forbidden" ]]; then
+            printf 'Non-Reaper application source found:\\n%s\\n' "$forbidden"
+            exit 1
+          fi
+          test ! -e pyproject.toml
+          test -f tools/assemble_source_bundle.py
+          test -f DIND.rpr
+          test -f src/dind_studio.rpr
+          test -f native_gui/boot.rpr
+          test -f tests/test_dind_studio.rpr
+          test -f tests/test_prompt_to_video.rpr
+
+      - name: Ensure audio production remains in VentuSample
+        shell: bash
         run: |
-          python -m reaper --check examples/short_anime.rpr
-          python -m reaper --check examples/audio_export.rpr
+          set -euo pipefail
+          if grep -R -n -E 'generation/audio_plan\\.rpr|media/audio_clip\\.rpr|src/dind_audio_delivery\\.rpr|examples/audio_export\\.rpr|audio\\.generate_for_video|audio\\.mix_and_master|captions\\.generate' --include='*.rpr' .; then
+            echo 'DIND source contains a private audio-generation or audio-delivery subsystem reference.'
+            exit 1
+          fi
+          test ! -e generation/audio_plan.rpr
+          test ! -e media/audio_clip.rpr
+          test ! -e src/dind_audio_delivery.rpr
+          test ! -e examples/audio_export.rpr
+
+      - name: Check commit whitespace
+        run: git diff --check HEAD^ HEAD

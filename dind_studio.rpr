@@ -14,6 +14,5 @@ export craft build_consistency_gate(project, shot, character_locks) { yield stud
 export craft evaluate_consistency_report(expected, report) { yield studio["evaluate_consistency_report"](expected, report) }
 export craft build_consistency_repair_plan(shot, report) { yield studio["build_consistency_repair_plan"](shot, report) }
 export craft build_vfx_and_look_plan(project, shot, grade) { yield studio["build_vfx_and_look_plan"](project, shot, grade) }
-export craft build_scene_sound_jobs(project, scene, audio) { yield studio["build_scene_sound_jobs"](project, scene, audio) }
-export craft build_master_plan(project, scenes, audio, delivery, shot_count) { yield studio["build_master_plan"](project, scenes, audio, delivery, shot_count) }
+export craft build_master_plan(project, delivery, shot_count) { yield studio["build_master_plan"](project, delivery, shot_count) }
 export craft build_director_production_plan(request) { yield studio["build_director_production_plan"](request) }
