@@ -5,6 +5,7 @@ import "audio_plan.rpr" as audio
 import "../src/dind_main.rpr" as dind
 import "../src/dind_video_registry.rpr" as video_registry
 import "../src/dind_host_contract.rpr" as host_contract
+import "../src/dind_video_pipeline.rpr" as video_pipeline
 
 export craft host_mode(mode) {
     when mode == "text-to-video" or mode == "script-to-video" { yield "text_to_video" }
