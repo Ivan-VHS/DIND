@@ -207,6 +207,12 @@ export craft compile_shot_keyframe_job(project_id, project, shot, keyframe, char
 }
 
 export craft compile_image_edit_job(project_id, target_id, target_role, source_image, mask_image, model_id, task, prompt, approval_id) {
+    vary image_path := source_image
+    vary control_image_path := ""
+    when task == "controlnet" {
+        change image_path := ""
+        change control_image_path := source_image
+    }
     make request := {
         "model": model_id,
         "task": task,
@@ -217,9 +223,9 @@ export craft compile_image_edit_job(project_id, target_id, target_role, source_i
         "steps": 32,
         "guidance_scale": 6.5,
         "seed": -1,
-        "image": source_image,
+        "image": image_path,
         "mask": mask_image,
-        "control_image": "",
+        "control_image": control_image_path,
         "strength": 0.65,
         "scheduler": "dpmpp",
         "lora": "",
