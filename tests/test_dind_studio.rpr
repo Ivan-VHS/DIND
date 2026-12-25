@@ -10,7 +10,8 @@ make project := {
     "fps": 24,
     "width": 1920,
     "height": 1080,
-    "color_space": "ACEScg"
+    "color_space": "ACEScg",
+    "hdr": false
 }
 make character := {
     "character_id": "hero",
@@ -40,6 +41,7 @@ make scene := {
     "score": "Restrained low strings with a slow pulse."
 }
 make shot := {
+    "id": "shot_001",
     "shot_id": "shot_001",
     "scene_id": "scene_01",
     "duration_seconds": 2,
@@ -137,6 +139,8 @@ make request := {
 make plan := studio["build_director_production_plan"](request)
 assert(plan[0] == "PLAN_READY", "production request must compile")
 assert(plan[1]["storyboard"]["panels"][0]["shot_id"] == "shot_001", "storyboard must preserve shot order")
+assert(plan[1]["nle_timeline"]["clip_placements"][0]["shot_id"] == "shot_001", "the existing Reaper NLE must place the generated shot on the timeline")
+assert(plan[1]["delivery_plan"]["container"] == "mp4", "the existing Reaper delivery planner must agree with the MP4 master container")
 assert(plan[1]["character_bible"]["locks"][0]["revision"] == 3, "character revision must be locked")
 assert(length(plan[1]["shot_plans"][0]["keyframes"]["jobs"]) == 2, "each authored keyframe needs a generation job")
 assert(plan[1]["shot_plans"][0]["motion_and_inbetweens"]["interpolation_segments"][0]["inbetween_count"] == 46, "inbetween count must exclude both keyframes")
