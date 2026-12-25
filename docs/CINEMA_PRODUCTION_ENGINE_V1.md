@@ -18,11 +18,11 @@ Reaper owns application logic, project decisions, validation, timeline construct
 8. ACES/OCIO color transformation with provenance and highlight preservation.
 9. Timeline-ordered sequence assembly.
 10. Master encoding using the existing `render.timeline_master` host operation.
-11. Master validation using `render.validate_master`, including decode, frame count, dropped/black frames, audio sync and checksum.
+11. Master validation using `render.validate_master`, including decode, frame count, dropped/black frames, color metadata and checksum. This cinema sequence is video-only; audio mux is deliberately left disabled.
 
 ## Provider profile
 
-A project must declare its output location relative to the DIND project root:
+A project must declare its output location relative to the DIND project root. The current video master path supports the host-approved integer frame rates 12, 15, 24, 25, 30, 48, 50 and 60 fps, with dimensions up to 8192 by 8192:
 
 ~~~rpr
 {
@@ -50,6 +50,7 @@ A provider profile is a Reaper data object with these fields:
         "animation.frame_generation",
         "video.sequence_assembly",
         "video.temporal_analysis",
+        "video.temporal_repair",
         "compositing.graph",
         "vfx.render_graph",
         "color.aces_transform",
