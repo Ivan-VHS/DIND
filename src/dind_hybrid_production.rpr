@@ -141,7 +141,7 @@ export craft build_identity_stage(request, image_model_id) {
             "automatic_reference_promotion": false
         })
     }
-    yield {
+    yield ["PLAN_READY", {
         "stage_id": "identity_bible",
         "stage_order": 10,
         "depends_on": [],
@@ -154,7 +154,7 @@ export craft build_identity_stage(request, image_model_id) {
             "front, three-quarter, profile and back views are readable",
             "human approval before model-sheet becomes canonical"
         ]
-    }
+    }]
 }
 
 export craft build_prompt_layers(request, shot, character_lock) {
@@ -300,13 +300,16 @@ export craft build_shot_production_card(request, shot, previous_shot_id, image_m
     make vfx := compositing["build_vfx_simulation_request"](legacy_shot)
     make prompt := video["preview_shot_prompt"](legacy_project, legacy_shot)
     make keyframe_jobs := build_keyframe_image_jobs(request, shot, character_lock, image_model_id)
+    when len(keyframe_jobs) > 0 and keyframe_jobs[0] == "ERR" {
+        yield keyframe_jobs
+    }
     vary provider_operation := "video_i2v"
     vary animation_exposure := "24fps"
     when shot["render_mode"] == "handdrawn_keyframes" {
         change provider_operation := "animation"
         change animation_exposure := "12fps_on_twos"
     }
-    yield {
+    yield ["PLAN_READY", {
         "schema": "dind.hybrid_shot_card.v1",
         "shot_id": shot["id"],
         "character_ids": shot["character_ids"],
@@ -341,7 +344,7 @@ export craft build_shot_production_card(request, shot, previous_shot_id, image_m
             "reuse_approved_neighbor_frames": false,
             "require_re_qc_after_repair": true
         }
-    }
+    }]
 }
 
 export craft compile_hybrid_production(request, image_model_id) {
@@ -353,17 +356,17 @@ export craft compile_hybrid_production(request, image_model_id) {
         yield ["ERR", "DIND-HYBRID-021: local image model id must be supplied by host configuration"]
     }
     make identity_stage := build_identity_stage(request, image_model_id)
-    when identity_stage[0] == "ERR" {
+    when identity_stage[0] != "PLAN_READY" {
         yield identity_stage
     }
     vary shot_cards := []
     vary previous_shot_id := ""
     each shot in request["shots"] {
         make card := build_shot_production_card(request, shot, previous_shot_id, image_model_id)
-        when card[0] == "ERR" {
+        when card[0] != "PLAN_READY" {
             yield card
         }
-        change shot_cards := push(shot_cards, card)
+        change shot_cards := push(shot_cards, card[1])
         change previous_shot_id := shot["id"]
     }
 
@@ -406,7 +409,7 @@ export craft compile_hybrid_production(request, image_model_id) {
             "sound",
             "master_delivery_and_qc"
         ],
-        "identity_stage": identity_stage,
+        "identity_stage": identity_stage[1],
         "shot_cards": shot_cards,
         "edit_plan": edit_plan,
         "delivery_plan": delivery_plan,
