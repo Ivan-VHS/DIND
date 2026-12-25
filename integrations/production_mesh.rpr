@@ -238,6 +238,9 @@ export craft kungen_production_record_job(plan_id, sam_job_id, output_path) {
         "operation": "docs.publish_kungen_production_record",
         "inputs": {
             "source_repository": "Ivan-VHS/Kungen",
+            "adapter_maturity": "documentation_only",
+            "execution_class": "post_release_documentation_projection",
+            "required_for_mp4_delivery": false,
             "contract": "integrations/kungen/studio-academy.v1.json",
             "release_decision_job_id": sam_job_id,
             "artifact_path": output_path,
