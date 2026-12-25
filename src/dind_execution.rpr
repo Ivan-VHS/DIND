@@ -95,6 +95,7 @@ export craft collect_plan_jobs(plan) {
         }
     }
 
+    change jobs := push(jobs, plan["master"]["picture_assembly_job"])
     change jobs := push(jobs, plan["master"]["sound_mix_job"])
     change jobs := push(jobs, plan["master"]["picture_encode_job"])
     change jobs := push(jobs, plan["master"]["mux_job"])
