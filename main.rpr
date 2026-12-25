@@ -10,6 +10,9 @@ craft main() {
     emit "Backend gates: " ++ text(report[2])
     emit "Semantic screens: " ++ text(report[3])
     emit "UX checks: " ++ text(report[4]) ++ "/" ++ text(report[5])
+    emit "AI cinema state: " ++ text(report[6])
+    emit "AI generation tasks: " ++ text(report[7])
+    emit "Unbound AI host services: " ++ text(report[8]) ++ "/" ++ text(report[9])
     yield report
 }
 
