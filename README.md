@@ -122,3 +122,35 @@ See [Short Anime Host Adapter](docs/SHORT_ANIME_HOST_ADAPTER.md) for setup and c
 
 
 A Windows self-hosted GPU runner is supported by `.github/workflows/render-short-anime-windows.yml` (ComfyUI + FFmpeg + VentuSample WAV). See the setup guide for Windows paths and runner labels.
+
+## Unified Reaper Cinema Production Engine v1
+
+The `cinema/engine.rpr` module unifies DIND's AI Video, ImageForge, frame animation, timeline, NLE, temporal QC, VFX and ACES/OCIO contracts into one Reaper-native sequence compiler. It creates frame-accurate timeline placements, exposure sheets, approved keyframe work orders, dependent frame-generation chunks, per-shot temporal QC, VFX graph and color-transform jobs, sequence assembly, master encoding and final master-QC work orders.
+
+The public facade is exposed through `src/dind_main.rpr`:
+
+~~~rpr
+import "src/dind_main.rpr" as dind
+
+make plan := dind.compile_cinema_sequence(
+    project,
+    "sequence-main",
+    shots,
+    providers,
+    approval_ref,
+    "h264",
+    24
+)
+
+assert(plan[0] == "PLAN_READY", "cinema production plan must validate")
+make dispatch := dind.cinema_dispatch_manifest(plan)
+assert(dispatch[0] == "OK", "host dispatch must be ready")
+~~~
+
+The engine requires a project-relative master output path and uses zero-based, half-open frame ranges, deterministic job IDs and idempotency keys, explicit chunk dependencies, provider capability routing, approval references and a host preflight gate. Providers must be configured as qualified and declare the required DIND Host Contract capability. Credentials stay in the host secret store.
+
+Temporal repair can be planned with `plan_cinema_temporal_repair` and attached to the existing work graph with `extend_cinema_with_temporal_repair`; the repair budget is bounded and the original source is retained. Shot/master acceptance requires verified media metadata, frame integrity, SHA-256 receipts and matching QC reports.
+
+`PLAN_READY` is a validated work graph, not a claim that a model ran or an MP4 exists. Actual AI inference, GPU execution, media transfer, compositing, encoding and evidence collection remain the responsibility of the separately installed and permissioned DIND Host Adapter. This cinema master path is currently video-only; audio remains on the existing separate DIND audio pipeline.
+
+See [Cinema Production Engine v1](docs/CINEMA_PRODUCTION_ENGINE_V1.md), [acceptance test](tests/test_cinema_engine.rpr) and [example](examples/cinema_sequence.rpr).
