@@ -44,6 +44,7 @@ jobs:
           ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libmp3lame
           python --version
           python -m reaper --check examples/short_anime.rpr
+          python -m reaper --check examples/audio_export.rpr
 
       - name: Reassemble trusted host adapter and run its tests
         shell: bash
