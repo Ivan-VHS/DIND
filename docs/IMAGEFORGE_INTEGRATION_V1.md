@@ -35,8 +35,8 @@ The Reaper source module plans and validates a local job; only the separately pe
 1. Query GET /v1/health.
 2. Query GET /v1/models and select a locally installed model that declares the requested task.
 3. POST /v1/generations with the schema in contracts/imageforge-generation.v1.schema.json and a deterministic `Idempotency-Key` derived from the project, asset/shot and task identity.
-4. Poll GET /v1/generations/{id} until completed or failed.
-5. Validate that the output path exists and the PNG can be decoded.
+4. Poll GET /v1/generations/{id} until completed or failed. The job state is top-level; for a completed job, image paths and metadata live inside the nested `result` object.
+5. Normalize the job wrapper, then validate that the output path exists and the PNG can be decoded.
 6. Store a DIND-side asset record with prompt, negative prompt, model ID, seed, dimensions, task, source references and approval status.
 
 ## Recommended DIND tasks
