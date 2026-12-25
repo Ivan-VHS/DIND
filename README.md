@@ -1,40 +1,61 @@
-# DIND — Digital Image & Narrative Director
+# DIND
 
-DIND is an integrated video-editing, animation and production workspace. It is designed as a modular studio with a lightweight editor surface, versioned project contracts and explicit adapters to the Ivan-VHS repository ecosystem.
+**Reaper-native video, animation and compositing studio.**
 
-**Current implementation status:** foundation and browser editor preview. The repository does not yet contain a production 8K renderer, GPU path tracer, ACES pipeline, full VFX compositor or native codec engine. Those capabilities are gated behind measurable native backends and acceptance tests; the interface never presents an unavailable capability as completed.
+DIND is a frame-based editing and production workspace for live-action, anime, hybrid 2D/3D, motion design, VFX and finishing. All authored application and domain logic in this repository is Reaper (.rpr). Declarative project manifests, schemas, assets and documentation are data/content rather than executable application code.
 
-## Product direction
+## Included in this foundation
 
-- Non-linear timeline with video, image, audio and animation lanes.
-- Frame-based timebase, clip trims, keyframes and project interchange.
-- Local media import, project save/load and preview export.
-- Contract-driven integrations for Duck/Mora, Reaper, Pytyliki, VentuSample, OPlague, Kaskad, Potreby, SAM and Kungen.
-- Native render-engine roadmap for deterministic frame evaluation, compositing, colour management and export.
+- Versioned project-document contract with frame rate, dimensions, duration and color-space fields.
+- Frame-based timeline validation, unique clip IDs, overlap analysis and timecode conversion.
+- Scalar keyframe channels with hold, linear, ease-in, ease-out and smoothstep interpolation.
+- Storyboard shot records, virtual-camera movement vocabulary and Helios/Industar lens metadata.
+- Acyclic compositor graph validation and deterministic topological ordering.
+- Render-profile checks for image/video formats, bit depth, color-space and HDR combinations.
+- Fail-closed render preflight that enumerates missing host capabilities.
+- Semantic studio-shell model using black, white and signal yellow.
+- Conformance suite and a sample hybrid 2D/3D anime short.
 
-## Run the current preview
+## Source layout
 
-Requires Python 3.10+.
-
-~~~sh
-python tools/launch.py
+~~~text
+main.rpr
+src/
+  core/contracts.rpr
+  domain/project.rpr
+  timeline/timeline.rpr
+  animation/keyframes.rpr
+  animation/storyboard.rpr
+  render/compositor.rpr
+  render/pipeline.rpr
+  ui/shell.rpr
+  quality/gates.rpr
+tests/conformance.rpr
+examples/anime_short.rpr
 ~~~
 
-The launcher serves the local application and opens it in a browser. No network service is required.
+## Run
 
-## Integration rule
+From a checkout where the Reaper toolchain is available:
 
-DIND consumes versioned public contracts and artifacts. It does not import private implementation files from peer repositories or duplicate their domain engines. See [the integration matrix](docs/INTEGRATION_MATRIX.md) and [architecture](ARCHITECTURE.md).
+~~~sh
+python -m reaper --check main.rpr
+python -m reaper --check tests/conformance.rpr
+python -m reaper tests/conformance.rpr
+python -m reaper main.rpr
+python -m reaper examples/anime_short.rpr
+~~~
 
-## Repository
+These commands invoke the current Reaper reference toolchain. They are not DIND application source; DIND's authored application logic remains .rpr.
 
-- `app/` — browser editor surface.
-- `contracts/` — DIND-owned versioned project and media contracts.
-- `integrations/` — peer adapters and external contract references.
-- `tools/` — local launcher and validators.
-- `tests/` — offline contract and timebase tests.
-- `docs/` — architecture, boundaries and production acceptance gates.
+## Honest rendering boundary
 
-## Design
+This foundation validates project, timeline, animation, storyboard, graph and render-plan data. It does **not** currently decode media, provide real-time playback, open a GPU device, run path tracing or physical VFX simulations, execute ACES transforms, master HDR, encode video, or render the native desktop UI.
 
-The interface follows Duck/Mora's black, white and signal-yellow palette, with restrained motion, clear controls and reduced visual noise.
+dind_render_plan creates a deterministic plan and compares required capabilities with an explicit host grant list. Without the grants it returns BLOCKED; with them it returns READY_TO_SUBMIT. A plan is never reported as a completed render. An actual native media/render host still has to be implemented and tested.
+
+Required host capabilities include media demux/decode and encode, frame scheduling, audio/video sync, native windowing, GPU raster and path tracing, particle/fluid/cloth/destruction solvers, camera tracking/stabilization, ACES/HDR, render queue, cancellation, artifact verification and crash recovery.
+
+## Status
+
+**Foundation stage — not production-ready.** src/quality/gates.rpr keeps native host integration and release-evidence requirements visible. A capability name, graph node or schema does not count as a working codec, simulator, renderer or GUI.
