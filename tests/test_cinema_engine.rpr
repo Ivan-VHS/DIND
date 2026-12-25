@@ -92,6 +92,7 @@ make provider := {
         "animation.frame_generation",
         "video.sequence_assembly",
         "video.temporal_analysis",
+        "video.temporal_repair",
         "compositing.graph",
         "vfx.render_graph",
         "color.aces_transform",
@@ -131,6 +132,8 @@ make plan := cinema.cinema_compile_sequence(project, "sequence-main", shots, pro
 assert(plan[0] == "PLAN_READY", "cinema sequence compiler failed")
 assert(plan[1]["application_logic_language"] == "Reaper", "application logic must remain Reaper-native")
 assert(plan[1]["sequence"]["frame_count"] == 96, "compiled sequence duration mismatch")
+assert(plan[1]["edit_plan"]["schema"] == "dind.nle_timeline.v1", "cinema plan must carry the NLE edit structure")
+assert(plan[1]["edit_plan"]["video_tracks"][2] == "V3_TITLES", "NLE title track must be preserved")
 assert(plan[1]["job_count"] == 22, "two-shot work-order count mismatch")
 assert(plan[1]["blocked_job_count"] == 0, "qualified fixture provider and approval should resolve the plan")
 assert(plan[1]["execution_status"] == "NOT_SUBMITTED", "planning must not claim inference was submitted")
@@ -162,6 +165,22 @@ assert(cinema.cinema_make_dispatch_manifest(no_provider_plan[1])[0] == "BLOCKED"
 make no_approval_plan := cinema.cinema_compile_sequence(project, "sequence-no-approval", shots, providers, "", "h264", 24)
 assert(no_approval_plan[0] == "PLAN_READY", "approval preflight should still produce an inspectable plan")
 assert(no_approval_plan[1]["blocked_job_count"] == no_approval_plan[1]["job_count"], "all inference and render jobs require approval")
+
+make repair_plan := cinema.cinema_plan_temporal_repair(
+    project,
+    "sequence-main",
+    "shot-001",
+    plan[1]["jobs"][6]["job_id"],
+    plan[1]["jobs"][7]["job_id"],
+    providers,
+    "approval://acceptance/temporal-repair",
+    0
+)
+assert(repair_plan[0] == "PLAN_READY", "a failed temporal QC may compile a bounded repair job")
+assert(repair_plan[1]["operation"] == "video.temporal_repair", "repair plan must use the registered temporal repair operation")
+assert(repair_plan[1]["inputs"]["preserve_original"] == true, "temporal repair must preserve the original source")
+assert(repair_plan[1]["depends_on_job_ids"][1] == plan[1]["jobs"][7]["job_id"], "temporal repair must depend on the QC report")
+assert(cinema.cinema_plan_temporal_repair(project, "sequence-main", "shot-001", "job-source", "job-report", providers, "approval://acceptance/repair", 2)[0] == "REVIEW_REQUIRED", "repair attempts must stop at the configured budget")
 
 make duplicate_timeline := cinema.cinema_compile_timeline(project, "sequence-duplicate", [shot_a, shot_a])
 assert(duplicate_timeline[0] == "ERR", "duplicate shot IDs must be rejected")
