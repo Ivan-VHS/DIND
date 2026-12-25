@@ -1,0 +1,69 @@
+{
+  "schema": "dind.reaper-neural-dependency.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/Reaper",
+  "pinned_commit": "51eddf5d49e48b308cafb85fbce6f746892692a8",
+  "language": "Reaper .rpr",
+  "consumed_contracts": [
+    "rvoid.request.v1",
+    "rvoid.transformer.v1",
+    "rvoid.training-policy.v1",
+    "reaper.neural-network.v1",
+    "reaper.neural-contract.v1",
+    "reaper.compute-fabric.v1"
+  ],
+  "providers": [
+    {
+      "id": "reaper.rvoid.runtime.v1",
+      "tasks": [
+        "director_reasoning",
+        "shot_prompt_refine",
+        "storyboard_analysis",
+        "continuity_notes",
+        "script_summarize"
+      ],
+      "modalities": [
+        "text",
+        "code"
+      ],
+      "weights": "bound separately"
+    },
+    {
+      "id": "reaper.neural.reference.v1",
+      "tasks": [
+        "tabular_classify",
+        "tabular_regress",
+        "sequence_predict",
+        "reconstruct"
+      ],
+      "modalities": [
+        "tabular",
+        "sequence"
+      ],
+      "weights": "bound separately"
+    },
+    {
+      "id": "dak.neuro.runtime.v1",
+      "tasks": [
+        "tensor_matmul",
+        "tensor_softmax",
+        "tensor_attention",
+        "tensor_layer_norm",
+        "tensor_conv1d",
+        "tensor_pool1d"
+      ],
+      "modalities": [
+        "tensor"
+      ],
+      "execution": "DAK host ABI"
+    }
+  ],
+  "boundaries": {
+    "rvoid_multimodal_generation": false,
+    "model_weights_included": false,
+    "tokenizer_weights_included": false,
+    "kernel_execution": false,
+    "host_adapter_required": true,
+    "local_privacy_default": true
+  }
+}
