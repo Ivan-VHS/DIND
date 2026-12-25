@@ -6,6 +6,7 @@ import "dind_host_contract.rpr" as host
 import "dind_host_ffi.rpr" as host_ffi
 import "../generation/feature_pipeline.rpr" as feature
 import "ai_video_v4/dind_main.rpr" as advanced
+import "../neural/dind_neural.rpr" as neural
 
 export craft dind_version() {
     yield "DIND AI Video Studio 4.2.0"
@@ -146,3 +147,24 @@ export craft health_contract() {
         "generic_provider": "generic.async.http.v1"
     }
 }
+
+
+# Neural capability bridge for the prompt-to-video entry point.
+export craft neural_integration_contract() {
+    yield {
+        "request_schema": "dind.reaper-neural-request.v1",
+        "result_schema": "dind.reaper-neural-result.v1",
+        "policy_owner": "Reaper",
+        "default_privacy": "local_only",
+        "execution": "trusted_host_action_required"
+    }
+}
+export craft neural_provider_catalog() { yield neural["provider_catalog"]() }
+export craft route_neural_task(task, modality) { yield neural["route_for"](task, modality) }
+export craft validate_neural_request(request) { yield neural["validate_request"](request) }
+export craft prepare_neural_inference(request, model) { yield neural["prepare_inference_action"](request, model) }
+export craft validate_neural_result(expected, result) { yield neural["validate_neural_result"](expected, result) }
+export craft prepare_neural_training(model, dataset, policy, approval) { yield neural["prepare_training_action"](model, dataset, policy, approval) }
+export craft prepare_neural_tensor_action(request, operation, operand_refs, output_ref, output_shape, aggregate_elements) { yield neural["prepare_tensor_action"](request, operation, operand_refs, output_ref, output_shape, aggregate_elements) }
+export craft validate_neural_tensor_result(expected, result) { yield neural["validate_tensor_result"](expected, result) }
+

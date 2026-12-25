@@ -2,6 +2,7 @@
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
 import "ai_image_v1/dind_imageforge.rpr" as imageforge
+import "../neural/dind_neural.rpr" as neural
 
 export craft studio_version() {
     yield "5.0.0"
@@ -9,6 +10,12 @@ export craft studio_version() {
 
 export craft studio_capabilities() {
     yield [
+        "reaper_neural_provider_routing",
+        "rvoid_local_text_reasoning_route",
+        "neural_model_contract_validation",
+        "offline_neural_training_governance",
+        "neural_result_provenance_qc",
+        "dak_native_tensor_operation_bridge",
         "director_and_storyboard",
         "version_locked_character_bible",
         "keyframe_generation",
@@ -552,3 +559,29 @@ export craft build_image_edit_job(project_id, target_id, target_role, source_ima
 export craft validate_imageforge_result(request, result) {
     yield imageforge["validate_imageforge_result"](request, result)
 }
+
+
+# Reaper neural integration. These APIs prepare validated host actions; they do
+# not imply that a model, tokenizer, GPU runtime or media provider is installed.
+export craft neural_integration_contract() {
+    yield {
+        "request_schema": "dind.reaper-neural-request.v1",
+        "result_schema": "dind.reaper-neural-result.v1",
+        "training_schema": "dind.neural-training-action.v1",
+        "policy_owner": "Reaper",
+        "rvoid_scope": "local_text_reasoning_and_code_only",
+        "media_models": "separate_bound_host_providers_required",
+        "default_privacy": "local_only",
+        "execution": "trusted_host_action_required"
+    }
+}
+
+export craft neural_provider_catalog() { yield neural["provider_catalog"]() }
+export craft route_neural_task(task, modality) { yield neural["route_for"](task, modality) }
+export craft validate_neural_request(request) { yield neural["validate_request"](request) }
+export craft prepare_neural_inference(request, model) { yield neural["prepare_inference_action"](request, model) }
+export craft validate_neural_result(expected, result) { yield neural["validate_neural_result"](expected, result) }
+export craft prepare_neural_training(model, dataset, policy, approval) { yield neural["prepare_training_action"](model, dataset, policy, approval) }
+export craft prepare_neural_tensor_action(request, operation, operand_refs, output_ref, output_shape, aggregate_elements) { yield neural["prepare_tensor_action"](request, operation, operand_refs, output_ref, output_shape, aggregate_elements) }
+export craft validate_neural_tensor_result(expected, result) { yield neural["validate_tensor_result"](expected, result) }
+
