@@ -21,10 +21,13 @@ jobs:
       DIND_HOST_CONFIG: 'C:\DIND\host.local.json'
       DIND_PROJECT_ROOT: 'C:\DIND\projects\short-anime'
     steps:
+      - name: Configure SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Checkout selected DIND revision
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.ref_name }}
           persist-credentials: false
 
       - name: Check local render host
