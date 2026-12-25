@@ -14,23 +14,25 @@ export craft cinema_engine_version() {
 
 export craft cinema_required_capabilities() {
     yield [
-        "director.storyboard",
+        "host.preflight",
         "image.keyframe_generation",
-        "video.image_to_video",
-        "vision.temporal_qc",
-        "compositing.graph_render",
-        "media.encode_mux"
+        "animation.frame_generation",
+        "video.temporal_analysis",
+        "compositing.graph",
+        "render.timeline",
+        "render.master_qc"
     ]
 }
 
 export craft cinema_pipeline_stages() {
     yield [
-        ["creative_direction", "director.storyboard", "reviewable_storyboard_and_shot_plan"],
+        ["creative_direction", "DIND_INPUT", "validated_storyboard_and_shot_plan"],
         ["canonical_keyframes", "image.keyframe_generation", "approved_frame_assets"],
-        ["frame_animation", "video.image_to_video", "frame_complete_shot_chunks"],
-        ["temporal_quality", "vision.temporal_qc", "identity_anatomy_and_flicker_evidence"],
-        ["shot_compositing", "compositing.graph_render", "graded_composite_shots"],
-        ["master_delivery", "media.encode_mux", "verified_movie_master"]
+        ["frame_animation", "animation.frame_generation", "frame_complete_shot_chunks"],
+        ["temporal_quality", "video.temporal_analysis", "identity_anatomy_and_flicker_evidence"],
+        ["shot_compositing", "compositing.graph", "graded_composite_shots"],
+        ["master_delivery", "render.timeline", "verified_movie_master"],
+        ["master_quality", "render.master_qc", "decode_metadata_and_master_integrity_evidence"]
     ]
 }
 
@@ -178,15 +180,18 @@ export craft cinema_build_work_order(project, scope_id, operation, discriminator
     vary provider_id := "unassigned"
     vary credential_ref := "none"
     vary transport := "none"
-    vary job_state := "BLOCKED_PROVIDER_UNAVAILABLE"
+    vary planning_state := "BLOCKED_PROVIDER_UNAVAILABLE"
+    vary host_state := "blocked"
     when provider_result[0] == "OK" {
         change provider_id := provider_result[1]["provider_id"]
         change credential_ref := provider_result[1]["credential_ref"]
         change transport := provider_result[1]["transport"]
-        change job_state := "READY_FOR_HOST"
+        change planning_state := "READY_FOR_HOST"
+        change host_state := "queued"
     }
     when len(approval_ref) == 0 {
-        change job_state := "BLOCKED_APPROVAL_REQUIRED"
+        change planning_state := "BLOCKED_APPROVAL_REQUIRED"
+        change host_state := "blocked"
     }
     yield {
         "schema": "dind.job.v1",
@@ -194,15 +199,22 @@ export craft cinema_build_work_order(project, scope_id, operation, discriminator
         "idempotency_key": job_id,
         "operation": operation,
         "required_host_capability": capability,
+        "required_capabilities": [capability],
         "provider_id": provider_id,
+        "provider_hint": provider_id,
         "provider_transport": transport,
         "credential_ref": credential_ref,
+        "model_hint": "auto",
         "inputs": payload,
         "outputs": [{"role": operation, "schema": "dind.media-artifact.v1"}],
+        "priority": 50,
+        "seed": project["seed"],
+        "fps": project["fps"],
         "depends_on_job_ids": dependencies,
         "requires_user_approval": true,
         "approval_ref": approval_ref,
-        "state": job_state,
+        "state": host_state,
+        "planning_state": planning_state,
         "attempt": 0,
         "max_attempts": 2,
         "source_language": "Reaper",
@@ -217,7 +229,7 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
     when frame_plan[0] != "OK" { yield frame_plan }
     make image_provider := cinema_resolve_provider(providers, "image.keyframe_generation")
     make motion_provider := cinema_resolve_provider(providers, "video.image_to_video")
-    make qc_provider := cinema_resolve_provider(providers, "vision.temporal_qc")
+    make qc_provider := cinema_resolve_provider(providers, "video.temporal_analysis")
     make composite_provider := cinema_resolve_provider(providers, "compositing.graph_render")
 
     vary jobs := []
@@ -278,7 +290,7 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
         }
         make chunk_job := cinema_build_work_order(
             project, scope_id, "animation.generate_frame_chunk", discriminator,
-            "video.image_to_video", motion_provider, approval_ref, chunk_dependencies, chunk_payload
+            "animation.frame_generation", motion_provider, approval_ref, chunk_dependencies, chunk_payload
         )
         change jobs := push(jobs, chunk_job)
         change chunk_job_ids := push(chunk_job_ids, chunk_job["job_id"])
@@ -300,7 +312,7 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
 
     make composite_job := cinema_build_work_order(
         project, scope_id, "compositing.render_shot", "final",
-        "compositing.graph_render", composite_provider, approval_ref, [qc_job["job_id"]],
+        "compositing.graph", composite_provider, approval_ref, [qc_job["job_id"]],
         {
             "shot_id": shot["id"],
             "source_chunks": chunk_job_ids,
@@ -348,7 +360,7 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
         change shot_terminal_ids := push(shot_terminal_ids, shot_plan[1]["final_shot_job_id"])
     }
 
-    make encoder_provider := cinema_resolve_provider(providers, "media.encode_mux")
+    make encoder_provider := cinema_resolve_provider(providers, "render.timeline")
     make encode_job := cinema_build_work_order(
         project, sequence_id, "delivery.encode_master", "master",
         "media.encode_mux", encoder_provider, approval_ref, shot_terminal_ids,
@@ -368,9 +380,26 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
     )
     change jobs := push(jobs, encode_job)
 
+    make master_qc_provider := cinema_resolve_provider(providers, "render.master_qc")
+    make master_qc_job := cinema_build_work_order(
+        project, sequence_id, "delivery.validate_master", "final",
+        "render.master_qc", master_qc_provider, approval_ref, [encode_job["job_id"]],
+        {
+            "sequence_id": sequence_id,
+            "expected_frame_count": timeline[1]["frame_count"],
+            "expected_fps": project["fps"],
+            "expected_width": project["width"],
+            "expected_height": project["height"],
+            "verify_decode": true,
+            "verify_color_metadata": true,
+            "verify_audio_mux": false
+        }
+    )
+    change jobs := push(jobs, master_qc_job)
+
     vary blocked_count := 0
     each job in jobs {
-        when job["state"] != "READY_FOR_HOST" {
+        when job["planning_state"] != "READY_FOR_HOST" {
             change blocked_count := blocked_count + 1
         }
     }
@@ -402,6 +431,31 @@ export craft cinema_compile_sequence(project, sequence_id, shots, providers, app
         "frame_indexing": "zero_based_half_open_ranges",
         "failure_policy": "fail_closed_preserve_sources_require_evidence",
         "publish_policy": "no_master_without_verified_media_and_quality_receipts"
+    }]
+}
+
+export craft cinema_make_dispatch_manifest(plan) {
+    when plan["schema"] != "dind.cinema-production.v1" {
+        yield ["ERR", "DIND-CINEMA-0401", "unsupported cinema plan schema"]
+    }
+    when plan["blocked_job_count"] > 0 or plan["plan_state"] != "READY_FOR_HOST" {
+        yield ["BLOCKED", "DIND-CINEMA-0402", "provider capabilities and approval references must be resolved before host submission"]
+    }
+    yield ["OK", {
+        "schema": "dind.host_dispatch.v1",
+        "plan_id": plan["plan_id"],
+        "project_id": plan["project_id"],
+        "jobs": plan["jobs"],
+        "required_host_capabilities": plan["required_host_capabilities"],
+        "provider_policy": {
+            "runtime_discovery": true,
+            "credentials_in_source": false,
+            "provider_hint_per_job": true,
+            "approval_ref": plan["approval_ref"]
+        },
+        "dependency_policy": "do_not_run_before_dependencies_complete",
+        "completion_policy": "host_evidence_required",
+        "source_plan_schema": "dind.cinema-production.v1"
     }]
 }
 
