@@ -389,7 +389,8 @@ def prepare_character_anchors(
         images = image_outputs(outputs)
         if not images:
             raise PipelineError(f"Character sheet workflow for {cid} did not return an image")
-        anchor = target_dir / "character_model_sheet" + images[0].suffix
+        target_dir.mkdir(parents=True, exist_ok=True)
+        anchor = target_dir / f"character_model_sheet{images[0].suffix.lower()}"
         shutil.copy2(images[0], anchor)
         anchors[cid] = anchor
     return anchors
@@ -459,7 +460,7 @@ def generate_shot_media(
         "width": size[0],
         "height": size[1],
         "fps": 12 if shot["render_mode"] == "handdrawn_keyframes" else fps,
-        "frame_count": int(shot["duration_frames"]),
+        "frame_count": max(2, round(int(shot["duration_frames"]) * (12 / fps))) if shot["render_mode"] == "handdrawn_keyframes" else int(shot["duration_frames"]),
         "reference_image": str(anchor),
         "first_frame": str(keyframes["first"]),
         "last_frame": str(keyframes["last"]),
@@ -485,13 +486,14 @@ def _video_filter(config: dict[str, Any], lut_path: Path | None, fps: int, width
         f"scale={width}:{height}:force_original_aspect_ratio=decrease",
         f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2",
         "setsar=1",
-        f"fps={fps}",
     ]
     finishing = config.get("finishing", {})
     if finishing.get("deflicker", True):
         filters.append(f"deflicker=mode=pm:size={int(finishing.get('deflicker_size', 5))}")
     if finishing.get("minterpolate", False):
         filters.append(f"minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1")
+    else:
+        filters.append(f"fps={fps}")
     if lut_path:
         filters.append(f"lut3d=file='{str(lut_path).replace(chr(39), chr(92) + chr(39))}'")
     if finishing.get("eq"):
@@ -603,13 +605,18 @@ def mux_master(
         raise PipelineError("Final MP4 must contain both video and audio streams")
     if int(video.get("width", 0)) != width or int(video.get("height", 0)) != height:
         raise PipelineError("Final MP4 dimensions do not match the project contract")
-    if str(video.get("r_frame_rate", "")) not in {f"{fps}/1", f"{fps}/1"}:
+    if str(video.get("r_frame_rate", "")) != f"{fps}/1":
         raise PipelineError(f"Final MP4 frame rate mismatch: {video.get('r_frame_rate')}")
     if int(audio.get("sample_rate", 0)) != 48000:
         raise PipelineError("Final audio sample rate must be 48 kHz")
     if int(audio.get("channels", 0)) != 2:
         raise PipelineError("Final audio must be stereo")
-    if int(video.get("nb_read_frames", 0) or 0) < expected_frames - max(2, int(fps * 0.15)):
+    decoded_frames = video.get("nb_read_frames", 0)
+    try:
+        decoded_frames = int(decoded_frames)
+    except (TypeError, ValueError):
+        decoded_frames = 0
+    if decoded_frames < expected_frames - max(2, int(fps * 0.15)):
         raise PipelineError("Final MP4 has fewer decoded frames than the edit plan")
     mp3_report = probe_media(ffprobe, mp3)
     return {"mp4": report, "mp3": mp3_report, "expected_frames": expected_frames}
