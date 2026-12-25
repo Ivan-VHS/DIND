@@ -42,9 +42,9 @@ The conformance fixture is intentionally a .rpr program. Its assertions use the 
 
 ## Honest capability boundary
 
-This increment is a real Reaper source-level studio core, not yet a complete interactive video editor or a Hollywood render engine. .rpr currently supplies the project and policy layer here; actual media decoding/encoding, filesystem import/export, waveform and frame preview, display/input, audio DSP, GPU rendering, ACES transforms, optical flow, tracking, keying, rotoscoping, path tracing, simulation and native window presentation require host services that this repository does not yet contain.
+This increment is a real Reaper source-level studio core with validated AI-generation and delivery plans, not yet a complete interactive video editor or an operational diffusion engine. .rpr supplies project, prompt, generation, temporal-consistency, compositing and export contracts. Actual diffusion/flow-matching inference, ControlNet/LoRA loading, temporal attention, pixel-buffer compositing, filesystem writes, media decoding/encoding, waveform and frame preview, GPU rendering, ACES transforms, audio DSP and native window presentation still require host services that this repository does not yet contain.
 
-The render module deliberately returns a validated plan with executed=false. It never reports that a file was rendered merely because a codec profile passed validation. See docs/PRODUCTION_GATES.md for the remaining release gates.
+Generation, compositing, render and export modules deliberately return validated plans with executed=false. They never report that a frame, atlas or movie exists merely because a profile passed validation. See docs/AI_GENERATION_PIPELINE.md and docs/PRODUCTION_GATES.md for the host contracts and remaining release gates.
 
 ## License
 
