@@ -614,6 +614,8 @@ def mux_master(
     audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
     if not video or not audio:
         raise PipelineError("Final MP4 must contain both video and audio streams")
+    if video.get("codec_name") != "h264" or audio.get("codec_name") != "aac":
+        raise PipelineError("Final MP4 must contain H.264 video and AAC audio")
     if int(video.get("width", 0)) != width or int(video.get("height", 0)) != height:
         raise PipelineError("Final MP4 dimensions do not match the project contract")
     if str(video.get("r_frame_rate", "")) != f"{fps}/1":
@@ -630,6 +632,11 @@ def mux_master(
     if decoded_frames < expected_frames - max(2, int(fps * 0.15)):
         raise PipelineError("Final MP4 has fewer decoded frames than the edit plan")
     mp3_report = probe_media(ffprobe, mp3)
+    mp3_audio = next((s for s in mp3_report.get("streams", []) if s.get("codec_type") == "audio"), None)
+    if not mp3_audio or mp3_audio.get("codec_name") != "mp3":
+        raise PipelineError("MP3 sidecar does not contain an MP3 audio stream")
+    if int(mp3_audio.get("sample_rate", 0)) != 48000 or int(mp3_audio.get("channels", 0)) != 2:
+        raise PipelineError("MP3 sidecar must be 48 kHz stereo")
     return {"mp4": report, "mp3": mp3_report, "expected_frames": expected_frames}
 
 
