@@ -1,0 +1,260 @@
+# DIND Cinema Production Engine — Reaper acceptance tests.
+# Run from the DIND root: python -m reaper tests/test_cinema_engine.rpr
+
+import "../cinema/engine.rpr" as cinema
+
+make project := {
+    "project_id": "cinema-acceptance-001",
+    "output_path": "deliveries/cinema-acceptance-001.mp4",
+    "title": "DIND Cinema Acceptance",
+    "kind": "anime",
+    "style_id": "anime",
+    "global_look": "rain-lit night city, charcoal and amber, cinematic 2D anime",
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "duration_seconds": 4,
+    "color_space": "ACEScg",
+    "hdr": false,
+    "seed": 194726
+}
+
+make shot_a := {
+    "id": "shot-001",
+    "prompt": "A courier crosses a rain-soaked rooftop and sees a distant signal",
+    "duration_seconds": 2,
+    "style_id": "anime",
+    "seed": 194726,
+    "camera_id": "dolly_in",
+    "lighting": "cool blue-hour fill with restrained amber rim light",
+    "composition": "wide master, subject on left third",
+    "motion": "slow dolly-in, wind moves coat and scarf, one deliberate head turn",
+    "lens_profile": "spherical_35mm",
+    "negative_prompt": "no identity drift, no extra limbs, no costume changes",
+    "character_lock": "courier-v1: short silver hair, charcoal coat, amber scarf",
+    "reference_images": ["asset://courier-model-sheet", "asset://rooftop-environment"],
+    "guidance": 6.5,
+    "keyframes": [[0, "rooftop_arrival"], [24, "signal_notice"], [47, "head_turn_settle"]],
+    "inbetween_mode": "reference_conditioned_temporal_generation",
+    "timing_curve": "smoothstep",
+    "exposure_mode": "on_twos",
+    "model_id": "connected-video-model",
+    "sampler": "provider_default",
+    "steps": 28,
+    "denoise": 0.75,
+    "simulate_cloth": true,
+    "simulate_hair": true,
+    "simulate_particles": true,
+    "simulate_fluid": false,
+    "simulate_destruction": false
+}
+
+make shot_b := {
+    "id": "shot-002",
+    "prompt": "The courier turns toward the signal and raises a compact receiver",
+    "duration_seconds": 2,
+    "style_id": "anime",
+    "seed": 194727,
+    "camera_id": "tracking",
+    "lighting": "same blue-hour ambience and amber signal source",
+    "composition": "medium shot, courier on right third, skyline behind",
+    "motion": "controlled body turn and receiver raise, preserve motion direction",
+    "lens_profile": "spherical_50mm",
+    "negative_prompt": "no face redesign, no palette shift, no broken hands",
+    "character_lock": "courier-v1: short silver hair, charcoal coat, amber scarf",
+    "reference_images": ["asset://courier-model-sheet", "asset://rooftop-environment"],
+    "guidance": 6.5,
+    "keyframes": [[0, "turn_start"], [24, "receiver_half_raise"], [47, "receiver_ready"]],
+    "inbetween_mode": "reference_conditioned_temporal_generation",
+    "timing_curve": "smoothstep",
+    "exposure_mode": "on_twos",
+    "model_id": "connected-video-model",
+    "sampler": "provider_default",
+    "steps": 28,
+    "denoise": 0.72,
+    "simulate_cloth": true,
+    "simulate_hair": true,
+    "simulate_particles": true,
+    "simulate_fluid": false,
+    "simulate_destruction": false
+}
+
+make shots := [shot_a, shot_b]
+make provider := {
+    "provider_id": "provider.acceptance-fixture",
+    "state": "qualified",
+    "transport": "local",
+    "credential_ref": "keychain://test/provider",
+    "max_frames_per_job": 24,
+    "capabilities": [
+        "host.preflight",
+        "animation.keyframe_generation",
+        "animation.frame_generation",
+        "video.sequence_assembly",
+        "video.temporal_analysis",
+        "video.temporal_repair",
+        "compositing.graph",
+        "vfx.render_graph",
+        "color.aces_transform",
+        "render.timeline",
+        "render.master_qc"
+    ]
+}
+make providers := [provider]
+
+assert(cinema.cinema_engine_version() == "DIND Cinema Production Engine 1.0.0", "cinema engine version mismatch")
+assert(cinema.cinema_project_valid(project), "valid project profile rejected")
+assert(cinema.cinema_provider_profile_valid(provider), "qualified provider profile rejected")
+assert(cinema.cinema_resolve_provider(providers, "animation.keyframe_generation")[0] == "OK", "qualified keyframe provider was not resolved")
+assert(cinema.cinema_resolve_provider(providers, "animation.frame_generation")[0] == "OK", "qualified animation provider was not resolved")
+assert(cinema.cinema_resolve_provider(providers, "color.aces_transform")[0] == "OK", "qualified color provider was not resolved")
+assert(cinema.cinema_resolve_provider([], "animation.frame_generation")[0] == "BLOCKED", "missing provider was not blocked")
+
+make exposure := cinema.cinema_build_exposure_sheet(5, "on_twos")
+assert(exposure[0] == "OK", "on-twos exposure sheet rejected")
+assert(len(exposure[1]) == 3, "on-twos exposure count mismatch")
+assert(exposure[1][2]["held_frames"] == 1, "last partial exposure must be preserved")
+
+make timeline := cinema.cinema_compile_timeline(project, "sequence-main", shots)
+assert(timeline[0] == "OK", "valid sequence timeline rejected")
+assert(timeline[1]["frame_count"] == 96, "sequence frame count mismatch")
+assert(timeline[1]["clips"][0]["start_frame"] == 0, "first shot must start at frame zero")
+assert(timeline[1]["clips"][1]["start_frame"] == 48, "second shot must follow the first shot")
+assert(timeline[1]["clips"][1]["end_frame_exclusive"] == 96, "sequence end frame mismatch")
+
+make frame_plan := cinema.cinema_build_frame_plan(project, shot_a)
+assert(frame_plan[0] == "OK", "frame plan rejected")
+assert(frame_plan[1]["frame_count"] == 48, "shot frame count mismatch")
+assert(frame_plan[1]["evaluation_mode"] == "every_output_frame", "frame evaluation must cover every output frame")
+assert(len(frame_plan[1]["exposure_sheet"]) == 24, "48 frames on twos must produce 24 exposure holds")
+
+make plan := cinema.cinema_compile_sequence(project, "sequence-main", shots, providers, "approval://acceptance/sequence-main", "h264", 24)
+assert(plan[0] == "PLAN_READY", "cinema sequence compiler failed")
+assert(plan[1]["application_logic_language"] == "Reaper", "application logic must remain Reaper-native")
+assert(plan[1]["sequence"]["frame_count"] == 96, "compiled sequence duration mismatch")
+assert(plan[1]["edit_plan"]["schema"] == "dind.nle_timeline.v1", "cinema plan must carry the NLE edit structure")
+assert(plan[1]["edit_plan"]["video_tracks"][2] == "V3_TITLES", "NLE title track must be preserved")
+assert(plan[1]["job_count"] == 22, "two-shot work-order count mismatch")
+assert(plan[1]["blocked_job_count"] == 0, "qualified fixture provider and approval should resolve the plan")
+assert(plan[1]["execution_status"] == "NOT_SUBMITTED", "planning must not claim inference was submitted")
+assert(plan[1]["plan_is_not_execution"], "manifest must identify itself as a plan")
+assert(plan[1]["jobs"][0]["operation"] == "host.validate_request", "sequence must start with host preflight")
+assert(plan[1]["jobs"][0]["inputs"]["request"]["schema"] == "dind.video_request.v1", "host preflight must use the registered request contract")
+assert(plan[1]["jobs"][0]["inputs"]["request"]["style_id"] == "anime_cinematic", "anime style alias must map to the host style registry")
+assert(plan[1]["jobs"][5]["depends_on_job_ids"][3] == plan[1]["jobs"][4]["job_id"], "second animation chunk must depend on the first chunk")
+assert(plan[1]["jobs"][4]["depends_on_job_ids"][3] == plan[1]["jobs"][0]["job_id"], "first animation chunk must depend on host preflight")
+assert(plan[1]["jobs"][6]["operation"] == "video.assemble_sequence", "animation chunks must assemble into a shot")
+assert(plan[1]["jobs"][7]["operation"] == "video.temporal_consistency", "shot assembly must pass temporal QC")
+assert(plan[1]["jobs"][8]["operation"] == "compositing.render_graph", "VFX graph must run after temporal QC")
+assert(plan[1]["jobs"][9]["operation"] == "color.transform_sequence", "ACES color transform must follow compositing")
+assert(plan[1]["jobs"][19]["operation"] == "video.assemble_sequence", "graded shots must be assembled in timeline order")
+assert(plan[1]["jobs"][20]["operation"] == "render.timeline_master", "penultimate work order must encode the movie master")
+assert(plan[1]["jobs"][21]["operation"] == "render.validate_master", "final work order must validate the master")
+assert(plan[1]["jobs"][20]["inputs"]["video_from_job"] == plan[1]["jobs"][19]["job_id"], "master render must consume assembled sequence")
+assert(plan[1]["jobs"][21]["depends_on_job_ids"][0] == plan[1]["jobs"][20]["job_id"], "master QC must follow encoded master")
+make dispatch := cinema.cinema_make_dispatch_manifest(plan)
+assert(dispatch[0] == "OK", "ready cinema plan must convert to the standard host manifest")
+assert(dispatch[1]["schema"] == "dind.host_dispatch.v1", "cinema dispatch must use the standard host contract")
+assert(dispatch[1]["dependency_policy"] == "do_not_run_before_dependencies_complete", "host dispatch must preserve dependency ordering")
+
+make oversized_chunk_plan := cinema.cinema_compile_sequence(project, "sequence-oversized-chunk", shots, providers, "approval://acceptance/oversized-chunk", "h264", 25)
+assert(oversized_chunk_plan[0] == "ERR", "chunk size beyond the qualified provider limit must be rejected")
+
+make no_provider_plan := cinema.cinema_compile_sequence(project, "sequence-no-provider", shots, [], "approval://acceptance/no-provider", "h264", 24)
+assert(no_provider_plan[0] == "PLAN_READY", "unconfigured pipeline should still produce an inspectable plan")
+assert(no_provider_plan[1]["blocked_job_count"] > 0, "unconfigured providers must block external work")
+assert(cinema.cinema_make_dispatch_manifest(no_provider_plan[1])[0] == "BLOCKED", "blocked plan must not be submitted")
+
+make no_approval_plan := cinema.cinema_compile_sequence(project, "sequence-no-approval", shots, providers, "", "h264", 24)
+assert(no_approval_plan[0] == "PLAN_READY", "approval preflight should still produce an inspectable plan")
+assert(no_approval_plan[1]["blocked_job_count"] == no_approval_plan[1]["job_count"], "all inference and render jobs require approval")
+
+make master_result := {
+    "provider_status": "completed",
+    "frame_count": 96,
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "artifact_uri": "file:///dind/deliveries/cinema-acceptance-001.mp4",
+    "artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "decode_ok": true,
+    "missing_frames": 0,
+    "black_frames": 0
+}
+make master_qc_report := {
+    "schema": "dind.master_qc_report.v1",
+    "decision": "PASS",
+    "frame_count": 96,
+    "artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "checksum_verified": true,
+    "color_metadata_valid": true,
+    "decode_ok": true
+}
+make master_acceptance := cinema.cinema_validate_master_acceptance(project, plan[1]["sequence"], master_result, master_qc_report)
+assert(master_acceptance[0] == "PASS", "a matching verified master and QC report must be publishable")
+assert(master_acceptance[1]["publishable"] == true, "master publication must require the full evidence gate")
+make mismatched_qc := {
+    "schema": "dind.master_qc_report.v1",
+    "decision": "PASS",
+    "frame_count": 96,
+    "artifact_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "checksum_verified": true,
+    "color_metadata_valid": true,
+    "decode_ok": true
+}
+assert(cinema.cinema_validate_master_acceptance(project, plan[1]["sequence"], master_result, mismatched_qc)[0] == "REJECT", "master QC evidence must match the encoded artifact checksum")
+
+make repair_plan := cinema.cinema_plan_temporal_repair(
+    project,
+    "sequence-main",
+    "shot-001",
+    plan[1]["jobs"][6]["job_id"],
+    plan[1]["jobs"][7]["job_id"],
+    providers,
+    "approval://acceptance/temporal-repair",
+    0
+)
+assert(repair_plan[0] == "PLAN_READY", "a failed temporal QC may compile a bounded repair job")
+assert(repair_plan[1]["operation"] == "video.temporal_repair", "repair plan must use the registered temporal repair operation")
+assert(repair_plan[1]["inputs"]["preserve_original"] == true, "temporal repair must preserve the original source")
+assert(repair_plan[1]["depends_on_job_ids"][1] == plan[1]["jobs"][7]["job_id"], "temporal repair must depend on the QC report")
+assert(cinema.cinema_plan_temporal_repair(project, "sequence-main", "shot-001", "job-source", "job-report", providers, "approval://acceptance/repair", 2)[0] == "REVIEW_REQUIRED", "repair attempts must stop at the configured budget")
+make extended_repair_plan := cinema.cinema_extend_with_temporal_repair(plan, repair_plan)
+assert(extended_repair_plan[0] == "PLAN_READY", "approved temporal repair should extend the cinema work graph")
+assert(extended_repair_plan[1]["job_count"] == 23, "temporal repair must be appended exactly once")
+assert(contains(extended_repair_plan[1]["required_host_capabilities"], "video.temporal_repair"), "repair capability must be added to dispatch requirements")
+assert(cinema.cinema_make_dispatch_manifest(extended_repair_plan[1])[0] == "OK", "extended temporal repair graph must remain dispatchable")
+assert(cinema.cinema_extend_with_temporal_repair(extended_repair_plan[1], repair_plan)[0] == "ERR", "duplicate repair work orders must be rejected")
+
+make duplicate_timeline := cinema.cinema_compile_timeline(project, "sequence-duplicate", [shot_a, shot_a])
+assert(duplicate_timeline[0] == "ERR", "duplicate shot IDs must be rejected")
+
+make video_result := {
+    "provider_status": "completed",
+    "frame_count": 48,
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "artifact_uri": "file:///dind/acceptance/shot-001.mp4",
+    "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "decode_ok": true,
+    "missing_frames": 0,
+    "black_frames": 0
+}
+make temporal_report := [
+    "dind.temporal-qc.v1", "shot-001",
+    0.99, 0.98, 0.99, 0.95, 0.95, 0.98, 0.96,
+    [], "asset://shot-001", "model-revision-1"
+]
+make acceptance := cinema.cinema_validate_shot_acceptance(project, shot_a, video_result, temporal_report, 0)
+assert(acceptance[0] == "PASS", "verified media and passing temporal QC must be accepted")
+
+make failing_temporal_report := [
+    "dind.temporal-qc.v1", "shot-001",
+    0.80, 0.98, 0.99, 0.95, 0.95, 0.98, 0.96,
+    [], "asset://shot-001", "model-revision-1"
+]
+make repair := cinema.cinema_validate_shot_acceptance(project, shot_a, video_result, failing_temporal_report, 0)
+assert(repair[0] == "REPAIR_REQUIRED", "identity failure must enter bounded targeted repair")
+
+emit "DIND_CINEMA_ENGINE_V1_OK"
