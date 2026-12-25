@@ -1,135 +1,127 @@
-# DIND 2D / 3D / hybrid animation, poses and exposure planning.
+# DIND 2D/3D animation, exposure-sheet and pose contracts.
 import "core.rpr" as core
+import "timeline.rpr" as timeline
 
-export craft dind_animation_style_valid(style) {
-    yield contains([
-        "hand_drawn_2d", "hybrid_2d_3d", "stylized_3d", "npr",
-        "stop_motion", "puppet", "cutout", "rotoscope"
-    ], style)
+export craft dind_exposure_create(frame, drawing_id, hold_frames, layer_id) {
+    when not core["dind_integer_valid"](frame, 0, 2592000) or
+         not core["dind_integer_valid"](hold_frames, 1, 10000) or
+         not core["dind_text_valid"](drawing_id, 1, 128) or
+         not core["dind_text_valid"](layer_id, 1, 96) {
+        yield core["dind_result"]("error", "DIND-ANIM-0001",
+            "Exposure frame, drawing, hold or layer is invalid.", [])
+    }
+    vary exposure := map_new()
+    change exposure := map_alter(exposure, "frame", frame)
+    change exposure := map_alter(exposure, "drawing_id", drawing_id)
+    change exposure := map_alter(exposure, "hold_frames", hold_frames)
+    change exposure := map_alter(exposure, "layer_id", layer_id)
+    yield core["dind_result"]("ok", "DIND-ANIM-0000", "Exposure validated.", exposure)
 }
 
-export craft dind_animation_profile(style, fps, drawing_exposure, interpolation) {
-    when not dind_animation_style_valid(style) {
-        yield [false, "unsupported animation style"]
+export craft dind_exposure_valid(exposure, total_frames) {
+    when kind(exposure) != "map" or
+         not core["dind_integer_valid"](total_frames, 1, 2592000) or
+         not core["dind_integer_valid"](get(exposure, "frame", -1), 0, 2591999) or
+         not core["dind_integer_valid"](get(exposure, "hold_frames", 0), 1, 10000) or
+         not core["dind_text_valid"](get(exposure, "drawing_id", nothing), 1, 128) or
+         not core["dind_text_valid"](get(exposure, "layer_id", nothing), 1, 96) {
+        yield false
     }
-    when not contains([12, 24, 25, 30, 48, 50, 60], fps) {
-        yield [false, "animation fps is invalid"]
-    }
-    when not core["dind_integer_valid"](drawing_exposure, 1, 8) {
-        yield [false, "drawing exposure must be 1..8 frames"]
-    }
-    when not contains(["linear", "hold", "ease_in", "ease_out", "ease_in_out"], interpolation) {
-        yield [false, "unsupported default interpolation"]
-    }
-    vary profile := map_new()
-    change profile := map_alter(profile, "schema", "dind.animation-profile.v1")
-    change profile := map_alter(profile, "style", style)
-    change profile := map_alter(profile, "fps", fps)
-    change profile := map_alter(profile, "drawing_exposure", drawing_exposure)
-    change profile := map_alter(profile, "default_interpolation", interpolation)
-    change profile := map_alter(profile, "requires_consistency_review", true)
-    yield [true, profile]
+    yield get(exposure, "frame", 0) + get(exposure, "hold_frames", 0) <= total_frames
 }
 
-export craft dind_pose_valid(pose) {
-    when kind(pose) != "map" or
-         not core["dind_text_valid"](get(pose, "character_id", nothing), 1, 96) or
-         not core["dind_text_valid"](get(pose, "design_revision", nothing), 1, 64) or
-         not core["dind_integer_valid"](get(pose, "frame", -1), 0, 2592000) {
+export craft dind_exposure_sheet_valid(exposures, total_frames) {
+    when kind(exposures) != "list" or len(exposures) < 1 or len(exposures) > 65536 or
+         not core["dind_integer_valid"](total_frames, 1, 2592000) {
         yield false
     }
-    make channels := get(pose, "joints", nothing)
-    when kind(channels) != "list" or len(channels) < 1 or len(channels) > 128 {
-        yield false
-    }
-    make known_joints := [
-        "root", "pelvis", "spine", "chest", "neck", "head", "jaw",
-        "shoulder_l", "elbow_l", "wrist_l", "hand_l",
-        "shoulder_r", "elbow_r", "wrist_r", "hand_r",
-        "hip_l", "knee_l", "ankle_l", "foot_l",
-        "hip_r", "knee_r", "ankle_r", "foot_r",
-        "eye_l", "eye_r", "brow_l", "brow_r"
-    ]
-    vary seen := []
-    each channel in channels {
-        when kind(channel) != "list" or len(channel) != 2 or
-             not contains(known_joints, channel[0]) or
-             not core["dind_number_valid"](channel[1], -180, 180) {
+    vary expected_frame := 0
+    each exposure in exposures {
+        when not dind_exposure_valid(exposure, total_frames) {
             yield false
         }
-        when contains(seen, channel[0]) {
+        when get(exposure, "frame", -1) != expected_frame {
             yield false
         }
-        change seen := push(seen, channel[0])
-        when channel[0] == "elbow_l" or channel[0] == "elbow_r" or
-             channel[0] == "knee_l" or channel[0] == "knee_r" {
-            when channel[1] < 0 or channel[1] > 180 {
-                yield false
-            }
-        }
+        change expected_frame := expected_frame + get(exposure, "hold_frames", 0)
     }
-    yield true
+    yield expected_frame == total_frames
 }
 
-export craft dind_character_identity_consistent(previous_pose, next_pose) {
-    when not dind_pose_valid(previous_pose) or not dind_pose_valid(next_pose) {
-        yield false
-    }
-    yield get(previous_pose, "character_id", "") == get(next_pose, "character_id", "") and
-          get(previous_pose, "design_revision", "") == get(next_pose, "design_revision", "")
-}
-
-export craft dind_inbetween_plan(start_frame, end_frame, exposure) {
+export craft dind_inbetween_frames(start_frame, end_frame, count) {
     when not core["dind_integer_valid"](start_frame, 0, 2592000) or
          not core["dind_integer_valid"](end_frame, 1, 2592000) or
-         not core["dind_integer_valid"](exposure, 1, 8) or
+         not core["dind_integer_valid"](count, 0, 999) or
          end_frame <= start_frame {
-        yield [false, "frame interval or exposure is invalid"]
+        yield [false, "inbetween range is invalid"]
     }
-    make interval := end_frame - start_frame
-    when interval > 100000 {
-        yield [false, "inbetween request exceeds the 100,000-frame planning limit"]
+    when count > end_frame - start_frame - 1 {
+        yield [false, "not enough unique frames for requested inbetweens"]
     }
     vary frames := []
-    vary cursor := start_frame + exposure
-    loop while cursor < end_frame {
-        change frames := push(frames, cursor)
-        change cursor := cursor + exposure
+    vary previous_frame := start_frame
+    each index in range(1, count + 1) {
+        make frame := to_int(start_frame + (((end_frame - start_frame) * index) / (count + 1)) + 0.5)
+        when frame <= previous_frame or frame >= end_frame {
+            yield [false, "inbetween schedule cannot produce unique frame positions"]
+        }
+        change frames := push(frames, frame)
+        change previous_frame := frame
     }
     yield [true, frames]
 }
 
-export craft dind_animation_clip_valid(clip) {
-    when kind(clip) != "map" or
-         not core["dind_text_valid"](get(clip, "character_id", nothing), 1, 96) or
-         not core["dind_text_valid"](get(clip, "design_revision", nothing), 1, 64) {
-        yield false
+export craft dind_onion_skin_profile(before_frames, after_frames, opacity) {
+    when not core["dind_integer_valid"](before_frames, 0, 12) or
+         not core["dind_integer_valid"](after_frames, 0, 12) or
+         not core["dind_number_valid"](opacity, 0, 1) {
+        yield core["dind_result"]("error", "DIND-ANIM-0002",
+            "Onion-skin ranges or opacity are outside safe bounds.", [])
     }
-    when not dind_animation_style_valid(get(clip, "style", "")) or
-         not core["dind_integer_valid"](get(clip, "start_frame", -1), 0, 2592000) or
-         not core["dind_integer_valid"](get(clip, "end_frame", -1), 1, 2592000) {
+    vary profile := map_new()
+    change profile := map_alter(profile, "before_frames", before_frames)
+    change profile := map_alter(profile, "after_frames", after_frames)
+    change profile := map_alter(profile, "opacity", opacity)
+    change profile := map_alter(profile, "renderer", "host_adapter_required")
+    yield core["dind_result"]("ok", "DIND-ANIM-0000",
+        "Onion-skin profile validated; drawing remains host-owned.", profile)
+}
+
+export craft dind_pose_record_valid(pose) {
+    when kind(pose) != "map" or
+         not core["dind_number_valid"](get(pose, "x", nothing), -1000000, 1000000) or
+         not core["dind_number_valid"](get(pose, "y", nothing), -1000000, 1000000) or
+         not core["dind_number_valid"](get(pose, "rotation", nothing), -360000, 360000) or
+         not core["dind_number_valid"](get(pose, "scale_x", nothing), 0.001, 1000) or
+         not core["dind_number_valid"](get(pose, "scale_y", nothing), 0.001, 1000) or
+         not core["dind_number_valid"](get(pose, "opacity", nothing), 0, 1) {
         yield false
-    }
-    when get(clip, "end_frame", 0) <= get(clip, "start_frame", 0) {
-        yield false
-    }
-    make poses := get(clip, "poses", [])
-    when kind(poses) != "list" or len(poses) < 1 or len(poses) > 65536 {
-        yield false
-    }
-    vary previous_frame := -1
-    each pose in poses {
-        when not dind_pose_valid(pose) or
-             get(pose, "character_id", "") != get(clip, "character_id", "") or
-             get(pose, "design_revision", "") != get(clip, "design_revision", "") {
-            yield false
-        }
-        when get(pose, "frame", -1) <= previous_frame or
-             get(pose, "frame", -1) < get(clip, "start_frame", 0) or
-             get(pose, "frame", -1) > get(clip, "end_frame", 0) {
-            yield false
-        }
-        change previous_frame := get(pose, "frame", -1)
     }
     yield true
+}
+
+export craft dind_character_pose_consistency(poses) {
+    when kind(poses) != "list" or len(poses) < 1 or len(poses) > 4096 {
+        yield false
+    }
+    each pose in poses {
+        when not dind_pose_record_valid(pose) {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft dind_animation_frame_gate(exposures, keyframes, total_frames) {
+    when not dind_exposure_sheet_valid(exposures, total_frames) {
+        yield core["dind_result"]("error", "DIND-ANIM-0003",
+            "Exposure sheet is incomplete or contains a discontinuity.", [])
+    }
+    when not timeline["dind_keyframes_valid"](keyframes) {
+        yield core["dind_result"]("error", "DIND-ANIM-0004",
+            "Keyframe channel is malformed or unsorted.", [])
+    }
+    yield core["dind_result"]("ok", "DIND-ANIM-0000",
+        "Frame data passed structural validation; visual QC is still required.",
+        ["exposures", len(exposures), "keyframes", len(keyframes), "frames", total_frames])
 }
