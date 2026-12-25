@@ -11,6 +11,7 @@ assert(compiled[0], "the built-in prompt request must compile")
 
 make plan := compiled[2]
 emit dind["dind_version"]()
+emit "Cinema engine: " ++ dind["cinema_engine_version"]()
 emit "DIND plan: " ++ plan["plan_id"]
 emit "Queued work orders: " ++ text(plan["job_count"])
 emit "Host adapter required: " ++ text(plan["requires_host_adapter"])
