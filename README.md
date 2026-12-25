@@ -1,86 +1,110 @@
-# DIND AI Production Studio 5.0
+# DIND AI Production Studio 5.1
 
-Reaper-native production control plane for AI anime, animation, cartoons and films.
+Reaper-native production control plane for original AI anime, animation, cartoons and films.
+
+**Reaper `.rpr` is the only DIND application-logic language.** DIND plans and validates the creative work. Independently owned repositories and external model/render providers remain production mechanisms behind explicit, versioned host adapters.
+
+## What this release adds
+
+- Full production planning: direction, storyboard, revision-locked character bible, keyframes, motion, inbetweens, video chunks, temporal QC, VFX, lighting, grade, dialogue, Foley, ambience, score, mix, encode and mux.
+- Federated subsystem registry for the connected Ivan-VHS repositories, including each subsystem's actual maturity and limits.
+- Deterministic `dind.job.v1` inventory and `dind.execution_manifest.v1` dispatch package.
+- Approval and host-capability gates before any side-effecting job submission.
+- Stable idempotency keys, sequential video-chunk handoff metadata and host receipt validation.
+- H.264/AAC MP4 delivery profile with fast-start metadata.
+- Final release gate requiring successful job receipts, a checksum-bearing `video/mp4` master, matching dimensions/frame rate and passing host QC evidence.
+- A complete original short-anime Reaper example in `examples/short_anime_mp4.rpr`.
 
 ## Source layout
 
-- `dind_studio.rpr` — stable public entry point.
-- `src/dind_studio.rpr` — production orchestration and typed work-order plans.
-- `tests/test_dind_studio.rpr` — acceptance fixture for the complete production plan.
+- `dind_studio.rpr` — stable public entry point for all DIND Reaper APIs.
+- `src/dind_studio.rpr` — director, storyboard, character, shot, motion, VFX, audio and master planning.
+- `src/dind_federation.rpr` — ownership-aware registry for all connected production subsystems.
+- `src/dind_execution.rpr` — MP4 profile, job inventory, dispatch manifest, receipt validation and release gate.
+- `examples/short_anime_mp4.rpr` — original two-scene short-anime production request.
+- `tests/test_dind_studio.rpr` — production-plan, dispatch, receipt and MP4 release-gate acceptance fixture.
+- `tests/test_dind_federation.rpr` — cross-repository registry checks.
 
-## Production pipeline
+## Production flow
 
-1. Director profile and dramatic intent.
-2. Scene coverage, shot direction and storyboard panels.
-3. Revision-locked character bible, model sheets, turnaround and expressions.
-4. Approved pose-to-pose keyframe generation (genga).
-5. Root, body, facial and camera motion controls.
-6. Pose-conditioned inbetween animation (douga), chunked video generation and frame handoff.
-7. Identity, anatomy, palette, camera-axis and temporal consistency gates with bounded two-pass repair and mandatory re-QC.
-8. Layered VFX/CGI, AOVs and compositing plans.
-9. Motivated lighting, color script, grade and display transform.
-10. Dialogue/ADR, Foley, ambience, score, stem mix, picture encode, mux and master QC.
+1. **Director and story:** ordered scenes, dramatic beats, shot framing, staging, blocking, camera axis and screen direction.
+2. **Character lock:** revisioned face/body/silhouette/costume/palette, invariant features, references and negative constraints.
+3. **Genga:** approved keyframe work orders.
+4. **Douga and video:** controlled motion, pose-conditioned inbetweens, bounded video chunks and preceding-final-frame handoff.
+5. **Consistency:** identity, anatomy, palette, camera axis, flicker, missing-frame and lighting-continuity checks. Repairs are bounded to two iterations and must be re-QC'd.
+6. **Picture finishing:** VFX/AOV layers, compositing order, motivated lighting and ACES-aware grade.
+7. **Sound:** dialogue/ADR, Foley, ambience, score stems, offline mix, loudness and true-peak targets.
+8. **Master:** H.264 picture encode, AAC stereo audio, MP4 mux, decode/audio-sync/continuity checks and a release evidence record.
 
-## Reaper API
+All work orders are deterministic plans until the trusted host accepts and executes them. A plan is never reported as a rendered film.
 
-Import the root module and call:
+## Subsystem ownership
 
-```rpr
-import "dind_studio.rpr" as dind
+| Repository | DIND production role | Current boundary |
+|---|---|---|
+| `Reaper` | Only application-logic language, policy and orchestration | Reaper runtime effects and native backends remain explicitly permissioned |
+| `DAK` | Duck OS host boundary, system inventory and future process/artifact adapters | Existing Reaper bridge is read-only inventory; it is not a completed GPU job executor |
+| `Pytyliki` | CPU/resource diagnostics, bounded measurements and checked native math | Measurements are evidence, not GPU inference capacity |
+| `Potreby` | Optional fighter sprite, atlas and combat-pose references | Asset/clip coverage is incomplete; not a general renderer |
+| `Kungen` | Optional human-authored movement and martial-arts references | Reference material only; director/animator approval required |
+| `Kaskad` | Optional exact finite calculations and reproducible metric evidence | Computation is not a mathematical proof; no DIND runtime adapter is claimed |
+| `VentuSample` | Offline dialogue/Foley/music processing, DSP and PCM export | Reaper-facing audio adapter and host execution still need qualification |
+| `OPlague` | Read-only inspection of installed tools, packages and provenance evidence | Must not install, execute or mutate packages/devices |
+| `SAM` | CI/PR admission and auditable source-release decisions | Not a media-frame scheduler or render executor |
 
-make result := dind["build_director_production_plan"](request)
-assert(result[0] == "PLAN_READY", "DIND production plan must validate")
-```
+The authoritative runtime-facing summary is generated by `subsystem_registry()` in Reaper. Proposed `std.*` namespace names are not treated as importable modules unless a real resolver and adapter have been implemented.
 
-The request object contains:
+## MP4 delivery profile
 
-- `project`: project id/title, kind, style, fps, dimensions and color space.
-- `scenes`: ordered scene records with slugline/story beat, location/time and sound prompts.
-- `shots`: shot ids, scene references, framing, staging, blocking, camera direction, keyframes, motion, VFX and lighting.
-- `characters`: canonical designs with revision, face/body/silhouette/costume/palette, signature features, references and invariants.
-- `director`, `grade`, `audio`, `provider`, `workflow`, `delivery`: explicit production profiles.
+`build_mp4_delivery_profile(project, audio)` creates a portable default master profile:
 
-See `tests/test_dind_studio.rpr` for an executable example fixture.
+- Container: MP4
+- Video: H.264 High, `yuv420p`, CRF 18, slow preset
+- Audio: AAC stereo, 48 kHz, 320 kbps
+- MP4 fast-start metadata enabled
+- Project frame rate and resolution retained
 
-## Execution contract
+The exact profile is carried in the picture-encode work order. The trusted host must inspect the resulting stream metadata rather than trusting the requested settings.
 
-The Reaper module creates deterministic `dind.job.v1` work orders. It does not claim that a plan is a rendered film.
+## Host Adapter contract
 
-A separately installed and permissioned **DIND Host Adapter** must:
-- validate provider workflow graphs and required model capabilities;
-- require approval for generation, motion, VFX, grade, sound and encode actions;
-- submit, poll, cancel and resume provider jobs with idempotency keys;
-- resolve dependent video chunks by passing the preceding chunk's final frame;
-- retrieve media and QC evidence, verify checksums and persist artifact manifests;
-- run media processing, compositing, audio DSP, encoding and muxing.
+The Reaper execution module builds a dispatch manifest; it does not itself make network calls or start providers. A production Host Adapter must provide a manifest with:
 
-A job stays host-required until the adapter returns an artifact and evidence. Failed or incomplete jobs must not be represented as completed masters.
+- `schema`: `dind.host_adapter_manifest.v1`
+- `protocol_version`: `dind.host.v1`
+- `adapter_id`, `adapter_version`
+- `capabilities`: exact capability identifiers supported by this adapter
+- configured provider/model workflow bindings, resource quotas and artifact-store identity
 
-## Runtime
+The Reaper planner blocks jobs until their required capability is declared and every job requiring approval has a matching approval key. This is a planning gate, not an authentication system. Before submission, the host must authenticate the approver, verify signed approval evidence against the exact manifest, pin model/workflow revisions, enforce resource and cost limits, and submit with the supplied idempotency key.
 
-With the Reaper runtime installed:
+Every completed action must return a `dind.job_receipt.v1` record with the matching `job_key`, terminal state and checksum-bearing artifact. The final `dind.master_evidence.v1` record must include the MP4 URI, SHA-256, actual stream metadata and QC report. The host must hash the actual media bytes and independently inspect the file.
 
-```sh
+The release gate returns `MASTER_VERIFIED` only when:
+- every planned work order has exactly one valid successful receipt;
+- the final artifact is `video/mp4`, H.264/AAC, and matches project resolution and frame rate;
+- decode integrity, audio sync, continuity and the required frame checks pass;
+- the master QC report URI and checksum are present.
+
+Publication is never automatic.
+
+## Run with the Reaper runtime
+
+Install the Reaper runtime from its repository, then run from the DIND root:
+
+~~~sh
 python -m reaper --check dind_studio.rpr
+python -m reaper --check src/dind_federation.rpr
+python -m reaper --check src/dind_execution.rpr
 python -m reaper tests/test_dind_studio.rpr
-```
+python -m reaper tests/test_dind_federation.rpr
+python -m reaper examples/short_anime_mp4.rpr
+~~~
 
-The compiler/runtime must be present to execute the acceptance test. Structural inspection alone is not a substitute for compiler validation or a real provider render.
+The example intentionally produces a blocked-by-default dispatch manifest because its approval list is empty. It does not fabricate an MP4 or pretend to have run a model.
 
-## Advanced prompt-to-video engine
+## Operational status and honest limits
 
-The advanced Reaper-native prompt-to-video extension is available at
-`src/ai_video_v4/dind_main.rpr` (engine 4.1.0), with compatibility entry
-points exposed from `src/dind_main.rpr`.
+This repository release supplies the Reaper-side production planner, contracts, approval gates, work-order inventory, receipt checks and MP4 release policy. It does **not** bundle model weights, a ComfyUI workflow graph, GPU drivers, a running inference server, a DAK process/GPU executor, or a qualified VentuSample host adapter. Those are required to produce real frames, sound and a playable MP4.
 
-The prompt-first path turns a free-form prompt into an approved storyboard
-request, validates model-produced shot plans, then builds provider-neutral
-generation, continuity, animation, VFX/compositing, NLE and delivery plans.
-Provider contracts include local ComfyUI, Comfy API v2 and generic asynchronous
-HTTP adapters.
-
-See [AI Video Engine 4.1 integration](docs/AI_VIDEO_ENGINE_4_1.md) for the
-source map, examples, test entry point and execution boundaries. The engine
-plans and validates jobs; actual inference, media transfer, compositing and
-encoding remain responsibilities of an explicitly configured and approved
-DIND Host Adapter.
+The Host Adapter is therefore a required deployment component, not a hidden capability of the `.rpr` planner. Until it returns verified media and QC evidence, the project status remains unsubmitted, running, blocked or failed—never complete.
