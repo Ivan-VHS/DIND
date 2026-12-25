@@ -154,6 +154,32 @@ export craft route_for(task, modality) {
             "required_capabilities": ["compute.tensor", "mem.region"]
         }]
     }
+    when task == "studio_chat" and modality == "text" {
+        yield ["OK", {
+            "provider_id": "reaper.rvoid.runtime.v1",
+            "model_family": "decoder_only_transformer",
+            "reaper_task": "chat",
+            "input_modality": "text",
+            "output_kind": "conversation_turn",
+            "execution": "local_only",
+            "model_artifact_required": true,
+            "tokenizer_artifact_required": true,
+            "required_capabilities": ["compute.tensor", "mem.region"]
+        }]
+    }
+    when task == "code_assist" and modality == "code" {
+        yield ["OK", {
+            "provider_id": "reaper.rvoid.runtime.v1",
+            "model_family": "decoder_only_transformer",
+            "reaper_task": "coding",
+            "input_modality": "code",
+            "output_kind": "code_or_patch",
+            "execution": "local_only",
+            "model_artifact_required": true,
+            "tokenizer_artifact_required": true,
+            "required_capabilities": ["compute.tensor", "mem.region"]
+        }]
+    }
     when task == "dense_predict" and modality == "tabular" {
         yield ["OK", {
             "provider_id": "reaper.neural.systems.v1",
