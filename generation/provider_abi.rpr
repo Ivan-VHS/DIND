@@ -37,14 +37,26 @@ export craft provider_is_qualified(providers, provider_id) {
     yield qualified
 }
 
+
+export craft provider_capability_alias(requested) {
+    when requested == "text-to-video" or requested == "script-to-video" { yield "video.text_to_video" }
+    when requested == "image-to-video" or requested == "reference-guided" { yield "video.image_to_video" }
+    when requested == "video-to-video" { yield "video.video_to_video" }
+    when requested == "frame-animation" { yield "animation.frame_generation" }
+    when requested == "keyframe-animation" { yield "animation.keyframe_generation" }
+    when requested == "audio-generation" { yield "audio.generation" }
+    yield requested
+}
+
 export craft provider_supports(providers, provider_id, capability_name) {
     when kind(providers) != "list" or kind(provider_id) != "text" or kind(capability_name) != "text" { yield false }
     vary supported := false
+    make equivalent := provider_capability_alias(capability_name)
     each provider in providers {
         when not provider_manifest_valid(provider) { yield false }
         when provider[1] == provider_id and provider[6] == "qualified" {
             each capability in provider[7] {
-                when capability == capability_name { change supported := true }
+                when capability == capability_name or capability == equivalent { change supported := true }
             }
         }
     }
