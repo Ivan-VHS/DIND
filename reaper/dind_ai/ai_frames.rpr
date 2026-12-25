@@ -34,7 +34,7 @@ export craft frame_records(plan) {
     loop while frame <= plan[5] {
         make offset := frame - plan[4]
         make key_frame := offset % plan[6] == 0
-        make anchor := plan[4] + (offset // plan[6]) * plan[6]
+        make anchor := plan[4] + offset - (offset % plan[6])
         vary frame_seed := plan[7]
         when frame_seed >= 0 { change frame_seed := (frame_seed + offset) % 2147483647 }
         change records := push(records, [DIND_AI_FRAME_RECORD_SCHEMA, frame, frame_seed, key_frame, anchor, plan[3], plan[8], plan[9], plan[10], plan[11]])
