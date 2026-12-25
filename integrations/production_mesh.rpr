@@ -104,12 +104,10 @@ export craft production_mesh_preflight_job(project_id, request_id, preflight_job
 }
 
 export craft production_mesh_report_valid(report) {
-    when kind(report) != "dict" { yield false }
     when report["schema"] != "dind.production-mesh-report.v1" { yield false }
     when kind(report["integrations"]) != "list" { yield false }
     when kind(report["source_language"]) != "text" or report["source_language"] != "Reaper" { yield false }
     each integration in report["integrations"] {
-        when kind(integration) != "dict" { yield false }
         when kind(integration["repository"]) != "text" or size(trim(integration["repository"])) == 0 { yield false }
         when integration["state"] != "connected" and integration["state"] != "missing" and integration["state"] != "degraded" { yield false }
         when kind(integration["contract_version"]) != "text" { yield false }
