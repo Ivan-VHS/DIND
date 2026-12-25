@@ -1,6 +1,7 @@
 # DIND Studio 5.1.0 acceptance test.
 import "../src/dind_studio.rpr" as studio
 import "../src/dind_execution.rpr" as execution
+import "../dind_studio.rpr" as dind
 
 make project := {
     "project_id": "dind_acceptance_001",
@@ -137,6 +138,10 @@ make request := {
 }
 
 make plan := studio["build_director_production_plan"](request)
+assert(dind["studio_version"]() == "5.1.0", "stable DIND entry point must expose the current studio")
+assert(dind["video_engine_version"]() == "DIND AI Video Engine 4.1.0", "stable DIND entry point must expose the existing Reaper video engine")
+assert(dind["imageforge_contract"]()["provider_id"] == "reaper.imageforge.local.v1", "stable DIND entry point must expose the Reaper ImageForge provider")
+assert(dind["prepare_delivery_plan"](project, "h264")["container"] == "mp4", "stable DIND facade must route to the existing Reaper NLE delivery planner")
 assert(plan[0] == "PLAN_READY", "production request must compile")
 assert(plan[1]["storyboard"]["panels"][0]["shot_id"] == "shot_001", "storyboard must preserve shot order")
 assert(plan[1]["nle_timeline"]["clip_placements"][0]["shot_id"] == "shot_001", "the existing Reaper NLE must place the generated shot on the timeline")
