@@ -155,7 +155,7 @@ export craft dind_export_plan(manifest, profile, atlas, granted_capabilities, co
         "width": manifest.width,
         "height": manifest.height,
         "artifacts": artifacts,
-        "required_capabilities": dind_export_required_capabilities(manifest, profile, atlas),
+        "required_capabilities": required,
         "state": "plan-only",
         "export_started": false
     }
