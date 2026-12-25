@@ -199,13 +199,21 @@ export craft dind_window_plan(frame_count, window_size, overlap, window_index) {
     when frame_out > frame_count {
         change frame_out := frame_count
     }
+    vary overlap_in := overlap
+    vary overlap_out := overlap
+    when window_index == 0 {
+        change overlap_in := 0
+    }
+    when window_index == count - 1 {
+        change overlap_out := 0
+    }
     yield {
         valid: true,
         index: window_index,
         frame_in: frame_in,
         frame_out: frame_out,
-        overlap_in: if window_index == 0 then 0 else overlap,
-        overlap_out: if window_index == count - 1 then 0 else overlap,
+        overlap_in: overlap_in,
+        overlap_out: overlap_out,
         window_count: count
     }
 }
