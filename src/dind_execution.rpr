@@ -31,6 +31,9 @@ export craft validate_mp4_delivery_profile(delivery) {
     when delivery["codec"] != "h264" {
         yield ["ERR", "DIND-MP4-002: broadly compatible MP4 profile requires H.264"]
     }
+    when delivery["profile"] != "high" or delivery["rate_control"] != "crf" or delivery["preset"] != "slow" {
+        yield ["ERR", "DIND-MP4-009: MP4 profile must use H.264 High, CRF rate control and slow preset"]
+    }
     when delivery["audio_codec"] != "aac" {
         yield ["ERR", "DIND-MP4-003: MP4 audio codec must be AAC"]
     }
@@ -198,7 +201,7 @@ export craft build_execution_manifest(plan, host_adapter, approvals) {
         "adapter_id": host_adapter["adapter_id"],
         "adapter_version": host_adapter["adapter_version"],
         "delivery_profile": delivery,
-        "subsystems": federation.subsystem_registry(),
+        "subsystems": federation["subsystem_registry"](),
         "routes": routes,
         "eligible_routes": eligible,
         "blocked_routes": blocked,
@@ -223,12 +226,18 @@ export craft validate_job_receipt(job, receipt) {
     when receipt["state"] != "QUEUED" and receipt["state"] != "RUNNING" and receipt["state"] != "SUCCEEDED" and receipt["state"] != "FAILED" and receipt["state"] != "CANCELLED" and receipt["state"] != "REJECTED" {
         yield ["ERR", "DIND-RECEIPT-003: unknown host job state"]
     }
+    when receipt["capability"] != job["requires_capability"] {
+        yield ["ERR", "DIND-RECEIPT-004: receipt capability does not match the work order"]
+    }
+    when length(receipt["adapter_id"]) == 0 or length(receipt["adapter_version"]) == 0 or length(receipt["executor_id"]) == 0 or length(receipt["executor_version"]) == 0 or length(receipt["evidence_uri"]) == 0 {
+        yield ["ERR", "DIND-RECEIPT-005: receipt must identify the adapter, executor and evidence record"]
+    }
     when receipt["state"] == "SUCCEEDED" {
         when length(receipt["artifact"]["uri"]) == 0 or length(receipt["artifact"]["media_type"]) == 0 {
-            yield ["ERR", "DIND-RECEIPT-004: successful job must include an artifact URI and media type"]
+            yield ["ERR", "DIND-RECEIPT-006: successful job must include an artifact URI and media type"]
         }
-        when length(receipt["artifact"]["sha256"]) != 64 {
-            yield ["ERR", "DIND-RECEIPT-005: successful job must include a SHA-256 digest"]
+        when length(receipt["artifact"]["sha256"]) != 64 or receipt["artifact"]["size_bytes"] <= 0 {
+            yield ["ERR", "DIND-RECEIPT-007: successful job must include a SHA-256 digest and non-empty artifact"]
         }
     }
     yield ["OK", {
@@ -244,6 +253,7 @@ export craft evaluate_release_gate(plan, receipts, master_evidence) {
     vary missing_receipts := []
     vary invalid_receipts := []
     vary unsuccessful_receipts := []
+    vary unexpected_receipts := []
 
     each job in jobs {
         vary matches := 0
@@ -272,13 +282,24 @@ export craft evaluate_release_gate(plan, receipts, master_evidence) {
         }
     }
 
-    when length(missing_receipts) > 0 or length(invalid_receipts) > 0 or length(unsuccessful_receipts) > 0 {
+    each receipt in receipts {
+        vary expected_receipt := false
+        each job in jobs {
+            when receipt["job_key"] == job["job_key"] { change expected_receipt := true }
+        }
+        when not expected_receipt {
+            change unexpected_receipts := push(unexpected_receipts, receipt["job_key"])
+        }
+    }
+
+    when length(missing_receipts) > 0 or length(invalid_receipts) > 0 or length(unsuccessful_receipts) > 0 or length(unexpected_receipts) > 0 {
         yield {
             "schema": "dind.release_gate.v1",
             "status": "HOLD",
             "missing_receipts": missing_receipts,
             "invalid_receipts": invalid_receipts,
             "unsuccessful_receipts": unsuccessful_receipts,
+            "unexpected_receipts": unexpected_receipts,
             "auto_publish": false
         }
     }
@@ -289,20 +310,31 @@ export craft evaluate_release_gate(plan, receipts, master_evidence) {
     when master_evidence["project_id"] != plan["project"]["project_id"] {
         yield ["ERR", "DIND-RELEASE-002: master evidence belongs to a different project"]
     }
-    when master_evidence["artifact"]["media_type"] != "video/mp4" or length(master_evidence["artifact"]["uri"]) == 0 or length(master_evidence["artifact"]["sha256"]) != 64 {
+    when master_evidence["artifact"]["media_type"] != "video/mp4" or length(master_evidence["artifact"]["uri"]) == 0 or length(master_evidence["artifact"]["sha256"]) != 64 or master_evidence["artifact"]["size_bytes"] <= 0 {
         yield ["ERR", "DIND-RELEASE-003: final master must be a checksum-bearing video/mp4 artifact"]
     }
     when master_evidence["metadata"]["container"] != "mp4" or master_evidence["metadata"]["video_codec"] != "h264" or master_evidence["metadata"]["audio_codec"] != "aac" {
         yield ["ERR", "DIND-RELEASE-004: final master must match the approved H.264/AAC MP4 profile"]
     }
-    when master_evidence["metadata"]["fps"] != plan["project"]["fps"] or master_evidence["metadata"]["width"] != plan["project"]["width"] or master_evidence["metadata"]["height"] != plan["project"]["height"] {
+    when master_evidence["metadata"]["fps"] != plan["project"]["fps"] or master_evidence["metadata"]["width"] != plan["project"]["width"] or master_evidence["metadata"]["height"] != plan["project"]["height"] or master_evidence["metadata"]["pixel_format"] != "yuv420p" or master_evidence["metadata"]["audio_sample_rate"] != 48000 or master_evidence["metadata"]["audio_channels"] != 2 {
         yield ["ERR", "DIND-RELEASE-005: final master dimensions or frame rate do not match the project"]
     }
-    when master_evidence["qc"]["status"] != "PASS" or master_evidence["qc"]["decode_integrity"] != "PASS" or master_evidence["qc"]["audio_sync"] != "PASS" or master_evidence["qc"]["continuity_signoff"] != "PASS" {
+    when master_evidence["qc"]["status"] != "PASS" or master_evidence["qc"]["decode_integrity"] != "PASS" or master_evidence["qc"]["audio_sync"] != "PASS" or master_evidence["qc"]["continuity_signoff"] != "PASS" or master_evidence["qc"]["watermark_scan"] != "PASS" or master_evidence["qc"]["loudness"] != "PASS" or master_evidence["qc"]["true_peak"] != "PASS" or master_evidence["qc"]["identity_temporal_qc"] != "PASS" {
         yield ["ERR", "DIND-RELEASE-006: master QC, decode integrity, audio sync and continuity signoff must all pass"]
+    }
+    vary expected_frame_count := 0
+    each panel in plan["storyboard"]["panels"] {
+        change expected_frame_count := expected_frame_count + panel["duration_frames"]
+    }
+    when master_evidence["metadata"]["frame_count"] != expected_frame_count {
+        yield ["ERR", "DIND-RELEASE-008: encoded frame count does not match the storyboard timeline"]
     }
     when master_evidence["qc"]["black_frames"] != 0 or master_evidence["qc"]["missing_frames"] != 0 or length(master_evidence["qc"]["report_uri"]) == 0 {
         yield ["ERR", "DIND-RELEASE-007: final QC evidence is incomplete or contains black/missing frames"]
+    }
+
+    when length(master_evidence["provenance"]["adapter_id"]) == 0 or length(master_evidence["provenance"]["encoder_id"]) == 0 or length(master_evidence["provenance"]["encoder_version"]) == 0 {
+        yield ["ERR", "DIND-RELEASE-009: final master requires adapter and encoder provenance"]
     }
 
     yield {
