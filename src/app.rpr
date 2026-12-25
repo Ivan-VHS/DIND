@@ -12,6 +12,8 @@ import "render.rpr" as render
 import "studio.rpr" as studio
 import "pipeline.rpr" as pipeline
 import "delivery.rpr" as delivery
+import "pipeline.rpr" as pipeline
+import "delivery.rpr" as delivery
 import "dind.rpr" as facade
 
 export craft dind_studio_info() {
@@ -255,6 +257,58 @@ export craft dind_run(request) {
             get(request, "project", nothing),
             get(request, "render", nothing),
             get(request, "backend", map_new())
+        )
+    }
+    when action == "timeline.snapshot.validate" {
+        yield core["dind_result"]("ok", "DIND-OK",
+            "Timeline snapshot validation completed.",
+            timeline["dind_timeline_snapshot_valid"](
+                get(request, "tracks", []),
+                get(request, "clips", []),
+                get(request, "duration_frames", 1)
+            ))
+    }
+    when action == "animation.exposure.validate" {
+        yield animation["dind_animation_frame_gate"](
+            get(request, "exposures", []),
+            get(request, "keyframes", []),
+            get(request, "duration_frames", 1)
+        )
+    }
+    when action == "pipeline.inspect" {
+        yield core["dind_result"]("ok", "DIND-OK",
+            "Production pipeline snapshot.", pipeline["dind_pipeline_default"]())
+    }
+    when action == "pipeline.stage.transition" {
+        yield pipeline["dind_stage_transition"](
+            get(request, "stage", ""),
+            get(request, "current_status", ""),
+            get(request, "next_status", ""),
+            get(request, "evidence_count", 0),
+            get(request, "approved_prerequisites", 0),
+            get(request, "revision", 1)
+        )
+    }
+    when action == "delivery.profile.create" {
+        yield delivery["dind_render_profile_create"](
+            get(request, "format", ""),
+            get(request, "width", 1920),
+            get(request, "height", 1080),
+            get(request, "fps", 24),
+            get(request, "bit_depth", 8),
+            get(request, "color_pipeline", "rec709"),
+            get(request, "audio_sample_rate", 48000),
+            get(request, "alpha", false)
+        )
+    }
+    when action == "delivery.plan" {
+        yield delivery["dind_delivery_plan"](get(request, "profile", nothing))
+    }
+    when action == "delivery.admit" {
+        yield delivery["dind_delivery_admission"](
+            get(request, "project", nothing),
+            get(request, "pipeline", []),
+            get(request, "profile", nothing)
         )
     }
     yield core["dind_result"]("error", "DIND-APP-0002",
