@@ -1,6 +1,7 @@
 import "../core/capabilities.rpr" as capabilities
-import "../generation/orchestrator.rpr" as generation
 import "layout.rpr" as layout
+import "screens.rpr" as screens
+import "quality.rpr" as quality
 
 craft needs_backend(item) {
     yield item[1] == "backend-required"
@@ -9,18 +10,22 @@ craft needs_backend(item) {
 export craft startup_report() {
     make declared := layout.panel_catalog()
     make gates := capabilities.capability_catalog()
+    make ux := quality.visual_quality_report()
     yield [
         "contract-ready",
         len(declared),
         len(gates :: filter(needs_backend)),
-        len(generation.generation_runtime_state())
+        len(screens.screen_catalog()),
+        ux[1],
+        ux[2]
     ]
 }
 
 export craft application_identity() {
-    yield ["DIND", "Digital Image & Narrative Director", "1.1.0", "Reaper"]
+    yield ["DIND", "Digital Image & Narrative Director", "1.1.0", "Reaper", "CINEMATIC NOIR"]
 }
 
 export craft startup_valid() {
-    yield size(application_identity()) == 4 and layout.panel_catalog_valid() and len(generation.generation_runtime_state()) == 9
+    make report := startup_report()
+    yield size(application_identity()) == 5 and layout.workspace_valid() and screens.studio_application_valid() and report[4] == report[5]
 }
