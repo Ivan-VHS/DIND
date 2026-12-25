@@ -2,7 +2,10 @@
 import "src/domain/project.rpr" as projects
 import "src/timeline/timeline.rpr" as timeline
 import "src/animation/keyframes.rpr" as animation
-import "src/animation/storyboard.rpr" as storyboard\nimport "src/animation/generation.rpr" as ai_generation\nimport "src/animation/prompt.rpr" as prompt\nimport "src/render/sequence.rpr" as sequence
+import "src/animation/storyboard.rpr" as storyboard
+import "src/animation/generation.rpr" as ai_generation
+import "src/animation/prompt.rpr" as prompt
+import "src/render/sequence.rpr" as sequence
 import "src/render/compositor.rpr" as compositor
 import "src/render/pipeline.rpr" as render
 import "src/ui/shell.rpr" as shell
@@ -75,7 +78,8 @@ when render_plan[0] == "BLOCKED" {
     each capability in render_plan[1] { emit "  - " ++ capability }
 }
 emit "Readiness summary: " ++ text(readiness)
-emit "Prompt blueprint compile: " ++ prompt_preview[0]\nemit "AI generation windows (48f / 24 / 6): " ++ text(generation_windows)
+emit "Prompt blueprint compile: " ++ prompt_preview[0]
+emit "AI generation windows (48f / 24 / 6): " ++ text(generation_windows)
 emit "Sprite atlas geometry: " ++ text(atlas_preview[1])
 emit "AI workspace registered: " ++ text(shell["dind_studio_page_valid"]("ai-generation"))
 emit "Production-ready: " ++ text(readiness.production_ready)
