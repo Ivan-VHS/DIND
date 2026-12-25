@@ -132,3 +132,8 @@ See [Short Anime Host Adapter](docs/SHORT_ANIME_HOST_ADAPTER.md) for setup and c
 
 
 A Windows self-hosted GPU runner is supported by `.github/workflows/render-short-anime-windows.yml` (ComfyUI + FFmpeg + VentuSample WAV). See the setup guide for Windows paths and runner labels.
+
+
+## Real hybrid anime model and GPU setup
+
+See [Real Models & GPU Setup](docs/REAL_MODELS_GPU_SETUP.md) and the machine-readable [hybrid model registry](config/hybrid_model_registry.v1.json). The GPU preflight checks model files, SHA-256 fingerprints, NVIDIA visibility, ComfyUI API health, API workflow bindings and the VentuSample master before rendering.
