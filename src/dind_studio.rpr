@@ -309,6 +309,7 @@ export craft build_consistency_gate(project, shot, character_locks) {
         "job": {
             "schema": "dind.job.v1",
             "job_type": "vision.review_temporal_consistency",
+            "provider_id": "dind.host.vision.v1",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":qc",
             "payload": {"character_locks": character_locks, "checks": "see_parent_contract"},
             "requires_capability": "vision.temporal_qc",
@@ -381,6 +382,7 @@ export craft build_vfx_and_look_plan(project, shot, grade) {
         change vfx_jobs := push(vfx_jobs, {
             "schema": "dind.job.v1",
             "job_type": "vfx.generate_or_simulate_layer",
+            "provider_id": "dind.host.render.v1",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":vfx:" ++ effect["id"],
             "payload": {"effect": effect, "aov_passes": ["beauty", "alpha", "normal", "z_depth", "motion_vectors", "emission"], "working_space": "ACEScg"},
             "requires_capability": "vfx.simulation_or_generation",
@@ -397,6 +399,7 @@ export craft build_vfx_and_look_plan(project, shot, grade) {
         "lighting_job": {
             "schema": "dind.job.v1",
             "job_type": "render.apply_motivated_lighting",
+            "provider_id": "dind.host.render.v1",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":light",
             "payload": shot["lighting"],
             "requires_capability": "render.lighting",
@@ -407,6 +410,7 @@ export craft build_vfx_and_look_plan(project, shot, grade) {
         "grade_job": {
             "schema": "dind.job.v1",
             "job_type": "color.grade_shot",
+            "provider_id": "dind.host.color.v1",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":grade",
             "payload": {"grade": grade, "working_space": project["color_space"], "display_transform": grade["display_transform"]},
             "requires_capability": "color.grade",
@@ -419,10 +423,10 @@ export craft build_vfx_and_look_plan(project, shot, grade) {
 
 export craft build_scene_sound_jobs(project, scene, audio) {
     yield [
-        {"schema": "dind.job.v1", "job_type": "audio.generate_dialogue_or_adr", "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":dialogue", "payload": {"prompt": scene["dialogue"], "sample_rate": audio["sample_rate"], "sync": "timecode"}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
-        {"schema": "dind.job.v1", "job_type": "audio.generate_foley", "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":foley", "payload": {"prompt": scene["foley"], "sync": "picture_actions"}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
-        {"schema": "dind.job.v1", "job_type": "audio.generate_ambience", "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":ambience", "payload": {"prompt": scene["ambience"], "loopable": true}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
-        {"schema": "dind.job.v1", "job_type": "audio.generate_score", "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":score", "payload": {"prompt": scene["score"], "stems": true}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"}
+        {"schema": "dind.job.v1", "job_type": "audio.generate_dialogue_or_adr", "provider_id": audio["provider_id"], "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":dialogue", "payload": {"prompt": scene["dialogue"], "sample_rate": audio["sample_rate"], "sync": "timecode"}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
+        {"schema": "dind.job.v1", "job_type": "audio.generate_foley", "provider_id": audio["provider_id"], "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":foley", "payload": {"prompt": scene["foley"], "sync": "picture_actions"}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
+        {"schema": "dind.job.v1", "job_type": "audio.generate_ambience", "provider_id": audio["provider_id"], "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":ambience", "payload": {"prompt": scene["ambience"], "loopable": true}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
+        {"schema": "dind.job.v1", "job_type": "audio.generate_score", "provider_id": audio["provider_id"], "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":score", "payload": {"prompt": scene["score"], "stems": true}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"}
     ]
 }
 
@@ -432,6 +436,7 @@ export craft build_master_plan(project, scenes, audio, delivery, shot_count) {
         "sound_mix_job": {
             "schema": "dind.job.v1",
             "job_type": "audio.mix_master",
+            "provider_id": audio["provider_id"],
             "job_key": project["project_id"] ++ ":mix_master",
             "payload": {"sample_rate": audio["sample_rate"], "bit_depth": audio["bit_depth"], "channels": audio["channels"], "target_lufs": audio["target_lufs"], "true_peak_dbfs": audio["true_peak_dbfs"], "stems": ["dialogue", "adr", "foley", "ambience", "music", "design_fx"]},
             "requires_capability": "audio.mix_and_master",
@@ -441,6 +446,7 @@ export craft build_master_plan(project, scenes, audio, delivery, shot_count) {
         "picture_encode_job": {
             "schema": "dind.job.v1",
             "job_type": "video.encode_picture_master",
+            "provider_id": "dind.host.media.v1",
             "job_key": project["project_id"] ++ ":picture_master",
             "payload": {"codec": delivery["codec"], "container": delivery["container"], "delivery_profile": delivery, "width": project["width"], "height": project["height"], "fps": project["fps"], "color_space": project["color_space"]},
             "requires_capability": "media.encode",
@@ -450,6 +456,7 @@ export craft build_master_plan(project, scenes, audio, delivery, shot_count) {
         "mux_job": {
             "schema": "dind.job.v1",
             "job_type": "media.mux_picture_and_sound",
+            "provider_id": "dind.host.media.v1",
             "job_key": project["project_id"] ++ ":mux",
             "payload": {"sync": "project_timecode", "container": delivery["container"], "depends_on_job_keys": [project["project_id"] ++ ":picture_master", project["project_id"] ++ ":mix_master"]},
             "requires_capability": "media.mux",
