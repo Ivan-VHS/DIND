@@ -264,6 +264,9 @@ export craft build_video_chunks(project, shot, character_locks, provider, workfl
         each keyframe in shot["keyframes"] {
             change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":key:" ++ str(keyframe["frame"]))
         }
+        each segment_index in range(0, length(shot["keyframes"]) - 1) {
+            change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":douga:" ++ str(segment_index))
+        }
         when index > 0 {
             change depends_on := index - 1
             change depends_on_job_key := project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":video:" ++ str(index - 1)
@@ -307,7 +310,14 @@ export craft build_video_chunks(project, shot, character_locks, provider, workfl
     yield {"schema": "dind.video_chunks.v1", "shot_id": shot["shot_id"], "frame_count": frame_count, "chunks": chunks, "sequential_handoff": true}
 }
 
-export craft build_consistency_gate(project, shot, character_locks) {
+export craft build_consistency_gate(project, shot, character_locks, provider) {
+    make frame_count := int(shot["duration_seconds"] * project["fps"])
+    make chunk_size := provider["max_frames_per_job"]
+    make chunk_count := int((frame_count + chunk_size - 1) / chunk_size)
+    vary depends_on_job_keys := []
+    each index in range(0, chunk_count) {
+        change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":video:" ++ str(index))
+    }
     yield {
         "schema": "dind.consistency_gate.v1",
         "shot_id": shot["shot_id"],
@@ -321,7 +331,8 @@ export craft build_consistency_gate(project, shot, character_locks) {
             "job_type": "vision.review_temporal_consistency",
             "provider_id": "dind.host.vision.v1",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":qc",
-            "payload": {"character_locks": character_locks, "checks": "see_parent_contract"},
+            "depends_on_job_keys": depends_on_job_keys,
+            "payload": {"character_locks": character_locks, "checks": "see_parent_contract", "depends_on_job_keys": depends_on_job_keys},
             "requires_capability": "vision.temporal_qc",
             "requires_user_approval": false,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -386,20 +397,43 @@ export craft build_consistency_repair_plan(shot, report) {
     }
 }
 
-export craft build_vfx_and_look_plan(project, shot, grade) {
+export craft build_vfx_and_look_plan(project, shot, grade, provider) {
+    make frame_count := int(shot["duration_seconds"] * project["fps"])
+    make chunk_size := provider["max_frames_per_job"]
+    make chunk_count := int((frame_count + chunk_size - 1) / chunk_size)
+    vary shot_chunk_job_keys := []
+    each index in range(0, chunk_count) {
+        change shot_chunk_job_keys := push(shot_chunk_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":video:" ++ str(index))
+    }
     vary vfx_jobs := []
+    vary vfx_job_keys := []
     each effect in shot["vfx"] {
+        make effect_job_key := project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":vfx:" ++ effect["id"]
+        change vfx_job_keys := push(vfx_job_keys, effect_job_key)
         change vfx_jobs := push(vfx_jobs, {
             "schema": "dind.job.v1",
             "job_type": "vfx.generate_or_simulate_layer",
             "provider_id": "dind.host.render.v1",
-            "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":vfx:" ++ effect["id"],
-            "payload": {"effect": effect, "aov_passes": ["beauty", "alpha", "normal", "z_depth", "motion_vectors", "emission"], "working_space": "ACEScg"},
+            "job_key": effect_job_key,
+            "depends_on_job_keys": shot_chunk_job_keys,
+            "payload": {"effect": effect, "aov_passes": ["beauty", "alpha", "normal", "z_depth", "motion_vectors", "emission"], "working_space": "ACEScg", "depends_on_job_keys": shot_chunk_job_keys},
             "requires_capability": "vfx.simulation_or_generation",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
         })
     }
+    vary lighting_dependencies := []
+    each key in shot_chunk_job_keys {
+        change lighting_dependencies := push(lighting_dependencies, key)
+    }
+    each key in vfx_job_keys {
+        change lighting_dependencies := push(lighting_dependencies, key)
+    }
+    vary grade_dependencies := []
+    each key in lighting_dependencies {
+        change grade_dependencies := push(grade_dependencies, key)
+    }
+    change grade_dependencies := push(grade_dependencies, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":light")
     yield {
         "schema": "dind.vfx_look_plan.v1",
         "shot_id": shot["shot_id"],
@@ -411,7 +445,8 @@ export craft build_vfx_and_look_plan(project, shot, grade) {
             "job_type": "render.apply_motivated_lighting",
             "provider_id": "dind.host.render.v1",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":light",
-            "payload": shot["lighting"],
+            "depends_on_job_keys": lighting_dependencies,
+            "payload": {"lighting": shot["lighting"], "depends_on_job_keys": lighting_dependencies},
             "requires_capability": "render.lighting",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -422,7 +457,8 @@ export craft build_vfx_and_look_plan(project, shot, grade) {
             "job_type": "color.grade_shot",
             "provider_id": "dind.host.color.v1",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":grade",
-            "payload": {"grade": grade, "working_space": project["color_space"], "display_transform": grade["display_transform"]},
+            "depends_on_job_keys": grade_dependencies,
+            "payload": {"grade": grade, "working_space": project["color_space"], "display_transform": grade["display_transform"], "depends_on_job_keys": grade_dependencies},
             "requires_capability": "color.grade",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -571,8 +607,8 @@ export craft build_director_production_plan(request) {
             "keyframes": build_keyframe_jobs(project, shot, shot_locks, direction, provider),
             "motion_and_inbetweens": build_motion_and_inbetween_plan(project, shot, provider),
             "video_chunks": build_video_chunks(project, shot, shot_locks, provider, workflow),
-            "consistency_gate": build_consistency_gate(project, shot, shot_locks),
-            "vfx_lighting_color": build_vfx_and_look_plan(project, shot, grade)
+            "consistency_gate": build_consistency_gate(project, shot, shot_locks, provider),
+            "vfx_lighting_color": build_vfx_and_look_plan(project, shot, grade, provider)
         })
     }
 
