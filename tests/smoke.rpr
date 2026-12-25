@@ -17,6 +17,7 @@ import "../studio/shortcuts.rpr" as shortcuts
 import "../studio/accessibility.rpr" as accessibility
 import "../docs/production_vision.rpr" as vision
 import "../docs/roadmap.rpr" as roadmap
+import "generation_smoke.rpr" as generation_smoke
 
 make valid_project := project.project_create("demo-001", "Anime Short", 24, 1, 1920, 1080)
 assert(project.project_valid(valid_project), "valid project must pass")
@@ -47,4 +48,5 @@ assert(accessibility.accessibility_contract_valid(), "accessibility contract mus
 assert(quality.visual_quality_passed(), "all UX quality checks must pass")
 assert(vision.product_vision_valid(), "production vision catalog must pass")
 assert(roadmap.roadmap_valid(), "implementation roadmap must pass")
+assert(generation_smoke.run_generation_smoke(), "prompt-to-video generation and host bridge contracts must pass")
 emit "DIND Reaper core and Editorial Noir UX contracts: PASS"
