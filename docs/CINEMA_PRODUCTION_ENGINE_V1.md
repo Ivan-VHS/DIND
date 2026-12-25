@@ -21,18 +21,30 @@ Reaper owns application logic, project decisions, validation, timeline construct
 
 ## Provider profile
 
+A project must declare its output location relative to the DIND project root:
+
+~~~rpr
+{
+    "project_id": "anime-short-001",
+    "output_path": "deliveries/anime-short-001.mp4",
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "color_space": "ACEScg"
+}
+~~~
+
 A provider profile is a Reaper data object with these fields:
 
 ~~~rpr
 {
-    "project": "anime-short-001",
-    "output_path": "deliveries/anime-short-001.mp4",
     "provider_id": "provider.local-or-remote",
     "state": "qualified",
     "transport": "local",
     "credential_ref": "keychain://provider/credential",
     "max_frames_per_job": 24,
     "capabilities": [
+        "host.preflight",
         "image.keyframe_generation",
         "animation.frame_generation",
         "video.sequence_assembly",
@@ -68,7 +80,7 @@ make plan := cinema.cinema_compile_sequence(
 assert(plan[0] == "PLAN_READY", "production plan must validate")
 ~~~
 
-The result uses dind.cinema-production.v1 and contains the timeline, stage catalogue, provider capability requirements, per-frame/keyframe/chunk/QC/compositing work orders, dependencies, idempotency keys, approval references and delivery profile.
+The result uses dind.cinema-production.v1 and contains the timeline, stage catalogue, provider capability requirements, host preflight, per-frame/keyframe/chunk/QC/compositing work orders, sequence assembly, master encode and master-QC jobs, dependencies, idempotency keys, approval references and delivery profile.
 
 ## Execution and safety boundary
 
