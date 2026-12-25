@@ -1,0 +1,91 @@
+# DIND Cinema Production Engine v1
+
+## Purpose
+
+The Cinema Engine is the Reaper-native application control plane for frame-based animation and movie production. It composes the existing DIND AI Video, ImageForge, timeline, NLE, compositing and temporal-QC modules into one deterministic production manifest.
+
+Reaper owns application logic, project decisions, validation, timeline construction, provider routing and work-order dependencies. A permissioned host owns actual model inference, GPU execution, media transfer, compositing, codecs and file I/O.
+
+## Pipeline
+
+1. Project and sequence validation.
+2. Frame-accurate timeline compilation using zero-based, half-open frame ranges.
+3. Exposure-sheet creation (on_ones, on_twos, on_threes, on_fours).
+4. Approved keyframe image work orders, tied to character locks and reference assets.
+5. Chunked frame-sequence generation. Every chunk carries its frame range, seed, keyframe dependencies and continuity dependency on the preceding chunk.
+6. Temporal QC for identity, anatomy, flicker, motion, camera, style and environment.
+7. QC-gated shot compositing.
+8. Master encoding and post-encode decode verification.
+
+## Provider profile
+
+A provider profile is a Reaper data object with these fields:
+
+~~~rpr
+{
+    "provider_id": "provider.local-or-remote",
+    "state": "qualified",
+    "transport": "local",
+    "credential_ref": "keychain://provider/credential",
+    "max_frames_per_job": 24,
+    "capabilities": [
+        "image.keyframe_generation",
+        "video.image_to_video",
+        "vision.temporal_qc",
+        "compositing.graph_render",
+        "media.encode_mux"
+    ]
+}
+~~~
+
+Use one provider profile per independently hosted service when appropriate. credential_ref is a vault/keychain handle; raw API keys and tokens must never be stored in a project, timeline, source file or work order.
+
+A provider is routable only when its profile is marked qualified and declares the requested capability. Missing providers produce blocked work orders rather than synthetic success.
+
+## Public API
+
+Import cinema/engine.rpr or call the facade exposed by src/dind_main.rpr.
+
+~~~rpr
+import "cinema/engine.rpr" as cinema
+
+make plan := cinema.cinema_compile_sequence(
+    project,
+    "sequence-main",
+    shots,
+    providers,
+    approval_ref,
+    "h264",
+    24
+)
+
+assert(plan[0] == "PLAN_READY", "production plan must validate")
+~~~
+
+The result uses dind.cinema-production.v1 and contains the timeline, stage catalogue, provider capability requirements, per-frame/keyframe/chunk/QC/compositing work orders, dependencies, idempotency keys, approval references and delivery profile.
+
+## Execution and safety boundary
+
+PLAN_READY means that Reaper compiled a valid work graph. It does not mean that an AI model ran or that an MP4 exists.
+
+Every generation, QC, compositing and delivery job remains pending a permissioned DIND Host Adapter. The host must resolve the provider ID, validate the workflow and endpoint, fetch credentials from the host secret store, check user approval, submit with the idempotency key, poll/cancel/retry jobs, persist outputs and return media receipts.
+
+A shot is publishable only after:
+- the host reports a completed job;
+- frame count, frame rate, dimensions and decode checks pass;
+- an artifact URI and 64-character SHA-256 receipt are present;
+- the temporal-QC report passes the DIND thresholds.
+
+A failed temporal report can request targeted repair, with a maximum of two automatic repair attempts. Source assets are preserved. No automatic publish follows a review or reject state.
+
+## Verification
+
+Run from the DIND root with the Reaper reference runtime installed:
+
+~~~sh
+python -m reaper --check cinema/engine.rpr
+python -m reaper tests/test_cinema_engine.rpr
+python -m reaper examples/cinema_sequence.rpr
+~~~
+
+The acceptance fixture uses a local test provider profile to verify routing and graph construction. It does not invoke a real model or host renderer. Production readiness additionally requires qualified provider adapters, model weights or credentials, GPU/CPU workers, a media compositor, an encoder and a trusted evidence-return path.
