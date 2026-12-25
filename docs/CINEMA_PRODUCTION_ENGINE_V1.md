@@ -97,7 +97,7 @@ A shot is publishable only after:
 - an artifact URI and 64-character SHA-256 receipt are present;
 - the temporal-QC report passes the DIND thresholds.
 
-A failed temporal report can request targeted repair, with a maximum of two automatic repair attempts. Source assets are preserved. No automatic publish follows a review or reject state.
+A failed temporal report can be passed to cinema_plan_temporal_repair to compile a targeted video.temporal_repair work order. The planner caps the repair budget at two rounds, depends on both the original source and QC report, and preserves source assets. No automatic publish follows a review or reject state.
 
 ## Verification
 
