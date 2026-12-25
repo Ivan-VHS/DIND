@@ -17,7 +17,7 @@ export craft shot_spec_valid(shot) {
     when kind(shot[6]) != "text" or kind(shot[7]) != "text" { yield false }
     when kind(shot[8]) != "text" or kind(shot[9]) != "text" { yield false }
     when not limits.integer_in_range(shot[10], 0, 4294967295) { yield false }
-    when kind(shot[11]) != "list" { yield false }
+    when kind(shot[11]) != "list" or len(shot[11]) > limits.max_generation_references() { yield false }
     each reference_id in shot[11] {
         when kind(reference_id) != "text" or size(trim(reference_id)) == 0 { yield false }
     }
@@ -26,7 +26,7 @@ export craft shot_spec_valid(shot) {
 
 export craft shot_plan_valid(video_brief, shots) {
     when not brief.video_brief_valid(video_brief) { yield false }
-    when kind(shots) != "list" or len(shots) == 0 or len(shots) > 500 { yield false }
+    when kind(shots) != "list" or len(shots) == 0 or len(shots) > limits.max_generation_shots() { yield false }
     each shot in shots {
         when not shot_spec_valid(shot) { yield false }
         when shot[3] > video_brief[6] { yield false }
