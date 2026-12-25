@@ -59,6 +59,8 @@
 # generation/orchestrator.rpr exposes generation_host_manifest() as the Reaper entry.
 # generation/host_bridge.rpr converts the Reaper brief to dind.video_request.v1 and
 # uses src/dind_main.rpr to build a dependency-ordered dind.host_dispatch.v1 manifest.
+# Video models are routed independently from audio/subtitle providers; auxiliary jobs
+# use capability-based provider selection instead of inheriting the video model.
 # The native job graph can schedule preflight, video/shot generation, sequence assembly,
 # temporal consistency and repair, upscale, audio, captions, master render and QC.
 # examples/reaper_prompt_to_video.rpr demonstrates a single prompt with auto-storyboard.
