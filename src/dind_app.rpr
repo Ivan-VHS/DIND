@@ -14,6 +14,7 @@ import "dind_ai.rpr" as ai
 import "dind_ai_video.rpr" as ai_video
 import "../integrations/dind_ecosystem_hub.rpr" as ecosystem
 import "../integrations/dind_media_hub.rpr" as media_hub
+import "../integrations/peer_runtime.rpr" as peers
 
 export make DIND_APP_SCHEMA := "dind.app.v1"
 export make DIND_COMMANDS := [
@@ -24,11 +25,11 @@ export make DIND_COMMANDS := [
     "animation-new", "animation-key", "animation-sample",
     "exposure-check", "rig-check", "storyboard-check", "composite-check",
     "render-preflight", "ai-request", "ai-video-plan", "studio",
-    "ecosystem", "ecosystem-check", "media-hub"
+    "ecosystem", "ecosystem-check", "media-hub", "peer-smoke"
 ]
 
 export craft dind_app_contract_valid() {
-    when DIND_APP_SCHEMA != "dind.app.v1" or size(DIND_COMMANDS) != 36 { yield false }
+    when DIND_APP_SCHEMA != "dind.app.v1" or size(DIND_COMMANDS) != 37 { yield false }
     yield size(unique(DIND_COMMANDS)) == size(DIND_COMMANDS)
 }
 
@@ -163,6 +164,7 @@ export craft dind_print_help() {
     emit ""
     emit "PROJECT: summary | show | check | capabilities | save | help"
     emit "ECOSYSTEM: ecosystem | ecosystem-check | media-hub"
+    emit "PEER RUNTIME: peer-smoke"
     emit "PIPELINE: scene | shot | track | asset | clip"
     emit "EDIT: move-clip | trim-left | trim-right | split-clip | remove-clip"
     emit "ANIMATION: animation-new | animation-key | animation-sample | exposure-check | rig-check"
@@ -224,6 +226,19 @@ export craft dind_command(state, project_path, command) {
         emit "ANIMATION: " ++ text(animation_route)
         emit "VIDEO: " ++ text(video_route)
         emit "All routes are previews/admission decisions only; no peer engine was launched."
+        yield state
+    }
+    when command == "peer-smoke" {
+        make result := peers["dind_peer_runtime_smoke"]()
+        when result[0] != "OK" {
+            emit "PEER RUNTIME CHECK FAILED: " ++ text(result)
+        } otherwise {
+            emit "PEER RUNTIME: PASS"
+            emit "SOURCE OWNERS: " ++ text(result[2])
+            emit "PROCEDURAL GENERATORS: " ++ text(result[3])
+            emit result[4]
+            emit "No external render, inference, audio DSP, device mutation or merge was executed."
+        }
         yield state
     }
     when command == "save" {
