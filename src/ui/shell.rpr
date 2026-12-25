@@ -7,7 +7,7 @@ export make DIND_STUDIO_PAGES := [
 export make DIND_STUDIO_REGIONS := [
     "project-browser", "viewer", "asset-bin", "storyboard-board",
     "timeline-editor", "animation-editor", "node-graph",
-    "inspector", "color-panel", "render-queue"
+    "inspector", "color-panel", "render-queue",\n    "prompt-editor", "generation-queue", "sprite-atlas-viewer"
 ]
 
 export craft dind_studio_shell_model() {
