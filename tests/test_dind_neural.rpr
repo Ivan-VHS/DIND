@@ -169,3 +169,11 @@ assert(dense_route[1]["provider_id"] == "reaper.neural.systems.v1", "Dense Reape
 make python_family_route := neural["route_for"]("sequence_predict", "sequence")
 assert(python_family_route[0] == "OK", "The fixed-window recurrent reference family must be routable.")
 assert(python_family_route[1]["provider_id"] == "reaper.neural.reference.v1", "Recurrent model family must use the shared Python CPU reference.")
+
+make chat_route := neural["route_for"]("studio_chat", "text")
+assert(chat_route[0] == "OK", "RVoid studio chat route must be available.")
+assert(chat_route[1]["reaper_task"] == "chat", "Studio chat must use the RVoid chat task.")
+
+make code_route := neural["route_for"]("code_assist", "code")
+assert(code_route[0] == "OK", "RVoid code-assist route must be available.")
+assert(code_route[1]["reaper_task"] == "coding", "Code assistance must use the RVoid coding task.")
