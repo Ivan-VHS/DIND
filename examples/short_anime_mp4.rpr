@@ -182,7 +182,7 @@ make audio := {
 
 make provider := {
     "provider_id": "comfyui.local.server.v1",
-    "image_provider_id": "comfyui.local.server.v1",
+    "image_provider_id": "reaper.imageforge.local.v1",
     "motion_provider_id": "comfyui.local.server.v1",
     "animation_provider_id": "comfyui.local.server.v1",
     "max_frames_per_job": 48
@@ -233,10 +233,11 @@ make host_adapter := {
         "color.grade",
         "audio.generate",
         "audio.mix_and_master",
+        "media.assemble",
         "media.encode",
         "media.mux"
     ],
-    "provider_ids": ["comfyui.local.server.v1", "ventusample.offline.v1", "dind.host.vision.v1", "dind.host.render.v1", "dind.host.color.v1", "dind.host.media.v1"],
+    "provider_ids": ["reaper.imageforge.local.v1", "comfyui.local.server.v1", "ventusample.offline.v1", "dind.host.vision.v1", "dind.host.render.v1", "dind.host.color.v1", "dind.host.media.v1"],
     "max_concurrency": 2,
     "artifact_store_id": "local.dind.artifacts"
 }
