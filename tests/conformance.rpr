@@ -3,6 +3,7 @@ import "../src/domain/project.rpr" as projects
 import "../src/timeline/timeline.rpr" as timeline
 import "../src/animation/keyframes.rpr" as animation
 import "../src/animation/storyboard.rpr" as storyboard
+import "../src/animation/exposure.rpr" as exposure
 import "../src/render/compositor.rpr" as compositor
 import "../src/render/pipeline.rpr" as render
 import "../src/ui/shell.rpr" as shell
@@ -35,6 +36,17 @@ assert(animation["dind_keyframes_evaluate"](keys, 24)[1] == 240, "last key must 
 assert(animation["dind_keyframes_evaluate"](keys, 12)[1] == 120, "smoothstep midpoint must be symmetric")
 assert(not animation["dind_keyframes_valid"]([[12, 0, "linear"], [12, 1, "linear"]]), "duplicate keyframe times must fail")
 assert(animation["dind_ease_value"]("ease_in", 5000)[1] == 2500, "ease-in fixed-point result must match")
+
+make exposure_cells := [
+    ["cell-001", "hero-0001", 0, 0, 2, "key", "hero"],
+    ["cell-002", "hero-0002", 0, 2, 2, "breakdown", "hero"],
+    ["cell-003", "hero-0002", 0, 4, 4, "hold", "hero"],
+    ["cell-004", "bg-0001", 1, 0, 8, "hold", "background"]
+]
+assert(exposure["dind_exposure_sheet_validate"](exposure_cells, 240, 8)[0] == "OK", "valid exposure sheet must pass")
+assert(exposure["dind_exposure_lookup"](exposure_cells, 0, 5)[1][1] == "hero-0002", "held cel must resolve at requested frame")
+assert(exposure["dind_exposure_sheet_validate"]([exposure_cells[0], exposure_cells[0]], 240, 8)[0] == "ERR", "overlapping cells on same layer must fail")
+assert(exposure["dind_douga_schedule"](0, 8, 2)[1] == [0, 2, 4, 6, 8], "douga schedule must include both endpoints")
 
 make shot := ["shot-01", "scene-01", 0, 120, "Character enters the rain-soaked street", "helios-44-2", "tracking", ["hero"]]
 assert(storyboard["dind_shot_valid"](shot, 240), "valid shot must pass")
