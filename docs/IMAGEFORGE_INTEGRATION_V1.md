@@ -54,7 +54,7 @@ Text-to-image for initial concept art and style frames; image-to-image for conti
 
 ## Security and operations
 
-The v1 provider binds to 127.0.0.1 only and loads local model files with offline-only mode. DIND must reject non-loopback API origins by default and must not send project assets to remote endpoints. Model weights are large external assets and must not be committed into the DIND repository.
+The v1 provider binds to 127.0.0.1 only and loads local model files with offline-only mode. DIND must reject non-loopback API origins by default and must not send project assets to remote endpoints. Model weights are large external assets and must not be committed into the DIND repository. The Reaper service uses a single inference worker, a bounded pending queue (4 jobs by default), a 256-record history, 1 MiB JSON request bodies and HTTP 429 back-pressure when the queue is full. Clients should retry only after an existing job reaches a terminal state; they must not silently duplicate an in-flight generation.
 
 ## Maturity boundary
 
