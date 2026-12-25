@@ -257,7 +257,7 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "output_role": "approved_genga_keyframe"
         }
         make keyframe_job := cinema_build_work_order(
-            project, scope_id, "image.generate_keyframe", discriminator,
+            project, scope_id, "image.keyframe_generation", discriminator,
             "image.keyframe_generation", image_provider, approval_ref, [], keyframe_payload
         )
         change jobs := push(jobs, keyframe_job)
@@ -295,7 +295,7 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
             "evaluate_every_output_frame": true
         }
         make chunk_job := cinema_build_work_order(
-            project, scope_id, "animation.generate_frame_chunk", discriminator,
+            project, scope_id, "animation.generate_frame_sequence", discriminator,
             "animation.frame_generation", motion_provider, approval_ref, chunk_dependencies, chunk_payload
         )
         change jobs := push(jobs, chunk_job)
@@ -303,7 +303,7 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
     }
 
     make qc_job := cinema_build_work_order(
-        project, scope_id, "vision.temporal_qc", "final",
+        project, scope_id, "video.temporal_analysis", "final",
         "vision.temporal_qc", qc_provider, approval_ref, chunk_job_ids,
         {
             "shot_id": shot["id"],
@@ -317,7 +317,7 @@ export craft cinema_build_shot_work_orders(project, sequence_id, shot, providers
     change jobs := push(jobs, qc_job)
 
     make composite_job := cinema_build_work_order(
-        project, scope_id, "compositing.render_shot", "final",
+        project, scope_id, "compositing.graph", "final",
         "compositing.graph", composite_provider, approval_ref, [qc_job["job_id"]],
         {
             "shot_id": shot["id"],
