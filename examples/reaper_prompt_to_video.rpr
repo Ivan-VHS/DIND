@@ -45,7 +45,7 @@ make providers := [[
     "host-managed",
     "keychain://dind/providers/replace-me",
     "qualified",
-    ["video.text_to_video", "audio.generation"]
+    ["video.text_to_video", "video.storyboard_planning", "audio.generation"]
 ]]
 
 make audio_plan := ["full", true, true, true, true, "en", "stereo"]
