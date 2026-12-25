@@ -21,8 +21,9 @@
 # animation/     drawing metadata, exposure, interpolation, rigs and cameras
 # story/         storyboard and shot planning
 # media/         asset metadata, import, proxy and audio clip contracts
-# generation/    prompt brief, semantic scene-plan contract, shot director, model routing,
-#                provider ABI, continuity, audio/subtitle plan and output validation
+# generation/    prompt brief, scene and shot planning, model routing, continuity,
+#                host bridge, audio/subtitles, output validation and orchestration
+# src/           DIND prompt-video registry, dependency job graph, host contract and FFI
 # compositing/   layers, node graph, masks and color contracts
 # render/        settings, queue, validation and export profiles
 # pipeline/      production stages and delivery gates
@@ -47,6 +48,29 @@
 # v1 callbacks and return a validated dind.native-ui.result.v1 acknowledgement.
 # No native library is auto-loaded. Without that external platform host, the
 # native scene is validated but no OS window is claimed to be open.
+#
+# PROMPT-TO-VIDEO
+# generation/brief.rpr validates content type, prompt, mode, duration, exact timebase,
+# dimensions, quality, audio mode and reference assets.
+# generation/director.rpr compiles shot prompts, camera/motion direction and continuity.
+# generation/story_plan.rpr validates scene order, frame ranges and shot assignment.
+# generation/model_router.rpr rejects models that do not satisfy mode, duration,
+# dimensions, references or audio requirements.
+# generation/orchestrator.rpr exposes generation_host_manifest() as the Reaper entry.
+# generation/host_bridge.rpr converts the Reaper brief to dind.video_request.v1 and
+# uses src/dind_main.rpr to build a dependency-ordered dind.host_dispatch.v1 manifest.
+# The native job graph can schedule preflight, video/shot generation, sequence assembly,
+# temporal consistency and repair, upscale, audio, captions, master render and QC.
+# examples/reaper_prompt_to_video.rpr demonstrates a single prompt with auto-storyboard.
+# examples/full_film_request.rpr demonstrates a multi-shot production request.
+# Supported rational cinema timebases include 24000/1001, 30000/1001 and 60000/1001.
+#
+# EXECUTION BOUNDARY
+# A Reaper plan is not generated media. Actual inference, secret lookup, provider routing,
+# job polling, file transfer, sandboxed decode, GPU work and encoding require a separately
+# installed and qualified DIND Host Adapter. The optional FFI is never loaded automatically.
+# Provider credentials stay in the OS-backed host secret store, never in .rpr source.
+# Import completion only after matching provider provenance, input digest and output evidence.
 #
 # WORKSPACE MODES
 # Overview / Edit / Animate / Generate / Composite / Deliver.
