@@ -13,14 +13,16 @@ This branch establishes the first executable DIND domain slice:
 - Versioned project contract with integer dimensions, rational frame rates, color-space labels, audio format, and revision.
 - Media, track, and clip records with explicit identity, source ranges, frame positions, media compatibility, and per-track overlap rejection.
 - Deterministic numeric keyframe evaluation with linear, hold, and smoothstep interpolation.
+- Storyboard and animatic timing with ordered contiguous panels, shot metadata, and draft/approved readiness.
+- Production task queues, legal state transitions, and revision-bound review decisions.
 - Directed compositing-graph validation, unique node identities, required output node, resolved inputs, and cycle rejection.
 - Export-profile validation and fail-closed render admission.
 - A 15-workspace studio navigation model covering storyboard, layout, key animation, in-between, backgrounds, timeline, compositing, DI, audio, render, and review.
-- Reaper-native conformance scenarios and a GitHub Actions workflow.
+- Reaper-native conformance scenarios and a pinned GitHub Actions workflow.
 
 ## Important capability boundary
 
-**This is not yet a production-ready video editor or animation studio.** The present code is an executable domain/model foundation. It does not contain a native desktop renderer, media decoder, playback engine, pixel compositor, GPU renderer, OCIO/ACES transform implementation, audio device/DSP engine, ProRes/DNxHR codec implementation, persistence adapter, or render-farm worker. Those functions are explicitly marked as host/backend-required and export is denied unless all required host evidence and user confirmation are supplied.
+**This is not yet a production-ready video editor or animation studio.** The present code is an executable domain/model foundation. It does not contain a native desktop renderer, media decoder, playback engine, pixel compositor, GPU renderer, OCIO/ACES transform implementation, audio device/DSP engine, ProRes/DNxHR codec implementation, persistence adapter, or render-farm worker. Storyboard timing and review decisions are data/logic contracts; they do not render thumbnails, send notifications, or persist changes.
 
 A valid project contract is not proof that a media file exists. A valid comp graph is not a rendered image. A valid export profile is not an encoded master.
 
@@ -37,6 +39,7 @@ python -m reaper --check main.rpr
 python -m reaper main.rpr
 python -m reaper tests/domain_conformance.rpr
 python -m reaper tests/shell_conformance.rpr
+python -m reaper tests/production_conformance.rpr
 ~~~
 
 The reference runtime is the currently documented execution path. Native AOT parity is not implied.
@@ -47,6 +50,8 @@ The reference runtime is the currently documented execution path. Native AOT par
 - src/dind/project.rpr — project and shared value contracts.
 - src/dind/timeline.rpr — media, track, clip, and frame-range validation.
 - src/dind/animation.rpr — numeric keyframe tracks and evaluation.
+- src/dind/storyboard.rpr — storyboard panels and animatic timing.
+- src/dind/production.rpr — tasks, review decisions, and revision matching.
 - src/dind/compositing.rpr — node graph validation.
 - src/dind/render.rpr — delivery settings and render admission.
 - src/dind/application_shell.rpr — studio workspaces, theme, and capability matrix.
@@ -54,7 +59,7 @@ The reference runtime is the currently documented execution path. Native AOT par
 
 ## Next production gates
 
-1. Pin a qualified Reaper toolchain revision and make the .rpr suite green on CI.
+1. Run the pinned Reaper reference-runtime workflow and resolve any syntax/runtime/test failures.
 2. Add a native window host and validated semantic view-model bridge.
 3. Implement media probing, decode, frame cache, playback clocks, and audio/video sync.
 4. Implement a deterministic frame evaluator, 2D compositor, alpha/depth handling, and color-management test vectors.
