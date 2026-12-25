@@ -1,0 +1,53 @@
+name: DIND Reaper contracts
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dind-reaper-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference-runtime:
+    name: Reaper reference-runtime checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out DIND
+        uses: actions/checkout@v4
+
+      - name: Check out Reaper
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          path: .deps/Reaper
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .deps/Reaper/pyproject.toml
+
+      - name: Install Reaper reference runtime
+        run: python -m pip install --disable-pip-version-check -e .deps/Reaper
+
+      - name: Check DIND Reaper sources
+        run: |
+          python -m reaper --check dind.rpr
+          python -m reaper --check dind/core.rpr
+          python -m reaper --check dind/timeline.rpr
+          python -m reaper --check dind/animation.rpr
+          python -m reaper --check dind/pipeline.rpr
+          python -m reaper --check tests/dind_smoke.rpr
+
+      - name: Execute DIND smoke tests
+        run: python -m reaper tests/dind_smoke.rpr
