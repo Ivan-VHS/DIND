@@ -90,7 +90,7 @@ export craft run_generation_smoke() {
         "api-key",
         "keychain://dind/providers/provider-test",
         "qualified",
-        ["text-to-video", "audio-generation"]
+        ["video.text_to_video", "audio.generation"]
     ]
     make models := [model]
     make providers := [provider_manifest]
