@@ -1,0 +1,27 @@
+# Stable command identifiers used by menus, shortcuts and command search.
+export craft command_catalog() {
+    yield [
+        ["project.new", "Create project"],
+        ["project.open", "Open project"],
+        ["project.save", "Save project"],
+        ["edit.undo", "Undo"],
+        ["edit.redo", "Redo"],
+        ["timeline.split", "Split clip at playhead"],
+        ["timeline.ripple_delete", "Ripple delete"],
+        ["timeline.zoom_fit", "Fit timeline"],
+        ["animation.add_keyframe", "Add keyframe"],
+        ["animation.exposure_hold", "Set exposure hold"],
+        ["generation.submit", "Submit generation request"],
+        ["generation.cancel", "Cancel generation request"],
+        ["render.enqueue", "Add render job"],
+        ["render.cancel", "Cancel render job"],
+        ["delivery.validate", "Validate delivery"]
+    ]
+}
+
+export craft command_known(command_id) {
+    each command in command_catalog() {
+        when command[0] == command_id { yield true }
+    }
+    yield false
+}

@@ -1,0 +1,71 @@
+# DIND — Digital Image & Narrative Director
+# Canonical source repository: Reaper (.rpr) only.
+#
+# DIND is a production workspace blueprint for anime, animation, editing,
+# compositing, AI-assisted frame generation and delivery.
+#
+# SOURCE POLICY
+# - Every tracked source, contract, test and example in this repository is .rpr.
+# - Reaper owns all application and domain logic.
+# - No Python, JavaScript, TypeScript, C, C++, Rust, shell, JSON or YAML source
+#   is accepted as an application implementation in this repository.
+# - Native codecs, GPU execution, AI providers, windowing and durable storage
+#   are explicit host capabilities. A declaration is not proof of execution.
+#
+# DIRECTORY CONTRACT
+# core/          shared result, limits and capability contracts
+# studio/        application boot, shell layout and command routing
+# project/       show, scene, shot and sequence data models
+# timeline/      rational timebase, tracks, clips, keyframes and edit policy
+# animation/     exposure sheets, drawing, interpolation, rigs and cameras
+# story/         storyboard and shot planning
+# media/         asset metadata, import, proxy and audio-clip contracts
+# generation/    prompt, model, request, consistency and queue contracts
+# compositing/   layers, node graph, masks and color-management contracts
+# render/        settings, queue, validation and export contracts
+# pipeline/      production stages and delivery gates
+# storage/       project manifests and recovery snapshots
+# security/      workspace path and resource policies
+# integrations/  versioned boundaries to sibling repositories
+# tests/         executable Reaper assertions
+# examples/      native .rpr project examples
+#
+# STUDIO SURFACE
+# Top bar: project, undo/redo, playback, render and delivery.
+# Left rail: media, storyboard, shots, layers, effects and generators.
+# Center: viewer/canvas with safe areas, guides and frame navigation.
+# Bottom: multi-lane timeline, exposure sheet, audio lanes and render queue.
+# Right: inspector, transform, color, keyframes and selected-node controls.
+# Footer: diagnostics, task status, cache and resource telemetry.
+#
+# DESIGN LANGUAGE
+# Duck / Mora black, white and signal-yellow; low visual noise; readable density;
+# keyboard-first editing; deterministic timebase; clear unavailable states.
+#
+# CAPABILITY HONESTY
+# .rpr modules implement domain contracts and deterministic policy. A real
+# production renderer, GPU compositor, codec implementation, AI inference
+# provider and native GUI host must be supplied and qualified separately.
+#
+# ENTRY
+# Reaper source entry point: main.rpr
+#
+export craft repository_profile() {
+    yield [
+        "DIND",
+        "Digital Image & Narrative Director",
+        "Reaper",
+        ".rpr",
+        "dind.source.v1",
+        [
+            "core", "studio", "project", "timeline", "animation", "story",
+            "media", "generation", "compositing", "render", "pipeline",
+            "storage", "security", "integrations", "tests", "examples"
+        ],
+        "source-only"
+    ]
+}
+
+export craft source_policy_valid(extension, language) {
+    yield extension == ".rpr" and language == "Reaper"
+}

@@ -1,0 +1,24 @@
+import "../core/capabilities.rpr" as capabilities
+import "layout.rpr" as layout
+
+craft needs_backend(item) {
+    yield item[1] == "backend-required"
+}
+
+export craft startup_report() {
+    make declared := layout.panel_catalog()
+    make gates := capabilities.capability_catalog()
+    yield [
+        "contract-ready",
+        len(declared),
+        len(gates :: filter(needs_backend))
+    ]
+}
+
+export craft application_identity() {
+    yield ["DIND", "Digital Image & Narrative Director", "1.0.0", "Reaper"]
+}
+
+export craft startup_valid() {
+    yield size(application_identity()) == 4 and len(layout.panel_catalog()) >= 7
+}

@@ -1,0 +1,14 @@
+# DIND application entry point.
+import "studio/boot.rpr" as boot
+
+craft main() {
+    make report := boot.startup_report()
+    emit "DIND — Digital Image & Narrative Director"
+    emit "Application logic: Reaper (.rpr)"
+    emit "Studio contract: " ++ text(report[0])
+    emit "Declared panels: " ++ text(report[1])
+    emit "Backend gates: " ++ text(report[2])
+    yield report
+}
+
+main()

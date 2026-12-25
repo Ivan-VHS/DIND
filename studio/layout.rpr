@@ -1,0 +1,36 @@
+# Semantic workspace layout. The host renderer owns actual windows and drawing.
+export craft panel_catalog() {
+    yield [
+        ["project-bar", "top", "Project / save / undo / redo / render"],
+        ["tool-rail", "left", "Media / storyboard / shots / layers / effects"],
+        ["viewer", "center", "Canvas / frame preview / safe areas / guides"],
+        ["timeline", "bottom", "Video / image / animation / audio / effects lanes"],
+        ["inspector", "right", "Transform / color / motion / selected properties"],
+        ["generation-dock", "right-lower", "Prompt / model / references / generation jobs"],
+        ["task-console", "footer", "Diagnostics / cache / render / resource status"],
+        ["exposure-sheet", "timeline-mode", "Drawing cells / holds / timing / onion skin"]
+    ]
+}
+
+export craft panel_catalog_valid() {
+    make panels := panel_catalog()
+    when len(panels) < 7 or len(panels) > 32 { yield false }
+    each panel in panels {
+        when kind(panel) != "list" or size(panel) != 3 { yield false }
+        when panel[0] == "" or panel[1] == "" { yield false }
+    }
+    yield true
+}
+
+export craft theme_tokens() {
+    yield [
+        ["canvas", "#080808"],
+        ["surface", "#151515"],
+        ["elevated", "#202020"],
+        ["text-primary", "#FFFFFF"],
+        ["text-muted", "#A7A7A7"],
+        ["signal", "#F4D21F"],
+        ["border", "#363636"],
+        ["danger", "#D64A4A"]
+    ]
+}

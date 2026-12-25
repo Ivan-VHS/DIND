@@ -1,0 +1,29 @@
+import "../core/result.rpr" as result
+import "../project/project.rpr" as project
+import "../project/shot.rpr" as shot
+import "../timeline/timebase.rpr" as timebase
+import "../timeline/clip.rpr" as clip
+import "../timeline/operations.rpr" as operations
+import "../animation/exposure.rpr" as exposure
+import "../compositing/graph.rpr" as graph
+import "../generation/consistency.rpr" as consistency
+import "../studio/layout.rpr" as layout
+
+make valid_project := project.project_create("demo-001", "Anime Short", 24, 1, 1920, 1080)
+assert(project.project_valid(valid_project), "valid project must pass")
+assert(not project.project_valid(["bad"]), "malformed project must fail")
+assert(shot.shot_valid(["shot-01", "Opening", "seq-01", 0, 96]), "valid shot must pass")
+assert(not shot.shot_valid(["shot-02", "Broken", "seq-01", 96, 96]), "zero-duration shot must fail")
+assert(timebase.timebase_valid(24000, 1001), "fractional cinema timebase must pass")
+assert(not timebase.timebase_valid(0, 1), "zero fps must fail")
+make clip_a := ["clip-a", "track-v1", "asset-a", 0, 24, 0, true]
+make clip_b := ["clip-b", "track-v1", "asset-b", 0, 24, 12, true]
+assert(clip.clip_valid(clip_a), "valid clip must pass")
+assert(not operations.can_insert_clip([clip_a], clip_b), "overlapping clips on one track must fail")
+assert(exposure.exposure_valid(["drawing-a", 0, 2, "layer-a"]), "valid exposure must pass")
+assert(not exposure.exposure_valid(["drawing-b", 5, 5, "layer-a"]), "empty exposure must fail")
+assert(graph.graph_valid([[["node-a", "source", []]], []]), "single-node graph must pass")
+assert(not graph.graph_valid([[], [["a", "b", -1]]]), "negative graph input index must fail")
+assert(consistency.continuity_check(["hero", "style-a", "palette-a", [], "fixed"], ["hero", "style-a", "palette-a", [], "fixed"])[0] == "consistent", "stable continuity packet must pass")
+assert(layout.panel_catalog_valid(), "studio panels must pass")
+emit "DIND Reaper smoke contracts: PASS"

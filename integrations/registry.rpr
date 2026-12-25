@@ -1,0 +1,19 @@
+# DIND consumes stable public contracts; peer private source is never imported.
+export craft integration_catalog() {
+    yield [
+        ["Reaper", "language-and-application-logic", "Reaper .rpr source and versioned module contracts"],
+        ["Duck", "desktop-and-session-host", "Window, input, storage and presentation adapter"],
+        ["Pytyliki", "native-compute", "Qualified CPU/GPU primitives and diagnostics only"],
+        ["VentuSample", "audio-assets", "Audio asset generation and import through public artifact contracts"],
+        ["OPlague", "device-diagnostics", "Read-only device and driver evidence"],
+        ["Kaskad", "numeric-validation", "Independent deterministic numeric oracles"],
+        ["SAM", "delivery-policy", "Pull-request and release policy contracts"]
+    ]
+}
+
+export craft integration_known(repository_name) {
+    each item in integration_catalog() {
+        when item[0] == repository_name { yield true }
+    }
+    yield false
+}
