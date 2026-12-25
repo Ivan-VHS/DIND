@@ -245,6 +245,76 @@ export craft make_production_job(project, suffix, operation, owner, provider_id,
     }
 }
 
+export craft prepare_prompt_storyboard_dispatch(project, prompt_text, negative_prompt, duration_seconds, shot_count_hint, reference_assets, provider_settings) {
+    make request_result := build_prompt_to_storyboard_action(project, prompt_text, negative_prompt, duration_seconds, shot_count_hint, reference_assets)
+    when request_result[0] != "ok" { yield request_result }
+    when request_result[1]["duration_frames"] != project["duration_frames"] {
+        yield ["error", "DIND-AI-0310", "Storyboard work-order duration must match the project frame count.", []]
+    }
+    when provider_settings["schema"] != "dind.production-provider-set.v1" {
+        yield ["error", "DIND-AI-0311", "Provider set schema is invalid.", []]
+    }
+    when not descriptor_valid(provider_settings["host"]) or not descriptor_has(provider_settings["host"], "host.preflight") or not descriptor_has(provider_settings["host"], "host.secure_secret_store") or not descriptor_has(provider_settings["host"], "host.idempotent_jobs") {
+        yield ["error", "DIND-AI-0312", "A qualified secure host adapter is required for storyboard dispatch.", []]
+    }
+    when not descriptor_valid(provider_settings["planner"]) or not descriptor_has(provider_settings["planner"], "storyboard.decompose_prompt") or not descriptor_has(provider_settings["planner"], "storyboard.character_bible") {
+        yield ["error", "DIND-AI-0313", "A qualified storyboard planner is required.", []]
+    }
+    make preflight_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::storyboard-preflight"
+    make storyboard_id := project["project_id"] ++ "::" ++ project["request_id"] ++ "::storyboard"
+    make preflight := {
+        "schema":"dind.job.v1",
+        "job_id":preflight_id,
+        "idempotency_key":preflight_id ++ "::host.validate_request",
+        "operation":"host.validate_request",
+        "owner":"DIND Host",
+        "provider_id":provider_settings["host"]["provider_id"],
+        "model_id":provider_settings["host"]["revision"],
+        "inputs":{"project":project,"output_root_policy":"project-root-only","secret_store_required":true},
+        "outputs":{"preflight":"dind.preflight-report.v1"},
+        "state":"queued",
+        "attempt":0,
+        "max_attempts":2,
+        "depends_on_job_ids":[],
+        "required_capabilities":["host.preflight","host.secure_secret_store"],
+        "source_language":"Reaper",
+        "source_extension":".rpr"
+    }
+    make storyboard_job := {
+        "schema":"dind.job.v1",
+        "job_id":storyboard_id,
+        "idempotency_key":storyboard_id ++ "::planning.decompose_prompt_to_storyboard",
+        "operation":"planning.decompose_prompt_to_storyboard",
+        "owner":"Qualified Storyboard Planner",
+        "provider_id":provider_settings["planner"]["provider_id"],
+        "model_id":provider_settings["planner"]["revision"],
+        "inputs":{"request":request_result[1],"character_design_lock":true,"scene_coverage_required":true,"shots_must_be_ordered":true},
+        "outputs":{"storyboard":"dind.ai_storyboard_result.v1"},
+        "state":"queued",
+        "attempt":0,
+        "max_attempts":2,
+        "depends_on_job_ids":[preflight_id],
+        "required_capabilities":["storyboard.decompose_prompt","storyboard.character_bible"],
+        "source_language":"Reaper",
+        "source_extension":".rpr"
+    }
+    yield ["ok", {
+        "schema":"dind.host_dispatch.v1",
+        "plan_id":project["project_id"] ++ "::" ++ project["request_id"] ++ "::storyboard-plan",
+        "project_id":project["project_id"],
+        "request_id":project["request_id"],
+        "source_language":"Reaper",
+        "jobs":[preflight,storyboard_job],
+        "job_count":2,
+        "dependency_policy":"do_not_run_before_dependencies_complete",
+        "idempotency_policy":"stable-project-request-stage-operation-key",
+        "credential_policy":"host-secret-store-only",
+        "filesystem_policy":"project-root-only",
+        "plan_is_not_execution":true,
+        "expected_storyboard_schema":"dind.ai_storyboard_result.v1"
+    }]
+}
+
 export craft prepare_video_generation(project, storyboard_result, provider_settings, workflow_template) {
     make storyboard_check := validate_storyboard_result(project, storyboard_result)
     when not storyboard_check[0] { yield ["error", storyboard_check[1], storyboard_check[2], []] }

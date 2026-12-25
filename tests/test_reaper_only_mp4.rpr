@@ -103,6 +103,21 @@ make video_provider := {"provider_id":"configured-video-provider","revision":"vi
 make audio_provider := {"provider_id":"ventusample-adapter","revision":"audio-exchange-v1","state":"qualified","capabilities":["audio.generate_stems","audio.wav_export","audio.provenance_manifest"]}
 make renderer_provider := {"provider_id":"dak-qualified-media-host","revision":"dak-media-v1","state":"qualified","capabilities":["render.composite","render.aces_transform","render.timeline_assembly","video.encode_mp4","video.mp4_probe","video.decode_check","artifact.sha256"]}
 make provider_set := {"schema":"dind.production-provider-set.v1","host":host_provider,"planner":planner_provider,"video":video_provider,"audio":audio_provider,"renderer":renderer_provider}
+make storyboard_dispatch := studio.prepare_prompt_storyboard_dispatch(
+    project,
+    "A lone courier discovers a blue signal over a storm-lit city and leaps from a rooftop.",
+    "Identity drift, broken anatomy, unstable camera axis.",
+    12,
+    3,
+    ["reference://lead-character-sheet"],
+    provider_set
+)
+assert(storyboard_dispatch[0] == "ok", "prompt must compile into a host storyboard dispatch")
+assert(storyboard_dispatch[1]["schema"] == "dind.host_dispatch.v1", "storyboard request must use the normal host dispatch contract")
+assert(storyboard_dispatch[1]["job_count"] == 2, "storyboard dispatch must include host preflight and semantic planning")
+assert(storyboard_dispatch[1]["jobs"][1]["operation"] == "planning.decompose_prompt_to_storyboard", "semantic storyboard planning must be an explicit host job")
+assert(storyboard_dispatch[1]["plan_is_not_execution"], "storyboard dispatch is not itself a generated storyboard")
+
 make workflow := {
     "schema":"dind.production-workflow.v1",
     "audio_mode":"full",

@@ -23,6 +23,9 @@ export craft advanced_capabilities() { yield advanced["studio_capabilities"]() }
 export craft prepare_prompt_to_storyboard(project, prompt_text, negative_prompt, duration_seconds, shot_count_hint, reference_assets) {
     yield advanced["build_prompt_to_storyboard_action"](project, prompt_text, negative_prompt, duration_seconds, shot_count_hint, reference_assets)
 }
+export craft prepare_prompt_storyboard_dispatch(project, prompt_text, negative_prompt, duration_seconds, shot_count_hint, reference_assets, provider_settings) {
+    yield advanced["prepare_prompt_storyboard_dispatch"](project, prompt_text, negative_prompt, duration_seconds, shot_count_hint, reference_assets, provider_settings)
+}
 export craft validate_prompt_storyboard(project, storyboard_result) { yield advanced["validate_storyboard_result"](project, storyboard_result) }
 export craft prepare_video_from_storyboard(project, storyboard_result, provider_settings, workflow_template) {
     yield advanced["prepare_video_from_storyboard_result"](project, storyboard_result, provider_settings, workflow_template)
