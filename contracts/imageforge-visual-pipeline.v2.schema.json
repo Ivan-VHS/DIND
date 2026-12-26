@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/DIND/blob/main/contracts/imageforge-visual-pipeline.v2.schema.json",
+  "title": "DIND ImageForge Visual Pipeline v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "catalog_id",
+    "profile",
+    "conditioning",
+    "creative_context",
+    "required_host_capabilities",
+    "execution_status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "dind.visual_generation_plan.v2"
+    },
+    "catalog_id": {
+      "const": "reaper.visual_catalog.v2"
+    },
+    "profile": {
+      "type": "object",
+      "required": [
+        "sampler",
+        "noise_schedule",
+        "precision",
+        "quantization",
+        "latent_decoder"
+      ],
+      "properties": {
+        "sampler": {
+          "enum": [
+            "default",
+            "dpmpp",
+            "euler",
+            "ddim",
+            "unipc"
+          ]
+        },
+        "noise_schedule": {
+          "enum": [
+            "default",
+            "cosine",
+            "karras"
+          ]
+        },
+        "precision": {
+          "enum": [
+            "fp32",
+            "fp16",
+            "bf16"
+          ]
+        },
+        "quantization": {
+          "enum": [
+            "none",
+            "int8",
+            "int4"
+          ]
+        },
+        "latent_decoder": {
+          "enum": [
+            "vae",
+            "tiled_vae"
+          ]
+        },
+        "distillation": {
+          "enum": [
+            "none",
+            "latent_consistency",
+            "turbo"
+          ]
+        },
+        "tile_size": {
+          "type": "integer",
+          "minimum": 128,
+          "maximum": 2048
+        },
+        "tile_overlap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        }
+      },
+      "additionalProperties": true
+    },
+    "conditioning": {
+      "type": "object",
+      "properties": {
+        "pose": {
+          "type": "string"
+        },
+        "depth": {
+          "type": "string"
+        },
+        "normal": {
+          "type": "string"
+        },
+        "edge": {
+          "type": "string"
+        },
+        "canny": {
+          "type": "string"
+        },
+        "segmentation": {
+          "type": "string"
+        },
+        "face_identity": {
+          "type": "string"
+        },
+        "expression": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "creative_context": {
+      "type": "object",
+      "required": [
+        "prompt",
+        "style_categories",
+        "visual_tags",
+        "reference_ids",
+        "identity_mode",
+        "identity_permission_ref"
+      ],
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "style_categories": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string"
+          }
+        },
+        "visual_tags": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference_ids": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string"
+          }
+        },
+        "identity_mode": {
+          "enum": [
+            "preserve",
+            "new_character",
+            "face_swap",
+            "expression_transfer"
+          ]
+        },
+        "identity_permission_ref": {
+          "type": "string"
+        }
+      }
+    },
+    "required_host_capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "execution_status": {
+      "enum": [
+        "HOST_ACTION_REQUIRED",
+        "HOST_EXTENSION_REQUIRED",
+        "COMPLETED_WITH_EVIDENCE"
+      ]
+    },
+    "automatic_publish": {
+      "const": false
+    }
+  }
+}
