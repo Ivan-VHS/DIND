@@ -55,7 +55,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
-          ref: 69496e8c7ef128cb3e95fd72a737522ac6038228
+          ref: bfb167dc50c78838354f6d28f822ddbd5ce60633
           path: .reaper-runtime
           persist-credentials: false
       - name: Set up Python
