@@ -1,6 +1,6 @@
 # DIND AI Production Studio 5.0
 
-> **Project Atlas:** [Production pipeline and module map](PROJECT_ATLAS.md)
+> **Project Atlas:** [Interactive module explorer](PROJECT_ATLAS.html) · [Architecture map](PROJECT_ATLAS.md)
 
 
 Reaper-native production control plane for AI anime, animation, cartoons and films.
