@@ -17,3 +17,9 @@ export craft build_vfx_and_look_plan(project, shot, grade) { yield studio["build
 export craft build_scene_sound_jobs(project, scene, audio) { yield studio["build_scene_sound_jobs"](project, scene, audio) }
 export craft build_master_plan(project, scenes, audio, delivery, shot_count) { yield studio["build_master_plan"](project, scenes, audio, delivery, shot_count) }
 export craft build_director_production_plan(request) { yield studio["build_director_production_plan"](request) }
+export craft visual_creator_version() { yield studio["visual_creator_version"]() }
+export craft visual_creator_capabilities() { yield studio["visual_creator_capabilities"]() }
+export craft validate_visual_brief(brief) { yield studio["validate_visual_brief"](brief) }
+export craft compose_visual_prompt(brief) { yield studio["compose_visual_prompt"](brief) }
+export craft build_visual_generation_job(brief) { yield studio["build_visual_generation_job"](brief) }
+export craft build_visual_asset_review(asset, expected) { yield studio["build_visual_asset_review"](asset, expected) }
