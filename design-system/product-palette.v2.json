@@ -1,0 +1,60 @@
+{
+  "schema": "ivhs.product-palette.v2",
+  "version": "2.0.0",
+  "product": "DIND",
+  "product_id": "dind",
+  "direction": "Cine Neon",
+  "default_appearance": "dark",
+  "semantic": {
+    "dark": {
+      "page": "#100D15",
+      "surface": "#1B1624",
+      "elevated": "#2A2135",
+      "text": "#F6F2FA",
+      "secondary": "#D8CDE4",
+      "muted": "#A69BB4",
+      "border": "#49415B",
+      "accent": "#C48CFF",
+      "accentHover": "#D8B4FF",
+      "onAccent": "#20132B",
+      "selection": "#432F5D",
+      "focus": "#D8B4FF",
+      "success": "#66CDA5",
+      "warning": "#E7B56A",
+      "danger": "#E17A64",
+      "info": "#80C6DF"
+    },
+    "light": {
+      "page": "#F7F4FA",
+      "surface": "#FFFFFF",
+      "elevated": "#EEE8F4",
+      "text": "#282033",
+      "secondary": "#4D425F",
+      "muted": "#6D627E",
+      "border": "#D5CBDF",
+      "accent": "#7650A8",
+      "accentHover": "#62418F",
+      "onAccent": "#FFFFFF",
+      "selection": "#E9DDF6",
+      "focus": "#7650A8",
+      "success": "#286B4E",
+      "warning": "#80570E",
+      "danger": "#A3473B",
+      "info": "#246A8C"
+    }
+  },
+  "geometry": {
+    "space_unit_px": 4,
+    "minimum_target_px": 44,
+    "focus_ring_px": 2,
+    "radius_control_px": 8,
+    "radius_card_px": 12,
+    "radius_panel_px": 16,
+    "radius_window_px": 20
+  },
+  "rules": [
+    "Cine Neon accents are for controls, navigation and production state chrome.",
+    "Shot art, generated frames, grade previews and timeline imagery must retain their authored colors.",
+    "Generation, approval, rendering and delivery states need explicit labels and never rely on hue alone."
+  ]
+}
