@@ -2,6 +2,10 @@
 
 Reaper-native production control plane for AI anime, animation, cartoons and films.
 
+## Project Atlas
+
+[Open the interactive project map](PROJECT_ATLAS.html) · [Machine-readable manifest](project-atlas/atlas.json) · [Builder and validation](tools/project_atlas.py)
+
 ## Source layout
 
 - `dind_studio.rpr` — stable public entry point.
