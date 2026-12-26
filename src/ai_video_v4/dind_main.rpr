@@ -16,6 +16,7 @@ import "dind_compositing.rpr" as compositing
 import "dind_anatomy.rpr" as anatomy
 import "dind_director.rpr" as director
 import "../ai_image_v1/dind_imageforge.rpr" as imageforge
+import "../ai_image_v1/dind_visual_intelligence.rpr" as visual
 
 export craft studio_version() {
     yield "DIND AI Video Engine 4.1.0"
@@ -179,4 +180,30 @@ export craft build_image_edit_job(project_id, target_id, target_role, source_ima
 
 export craft validate_imageforge_result(request, result) {
     yield imageforge["validate_imageforge_result"](request, result)
+}
+
+
+# Director-aware Visual Intelligence API shared with DIND Studio.
+export craft visual_intelligence_contract() {
+    yield visual["visual_intelligence_contract"]()
+}
+
+export craft compose_visual_prompt(shot, character_lock, profile) {
+    yield visual["compose_visual_prompt"](shot, character_lock, profile)
+}
+
+export craft build_visual_keyframe_job(project_id, project, shot, keyframe, character_lock, profile, model_id, approval_id) {
+    yield visual["build_visual_keyframe_job"](project_id, project, shot, keyframe, character_lock, profile, model_id, approval_id)
+}
+
+export craft evaluate_visual_quality(report) {
+    yield visual["evaluate_visual_quality"](report)
+}
+
+export craft build_visual_repair_plan(project_id, shot_id, report, approval_id) {
+    yield visual["build_visual_repair_plan"](project_id, shot_id, report, approval_id)
+}
+
+export craft build_visual_feedback_event(project_id, asset_id, model_id, seed, prompt, disposition, score, tags) {
+    yield visual["build_visual_feedback_event"](project_id, asset_id, model_id, seed, prompt, disposition, score, tags)
 }
