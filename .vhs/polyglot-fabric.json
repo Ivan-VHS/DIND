@@ -1,0 +1,35 @@
+{
+  "schema": "vhs.polyglot-fabric.v1",
+  "id": "DIND",
+  "name": "DIND · Animation and Production Fabric",
+  "lanes": [
+    {
+      "id": "python-production-tests",
+      "language": "Python",
+      "argv": [
+        "{python}",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "optional": false,
+      "timeout_seconds": 1200
+    },
+    {
+      "id": "python-tools-compile",
+      "language": "Python",
+      "argv": [
+        "{python}",
+        "-m",
+        "compileall",
+        "-q",
+        "tools"
+      ],
+      "optional": false,
+      "timeout_seconds": 300
+    }
+  ]
+}
