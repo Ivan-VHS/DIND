@@ -2,6 +2,7 @@
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
 import "ai_image_v1/dind_imageforge.rpr" as imageforge
+import "ai_image_v1/dind_visual_creator.rpr" as visual_creator
 
 export craft studio_version() {
     yield "5.0.0"
@@ -21,7 +22,11 @@ export craft studio_capabilities() {
         "final_sound_mix_picture_encode_mux_and_master_qc",
         "local_imageforge_text_to_image_and_image_editing",
         "local_imageforge_character_sheets_and_shot_keyframes",
-        "local_imageforge_artifact_provenance_and_review"
+        "local_imageforge_artifact_provenance_and_review",
+        "structured_visual_brief_and_prompt_composition",
+        "visual_art_direction_taxonomy",
+        "approval_bound_visual_generation_jobs",
+        "visual_asset_provenance_and_human_art_review"
     ]
 }
 
@@ -551,4 +556,30 @@ export craft build_image_edit_job(project_id, target_id, target_role, source_ima
 
 export craft validate_imageforge_result(request, result) {
     yield imageforge["validate_imageforge_result"](request, result)
+}
+
+
+# Structured visual art direction and generation work orders.
+export craft visual_creator_version() {
+    yield visual_creator["visual_creator_version"]()
+}
+
+export craft visual_creator_capabilities() {
+    yield visual_creator["visual_creator_capabilities"]()
+}
+
+export craft validate_visual_brief(brief) {
+    yield visual_creator["validate_visual_brief"](brief)
+}
+
+export craft compose_visual_prompt(brief) {
+    yield visual_creator["compose_visual_prompt"](brief)
+}
+
+export craft build_visual_generation_job(brief) {
+    yield visual_creator["build_visual_generation_job"](brief)
+}
+
+export craft build_visual_asset_review(asset, expected) {
+    yield visual_creator["build_visual_asset_review"](asset, expected)
 }
