@@ -1,0 +1,49 @@
+{
+  "schema": "vhs.polyglot-project.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/DIND",
+  "languages": [
+    {
+      "id": "reaper",
+      "role": "Canonical source language for product logic, project contracts and pipeline orchestration",
+      "maturity": "partial",
+      "extensions": [
+        ".rpr"
+      ],
+      "execution": "reaper-owned-runtime"
+    },
+    {
+      "id": "python",
+      "role": "Packaging metadata and supporting host-side tooling only",
+      "maturity": "tooling-only",
+      "extensions": [
+        ".py"
+      ],
+      "execution": "host-tooling"
+    }
+  ],
+  "interop": [
+    {
+      "id": "dind-host-adapter-v1",
+      "status": "contracted",
+      "purpose": "Explicit host FFI boundary for rendering, windowing, media codecs and provider execution",
+      "authority": "DIND host capability policy"
+    },
+    {
+      "id": "dind-project-contract-v1",
+      "status": "implemented",
+      "purpose": "Versioned project and render-job manifests with bounded evidence",
+      "authority": "DIND project core"
+    }
+  ],
+  "runtime": {
+    "execution": "on-demand",
+    "max_parallel_tasks": 4,
+    "auto_install_toolchains": false,
+    "always_on_processes": false,
+    "shell": false,
+    "unknown_toolchain": "blocked",
+    "source_container": "vhs.loom.v1"
+  },
+  "tasks": []
+}
