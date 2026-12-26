@@ -58,6 +58,24 @@
             "depends_on": [
               "reaper-plan-check"
             ]
+          },
+          {
+            "id": "python-source-compile",
+            "command": [
+              "python",
+              "-m",
+              "compileall",
+              "-q",
+              "tools",
+              "tests"
+            ]
+          },
+          {
+            "id": "python-contract-validation",
+            "command": [
+              "python",
+              "tools/validate.py"
+            ]
           }
         ]
       }
