@@ -8,6 +8,10 @@ Reaper-native production control plane for AI anime, animation, cartoons and fil
 - `src/dind_studio.rpr` — production orchestration and typed work-order plans.
 - `tests/test_dind_studio.rpr` — acceptance fixture for the complete production plan.
 
+## Visual intelligence v1
+
+DIND now exposes a director-aware Reaper module for structured art direction, character-locked keyframe prompts, deterministic frame seeds, visual quality gates, bounded repair plans and curated feedback events. See [Visual Intelligence v1](docs/VISUAL_INTELLIGENCE_V1.md). Quality reports still require a configured vision-QC provider or human review; feedback does not silently retrain model weights.
+
 ## Production pipeline
 
 1. Director profile and dramatic intent.
