@@ -21,7 +21,8 @@ jobs:
         with:
           # PR merge refs may not exist while GitHub recomputes mergeability.
           # Validate the exact PR head instead of checking out a stale merge SHA.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -39,17 +40,22 @@ jobs:
     name: Reaper source and delivery profile checks
     runs-on: ubuntu-latest
     steps:
+      - name: Configure DIND SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
       - name: Checkout DIND PR head
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           path: DIND
           persist-credentials: false
+      - name: Configure Reaper SHA-1 Git object format
+        run: git config --global init.defaultObjectFormat sha1
       - name: Checkout pinned Reaper runtime
         uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
-          ref: 69496e8c7ef128cb3e95fd72a737522ac6038228
+          ref: 10ac625c8c1e30da4801ac21d0946afff11193d1
           path: .reaper-runtime
           persist-credentials: false
       - name: Set up Python

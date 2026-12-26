@@ -122,7 +122,7 @@ def validate_manifest(manifest: dict[str, Any]) -> None:
         if not isinstance(keyframes, list) or len(keyframes) < 2:
             raise PipelineError(f"{sid}: at least first and last keyframes are required")
         if keyframes[0].get("id") != "first" or keyframes[-1].get("id") != "last":
-            raise PipelineError(f"{sid}: keyframes must begin with id=first and end with id=last")
+            raise PipelineError(f"{sid}: keyframes must include at least two ordered endpoints: first and last keyframes (id=first, id=last)")
         for keyframe in keyframes:
             require_text(keyframe.get("id"), f"{sid}.keyframes[].id")
             require_text(keyframe.get("prompt"), f"{sid}.keyframes[{keyframe.get('id')}].prompt")

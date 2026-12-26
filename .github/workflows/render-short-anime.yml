@@ -24,7 +24,7 @@ jobs:
       - name: Checkout selected DIND revision
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.ref_name }}
           persist-credentials: false
 
       - name: Check local render host
