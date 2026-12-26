@@ -37,7 +37,7 @@ flowchart LR
 | Project and story contracts | [`contracts`](contracts) | Project, scene, shot, character, motion and delivery schemas. |
 | AI image/video engines | [`src/ai_video_v4/dind_main.rpr`](src/ai_video_v4/dind_main.rpr) | Prompt-to-video planning, storyboard validation and provider-neutral job graphs. |
 | Production pipeline | [`pipeline`](pipeline) · [`story`](story) · [`timeline`](timeline) · [`generation`](generation) · [`animation`](animation) | Coordinate scene coverage, shot sequencing, keyframes, motion and dependent chunks. |
-| Post-production | [`compositing`](compositing) · [`render`](render) · [`src/dind_audio_delivery.rpr`](src/dind_audio_delivery.rpr) | VFX, compositing, grade, audio delivery, encode and mux plans. |
+| Post-production | [`compositing`](compositing) · [`render`](render) · [(removed from the product map)](src/dind_audio_delivery.rpr) | VFX, compositing, grade, audio delivery, encode and mux plans. |
 | Host adapter boundary | [`src/dind_host_contract.rpr`](src/dind_host_contract.rpr) · [`integrations`](integrations) | Permissioned provider execution, media transfer, polling, cancellation and artifact retrieval. |
 | Acceptance and QC | [`tests/test_dind_studio.rpr`](tests/test_dind_studio.rpr) · [`tests/test_dind_ai_video_v4.rpr`](tests/test_dind_ai_video_v4.rpr) | Validate production plans and workflow contracts before host execution. |
 
