@@ -37,7 +37,7 @@ flowchart LR
 | Project and story contracts | [`contracts`](contracts) | Project, scene, shot, character, motion and delivery schemas. |
 | AI image/video engines | [`src/ai_video_v4/dind_main.rpr`](src/ai_video_v4/dind_main.rpr) | Prompt-to-video planning, storyboard validation and provider-neutral job graphs. |
 | Production pipeline | [`pipeline`](pipeline) · [`story`](story) · [`timeline`](timeline) · [`generation`](generation) · [`animation`](animation) | Coordinate scene coverage, shot sequencing, keyframes, motion and dependent chunks. |
-| Post-production | [`compositing`](compositing) · [`render`](render) · [(removed from the product map)](src/dind_audio_delivery.rpr) | VFX, compositing, grade, audio delivery, encode and mux plans. |
+| Post-production | [`compositing`](compositing) · [`render`](render) · [`video pipeline`](src/dind_video_pipeline.rpr) | VFX, compositing, grade and video render/encode/mux plans. |
 | Host adapter boundary | [`src/dind_host_contract.rpr`](src/dind_host_contract.rpr) · [`integrations`](integrations) | Permissioned provider execution, media transfer, polling, cancellation and artifact retrieval. |
 | Acceptance and QC | [`tests/test_dind_studio.rpr`](tests/test_dind_studio.rpr) · [`tests/test_dind_ai_video_v4.rpr`](tests/test_dind_ai_video_v4.rpr) | Validate production plans and workflow contracts before host execution. |
 
@@ -49,10 +49,10 @@ The Host Adapter is responsible for validating provider capabilities, requiring 
 
 ## Cross-module contracts
 
-- **Director intent is explicit:** project profile, fps, dimensions, color space, scenes, shots, characters, grade, audio and delivery live in typed request data.
+- **Director intent is explicit:** project profile, fps, dimensions, color space, scenes, shots, characters, grade and delivery profiles live in typed request data.
 - **Identity is revision-locked:** character bibles, model sheets and invariants must remain attached to downstream shot and generation jobs.
 - **Generation is dependency-aware:** keyframes, inbetweens and video chunks must retain ordering and preceding-frame continuity.
-- **Post-production is planned, not presumed:** VFX, AOV, grade, sound, encode and mux actions need host capability and approval.
+- **Post-production is planned, not presumed:** VFX, AOV, grade, encode and mux actions need host capability and approval.
 - **QC gates are mandatory:** identity, anatomy, palette, camera axis and temporal consistency require evidence; a repair pass must be followed by re-QC.
 - **Artifacts are immutable evidence:** preserve checksums, source work order, provider version and QC outcome.
 
