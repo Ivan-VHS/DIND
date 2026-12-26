@@ -2,6 +2,7 @@
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
 import "ai_image_v1/dind_imageforge.rpr" as imageforge
+import "ai_image_v1/dind_visual_intelligence.rpr" as visual
 
 export craft studio_version() {
     yield "5.0.0"
@@ -21,7 +22,11 @@ export craft studio_capabilities() {
         "final_sound_mix_picture_encode_mux_and_master_qc",
         "local_imageforge_text_to_image_and_image_editing",
         "local_imageforge_character_sheets_and_shot_keyframes",
-        "local_imageforge_artifact_provenance_and_review"
+        "local_imageforge_artifact_provenance_and_review",
+        "director_aware_visual_prompt_compilation",
+        "character_locked_visual_keyframe_jobs",
+        "visual_quality_gates_and_bounded_repair",
+        "curated_visual_feedback_events"
     ]
 }
 
@@ -551,4 +556,30 @@ export craft build_image_edit_job(project_id, target_id, target_role, source_ima
 
 export craft validate_imageforge_result(request, result) {
     yield imageforge["validate_imageforge_result"](request, result)
+}
+
+
+# Director-aware Visual Intelligence API.
+export craft visual_intelligence_contract() {
+    yield visual["visual_intelligence_contract"]()
+}
+
+export craft compose_visual_prompt(shot, character_lock, profile) {
+    yield visual["compose_visual_prompt"](shot, character_lock, profile)
+}
+
+export craft build_visual_keyframe_job(project_id, project, shot, keyframe, character_lock, profile, model_id, approval_id) {
+    yield visual["build_visual_keyframe_job"](project_id, project, shot, keyframe, character_lock, profile, model_id, approval_id)
+}
+
+export craft evaluate_visual_quality(report) {
+    yield visual["evaluate_visual_quality"](report)
+}
+
+export craft build_visual_repair_plan(project_id, shot_id, report, approval_id) {
+    yield visual["build_visual_repair_plan"](project_id, shot_id, report, approval_id)
+}
+
+export craft build_visual_feedback_event(project_id, asset_id, model_id, seed, prompt, disposition, score, tags) {
+    yield visual["build_visual_feedback_event"](project_id, asset_id, model_id, seed, prompt, disposition, score, tags)
 }
