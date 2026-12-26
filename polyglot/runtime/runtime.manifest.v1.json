@@ -1,0 +1,70 @@
+{
+  "schema": "ivhs.polyglot-runtime-fabric.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/DIND",
+  "language_surfaces": [
+    {
+      "id": "python-host-tools",
+      "language": "Python",
+      "maturity": "implemented",
+      "source_evidence": [
+        "pyproject.toml",
+        "tools/validate.py",
+        "tests"
+      ]
+    },
+    {
+      "id": "reaper-project-contracts",
+      "language": "Reaper (.rpr)",
+      "maturity": "adapter",
+      "source_evidence": [
+        "main.rpr",
+        "DIND.rpr",
+        "director.rpr"
+      ]
+    }
+  ],
+  "policy": {
+    "max_parallel_checks": 4,
+    "default_restart": "on-failure",
+    "max_restarts": 3,
+    "restart_delay_seconds": 1,
+    "shell": false,
+    "unknown_services": "deny"
+  },
+  "checks": [
+    {
+      "id": "python-host-validation",
+      "language": "Python",
+      "steps": [
+        [
+          "python",
+          "tools/assemble_source_bundle.py",
+          "--extract"
+        ],
+        [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "tools",
+          "tests"
+        ],
+        [
+          "python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-v"
+        ],
+        [
+          "python",
+          "tools/validate.py"
+        ]
+      ]
+    }
+  ],
+  "services": []
+}
