@@ -1,0 +1,63 @@
+{
+  "schema": "vhs.polyglot-mesh.peer.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/DIND",
+  "runtimes": [
+    {
+      "id": "javascript",
+      "language": "JavaScript / Node.js",
+      "probe_any": [
+        [
+          "node",
+          "--version"
+        ]
+      ],
+      "max_parallel": 2,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "smoke.js": "console.log(\"vhs-polyglot-mesh: javascript online\");\n"
+          },
+          "source_file": "smoke.js",
+          "steps": [
+            [
+              "{toolchain}",
+              "{source}"
+            ]
+          ],
+          "timeout_ms": 15000
+        }
+      }
+    },
+    {
+      "id": "python",
+      "language": "Python",
+      "probe_any": [
+        [
+          "python3",
+          "--version"
+        ],
+        [
+          "python",
+          "--version"
+        ]
+      ],
+      "max_parallel": 2,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "smoke.py": "print(\"vhs-polyglot-mesh: python online\")\n"
+          },
+          "source_file": "smoke.py",
+          "steps": [
+            [
+              "{toolchain}",
+              "{source}"
+            ]
+          ],
+          "timeout_ms": 15000
+        }
+      }
+    }
+  ]
+}
