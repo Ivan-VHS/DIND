@@ -2,6 +2,7 @@
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
 import "ai_image_v1/dind_imageforge.rpr" as imageforge
+import "ai_image_v2/dind_visual_forge.rpr" as visualforge
 
 export craft studio_version() {
     yield "5.0.0"
@@ -21,7 +22,12 @@ export craft studio_capabilities() {
         "final_sound_mix_picture_encode_mux_and_master_qc",
         "local_imageforge_text_to_image_and_image_editing",
         "local_imageforge_character_sheets_and_shot_keyframes",
-        "local_imageforge_artifact_provenance_and_review"
+        "local_imageforge_artifact_provenance_and_review",
+        "visual_catalog_v2_and_semantic_prompt_composition",
+        "diffusion_sampler_and_latent_render_pipeline_planning",
+        "multimodal_pose_depth_edge_and_identity_conditioning",
+        "pbr_material_camera_and_color_management_profiles",
+        "restoration_super_resolution_and_visual_qc_gates"
     ]
 }
 
@@ -551,4 +557,29 @@ export craft build_image_edit_job(project_id, target_id, target_role, source_ima
 
 export craft validate_imageforge_result(request, result) {
     yield imageforge["validate_imageforge_result"](request, result)
+}
+
+
+export craft visual_forge_contract() {
+    yield visualforge["visual_forge_contract"]()
+}
+
+export craft visual_catalog_reference() {
+    yield visualforge["visual_catalog_reference"]()
+}
+
+export craft validate_visual_brief(brief) {
+    yield visualforge["validate_visual_brief"](brief)
+}
+
+export craft validate_visual_pipeline_profile(profile) {
+    yield visualforge["validate_visual_pipeline_profile"](profile)
+}
+
+export craft build_visual_generation_plan(project_id, target_id, target_role, request, brief, profile, approval_id) {
+    yield visualforge["compile_visual_generation_plan"](project_id, target_id, target_role, request, brief, profile, approval_id)
+}
+
+export craft validate_visual_generation_candidate(expected, job_response) {
+    yield visualforge["validate_visual_generation_candidate"](expected, job_response)
 }

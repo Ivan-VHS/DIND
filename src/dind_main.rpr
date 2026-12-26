@@ -146,3 +146,29 @@ export craft health_contract() {
         "generic_provider": "generic.async.http.v1"
     }
 }
+
+
+# Visual Forge v2 is exposed by the advanced image/video engine.
+export craft visual_forge_contract() {
+    yield advanced["visual_forge_contract"]()
+}
+
+export craft visual_catalog_reference() {
+    yield advanced["visual_catalog_reference"]()
+}
+
+export craft validate_visual_brief(brief) {
+    yield advanced["validate_visual_brief"](brief)
+}
+
+export craft validate_visual_pipeline_profile(profile) {
+    yield advanced["validate_visual_pipeline_profile"](profile)
+}
+
+export craft build_visual_generation_plan(project_id, target_id, target_role, request, brief, profile, approval_id) {
+    yield advanced["build_visual_generation_plan"](project_id, target_id, target_role, request, brief, profile, approval_id)
+}
+
+export craft validate_visual_generation_candidate(expected, job_response) {
+    yield advanced["validate_visual_generation_candidate"](expected, job_response)
+}
