@@ -4,7 +4,7 @@ Reaper-native production control plane for AI anime, animation, cartoons and fil
 
 ## Project Atlas
 
-[Open the interactive project map](PROJECT_ATLAS.html) · [Machine-readable manifest](project-atlas/atlas.json) · [Builder and validation](tools/project_atlas.py)
+[Open the interactive project map](https://cdn.jsdelivr.net/gh/Ivan-VHS/DIND@main/PROJECT_ATLAS.html) · [Machine-readable manifest](project-atlas/atlas.json) · [Builder and validation](tools/project_atlas.py)
 
 ## Project Atlas
 
