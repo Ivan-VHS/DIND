@@ -66,3 +66,10 @@ jobs:
         run: |
           python -m reaper --check examples/short_anime.rpr
           python -m reaper --check examples/audio_export.rpr
+      - name: Validate and execute DIND Visual Intelligence
+        working-directory: DIND
+        run: |
+          python -m reaper --check src/ai_image_v1/dind_visual_intelligence.rpr
+          python -m reaper --check tests/test_dind_visual_intelligence.rpr
+          python -m reaper tests/test_dind_visual_intelligence.rpr | tee dind-visual-intelligence.txt
+          grep -qx "DIND_VISUAL_INTELLIGENCE_V1_OK" dind-visual-intelligence.txt
