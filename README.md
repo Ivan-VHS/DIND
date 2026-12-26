@@ -122,3 +122,10 @@ See [Short Anime Host Adapter](docs/SHORT_ANIME_HOST_ADAPTER.md) for setup and c
 
 
 A Windows self-hosted GPU runner is supported by `.github/workflows/render-short-anime-windows.yml` (ComfyUI + FFmpeg + VentuSample WAV). See the setup guide for Windows paths and runner labels.
+## Repository Atlas
+
+A generated map of the product surfaces, module roots, architecture registries, entry points, tests and CI delivery paths.
+
+Run `python tools/repository_atlas.py` to create `ATLAS.html` (interactive dashboard) and `ATLAS.md` (GitHub-renderable map). Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
+
+The **Repository Atlas** GitHub Actions workflow publishes both reports as a downloadable artifact on pushes to `main`; it can also be started manually from Actions.
