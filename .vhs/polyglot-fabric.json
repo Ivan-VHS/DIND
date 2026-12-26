@@ -30,6 +30,20 @@
       ],
       "optional": false,
       "timeout_seconds": 300
+    },
+    {
+      "id": "reaper-dsl-check",
+      "language": "Reaper",
+      "argv": [
+        "reaper",
+        "--check",
+        "tests/smoke.rpr"
+      ],
+      "requires": [
+        "reaper"
+      ],
+      "optional": true,
+      "timeout_seconds": 180
     }
   ]
 }
