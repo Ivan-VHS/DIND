@@ -1,0 +1,39 @@
+{
+  "schema": "polyglot-nexus.project.v1",
+  "version": 1,
+  "project": {
+    "id": "dind",
+    "repository": "Ivan-VHS/DIND"
+  },
+  "role": "Reaper-native AI production control plane, deterministic work orders and approved media-host adapter integration",
+  "execution_boundary": "host-user-space; generation, external providers, media rendering and publishing require explicit host approval",
+  "supervisor": "Ivan-VHS/DAK/tools/polyglot_nexus.py",
+  "source_container": ".pnx",
+  "transport": "polyglot-nexus.json.v1",
+  "languages": [
+    {
+      "id": "reaper",
+      "maturity": "confirmed",
+      "adapter": "nexus.reaper.v1",
+      "evidence": "The public production entry points and work-order logic are Reaper .rpr modules."
+    },
+    {
+      "id": "python3",
+      "maturity": "confirmed",
+      "adapter": "nexus.python3.v1",
+      "evidence": "The repository documents Python host adapters for provider dispatch, media processing and QC."
+    }
+  ],
+  "integration_status": "manifest-declared; native build graphs remain project-owned",
+  "policy": {
+    "kernel_execution": false,
+    "implicit_ffi": false,
+    "network_access": "host-policy",
+    "max_parallel_cells": 4
+  },
+  "notes": [
+    "The maturity value records evidence in this repository and is not a claim of universal compiler/runtime availability.",
+    "A language adapter must be installed and discoverable on the host before its cells can execute.",
+    "The existing project compiler, runtime, build graph and domain ownership remain authoritative."
+  ]
+}
