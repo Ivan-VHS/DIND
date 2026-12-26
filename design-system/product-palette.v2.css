@@ -1,0 +1,39 @@
+/* IVHS Product Palette v2 — DIND / Cine Neon. */
+:root,[data-product-theme="dark"]{color-scheme:dark;
+  --ivhs-page:#100D15;
+  --ivhs-surface:#1B1624;
+  --ivhs-elevated:#2A2135;
+  --ivhs-text:#F6F2FA;
+  --ivhs-secondary:#D8CDE4;
+  --ivhs-muted:#A69BB4;
+  --ivhs-border:#49415B;
+  --ivhs-accent:#C48CFF;
+  --ivhs-accent-hover:#D8B4FF;
+  --ivhs-on-accent:#20132B;
+  --ivhs-selection:#432F5D;
+  --ivhs-focus:#D8B4FF;
+  --ivhs-success:#66CDA5;
+  --ivhs-warning:#E7B56A;
+  --ivhs-danger:#E17A64;
+  --ivhs-info:#80C6DF;
+  --ivhs-space-unit:4px;--ivhs-radius-control:8px;--ivhs-radius-card:12px;--ivhs-radius-panel:16px;--ivhs-radius-window:20px;--ivhs-target-min:44px;--ivhs-focus-width:2px}
+[data-product-theme="light"]{color-scheme:light;
+  --ivhs-page:#F7F4FA;
+  --ivhs-surface:#FFFFFF;
+  --ivhs-elevated:#EEE8F4;
+  --ivhs-text:#282033;
+  --ivhs-secondary:#4D425F;
+  --ivhs-muted:#6D627E;
+  --ivhs-border:#D5CBDF;
+  --ivhs-accent:#7650A8;
+  --ivhs-accent-hover:#62418F;
+  --ivhs-on-accent:#FFFFFF;
+  --ivhs-selection:#E9DDF6;
+  --ivhs-focus:#7650A8;
+  --ivhs-success:#286B4E;
+  --ivhs-warning:#80570E;
+  --ivhs-danger:#A3473B;
+  --ivhs-info:#246A8C;
+  --ivhs-space-unit:4px;--ivhs-radius-control:8px;--ivhs-radius-card:12px;--ivhs-radius-panel:16px;--ivhs-radius-window:20px;--ivhs-target-min:44px;--ivhs-focus-width:2px}
+:focus-visible{outline:2px solid var(--ivhs-focus);outline-offset:2px}::selection{background:var(--ivhs-selection);color:var(--ivhs-text)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

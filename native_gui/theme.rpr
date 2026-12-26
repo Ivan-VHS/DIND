@@ -1,21 +1,21 @@
 import "../studio/brand.rpr" as brand
 
 # Native RGUI palette values. Colors are transferred as #RRGGBB strings;
-# the native provider maps them to the Reaper GUI Builder's uint32 theme fields.
+# the native provider maps them to Reaper GUI Builder uint32 theme fields.
 export craft native_theme() {
     yield [
         "dind.native-theme.v1",
-        ["canvas", "#080808"],
-        ["surface", "#151515"],
-        ["elevated", "#202020"],
-        ["text", "#FFFFFF"],
-        ["muted", "#A7A7A7"],
-        ["accent", "#F4D21F"],
-        ["border", "#363636"],
-        ["button-text", "#080808"],
-        ["danger", "#D64A4A"],
-        ["success", "#80C995"],
-        ["warning", "#E6AB55"]
+        ["canvas", "#100D15"],
+        ["surface", "#1B1624"],
+        ["elevated", "#2A2135"],
+        ["text", "#F6F2FA"],
+        ["muted", "#A69BB4"],
+        ["accent", "#C48CFF"],
+        ["border", "#49415B"],
+        ["button-text", "#20132B"],
+        ["danger", "#E17A64"],
+        ["success", "#66CDA5"],
+        ["warning", "#E7B56A"]
     ]
 }
 
