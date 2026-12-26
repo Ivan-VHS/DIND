@@ -21,7 +21,7 @@ jobs:
         with:
           # PR merge refs may not exist while GitHub recomputes mergeability.
           # Validate the exact PR head instead of checking out a stale merge SHA.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -44,7 +44,7 @@ jobs:
       - name: Checkout DIND PR head
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           path: DIND
           persist-credentials: false
       - name: Checkout pinned Reaper runtime
