@@ -1,1 +1,55 @@
-{"schema":"dind.duckmedia_host.v1","version":1,"owner":"DIND","engine_owner":"Duck","engine_repository":"Ivan-VHS/DAK","engine_abi":1,"execution":"permissioned_host_adapter","operations":["probe","demux","decode","encode","mux","transcode","playback-preview"],"path_scope":"selected_project_root","untrusted_media":"sandboxed_probe_and_decode","plugin_loading":"explicit_allowlist","completion_requires":["output_asset","sha256","engine_version","codec_id","container_id","validation_evidence"],"current_native_formats":["riff-wave-pcm","yuv4mpeg2-yuv420p"],"not_implemented_by_current_engine":["mp4","mov","mkv","h264","hevc","av1","aac","mp3","opus","flac"],"source_policy":"Reaper .rpr for application logic; native codecs remain in Duck host library"}
+{
+  "schema": "dind.duckmedia_host.v1",
+  "version": 1,
+  "owner": "DIND",
+  "engine_owner": "Duck",
+  "engine_repository": "Ivan-VHS/DAK",
+  "engine_abi": 1,
+  "execution": "permissioned_host_adapter",
+  "operations": [
+    "probe",
+    "demux",
+    "decode",
+    "encode",
+    "mux",
+    "transcode",
+    "playback-preview"
+  ],
+  "path_scope": "selected_project_root",
+  "untrusted_media": "sandboxed_probe_and_decode",
+  "plugin_loading": "explicit_allowlist",
+  "completion_requires": [
+    "output_asset",
+    "sha256",
+    "engine_version",
+    "codec_id",
+    "container_id",
+    "validation_evidence",
+    "strict_container_validation",
+    "monotonic_clock_epoch"
+  ],
+  "current_native_formats": [
+    "riff-wave-pcm",
+    "yuv4mpeg2-yuv420p"
+  ],
+  "not_implemented_by_current_engine": [
+    "mp4",
+    "mov",
+    "mkv",
+    "h264",
+    "hevc",
+    "av1",
+    "aac",
+    "mp3",
+    "opus",
+    "flac"
+  ],
+  "source_policy": "Reaper .rpr for application logic; native codecs remain in Duck host library",
+  "minimum_engine_version": "0.1.1",
+  "adapter_requirements": {
+    "truncated_input": "reject_as_invalid_media",
+    "unsupported_chroma": "reject_as_unsupported",
+    "clock_regression": "reject_and_report",
+    "plugin_loading": "registered_allowlist_only"
+  }
+}
