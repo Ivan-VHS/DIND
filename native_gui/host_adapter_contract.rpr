@@ -7,11 +7,20 @@ export craft adapter_requirements() {
         ["render", "begin_frame, draw_component and present preserve RGUI paint order"],
         ["input", "poll_event emits bounded, sequenced, surface-scoped events"],
         ["dispatch", "dispatch_action accepts only registered action IDs from the DIND manifest"],
-        ["display", "explicit display capability required; no display-mode writes"],
-        ["accessibility", "accessible names and keyboard focus must reach platform accessibility APIs"],
-        ["DPI", "logical-pixel geometry is mapped to current monitor scale"],
-        ["lifecycle", "window close, host failure and revoked capability release all surfaces"],
-        ["security", "no arbitrary command execution, path mutation or credential export"]
+        ["animation-panel", "Render all five groups and 50 icon buttons from native_gui/scene.rpr with accessible names and focus state."],
+        ["animation-dispatch", "Validate dind.animation-command.v1 and route only the declared capability for its action ID."],
+        ["playback", "Forward/reverse playback, frame stepping, loop bounds and rational FPS pacing use integer frame positions."],
+        ["onion-skin", "Previous/next drawing counts, opacity limits, tint selection and enabled state update the frame viewer."],
+        ["drawing", "Pencil, antialiased brush, eraser, fill, line/Bezier, rectangle, lasso, move and rotate operate on a native raster surface."],
+        ["layers", "Layer add/delete/merge, visibility, lock, alpha lock, blend mode and groups mutate project state and create undo records."],
+        ["history", "Every destructive edit is undoable; redo is invalidated after a new branch of edits."],
+        ["repeat", "Press/release repeat is bounded, begins after its declared delay and stops on release, focus loss, close or failure."],
+        ["export", "Sequence/video exports return queued/completed status with job IDs, paths, checksums and probe evidence."],
+        ["display", "Explicit display capability required; no display-mode writes"],
+        ["accessibility", "Accessible names and keyboard focus must reach platform accessibility APIs"],
+        ["DPI", "Logical-pixel geometry is mapped to current monitor scale"],
+        ["lifecycle", "Window close, host failure and revoked capability release all surfaces"],
+        ["security", "No arbitrary command execution, path mutation or credential export"]
     ]
 }
 
@@ -21,8 +30,10 @@ export craft adapter_qualification_gates() {
         ["G1", "RGUI host ABI and capability validation pass."],
         ["G2", "Window create/close, render and failure cleanup pass on target OS."],
         ["G3", "Pointer, keyboard, focus, resize, DPI and accessibility tests pass."],
-        ["G4", "All UI actions map to DIND's registered action catalogue."],
-        ["G5", "Long-running playback and timeline interaction pass frame-pacing tests."]
+        ["G4", "All 50 animation actions map to DIND's declared command and capability catalogues."],
+        ["G5", "Raster tools, layer composition, undo/redo and playback pass deterministic tests."],
+        ["G6", "Frame stepping and repeat lifecycle pass frame-pacing and focus-loss tests."],
+        ["G7", "Sequence/video export returns verified output evidence and passes media probes."]
     ]
 }
 
@@ -31,5 +42,5 @@ export craft adapter_present_in_repository() {
 }
 
 export craft adapter_readiness() {
-    yield ["external-adapter-required", "The DIND repository contains the Reaper scene and FFI contract, not a compiled OS window provider."]
+    yield ["external-adapter-required", "The DIND repository contains the Reaper scene and FFI contract, not a compiled OS window provider or native raster engine."]
 }
