@@ -7,7 +7,7 @@ make capabilities := dind["execute"]("studio.capabilities", {})
 assert(size(capabilities) >= 10, "single facade exposes the Studio capability registry")
 
 make contract := dind["execute"]("imageforge.contract", {})
-assert(kind(contract) == "record", "single facade exposes ImageForge contract")
+assert(size(contract) > 0, "single facade exposes ImageForge contract")
 make image_capabilities := dind["execute"]("imageforge.capabilities", {})
 assert(size(image_capabilities) > 0, "single facade exposes ImageForge capabilities")
 
