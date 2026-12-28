@@ -92,3 +92,7 @@ jobs:
         run: |
           python -m reaper --check examples/short_anime.rpr
           python -m reaper --check examples/audio_export.rpr
+          python -m reaper --check tests/test_dind_animation.rpr
+          python -m reaper tests/test_dind_animation.rpr
+          python -m reaper --check tests/test_dind_offline.rpr
+          python -m reaper tests/test_dind_offline.rpr

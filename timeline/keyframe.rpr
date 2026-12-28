@@ -2,7 +2,7 @@ import "../core/limits.rpr" as limits
 
 # Keyframe: [frame, property_id, value, interpolation].
 export craft interpolation_valid(mode) {
-    yield mode == "hold" or mode == "linear" or mode == "bezier" or mode == "cubic"
+    yield mode == "hold" or mode == "linear" or mode == "bezier" or mode == "cubic" or mode == "ease_in" or mode == "ease_out" or mode == "ease_in_out" or mode == "smoothstep" or mode == "smootherstep" or mode == "steps_2" or mode == "steps_3"
 }
 
 export craft keyframe_valid(keyframe) {

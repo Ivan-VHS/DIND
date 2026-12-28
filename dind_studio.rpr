@@ -17,3 +17,34 @@ export craft build_vfx_and_look_plan(project, shot, grade) { yield studio["build
 export craft build_scene_sound_jobs(project, scene, audio) { yield studio["build_scene_sound_jobs"](project, scene, audio) }
 export craft build_master_plan(project, scenes, audio, delivery, shot_count) { yield studio["build_master_plan"](project, scenes, audio, delivery, shot_count) }
 export craft build_director_production_plan(request) { yield studio["build_director_production_plan"](request) }
+
+
+# Public animation-core exports.
+export craft evaluate_animation_curve(amount, curve_id) { yield studio["evaluate_animation_curve"](amount, curve_id) }
+export craft interpolate_animation_value(left, right, amount, curve_id) { yield studio["interpolate_animation_value"](left, right, amount, curve_id) }
+export craft validate_animation_keyframe_track(keyframes, property_id) { yield studio["validate_animation_keyframe_track"](keyframes, property_id) }
+export craft evaluate_animation_keyframes(keyframes, frame) { yield studio["evaluate_animation_keyframes"](keyframes, frame) }
+export craft build_animation_inbetweens(keyframes) { yield studio["build_animation_inbetweens"](keyframes) }
+export craft sample_animation_keyframes(keyframes, start_frame, end_frame) { yield studio["sample_animation_keyframes"](keyframes, start_frame, end_frame) }
+export craft build_animation_exposure_sheet(fps_num, fps_den, start_frame, end_frame, tracks) { yield studio["build_animation_exposure_sheet"](fps_num, fps_den, start_frame, end_frame, tracks) }
+export craft validate_animation_exposure_sheet(start_frame, end_frame, tracks) { yield studio["validate_animation_exposure_sheet"](start_frame, end_frame, tracks) }
+export craft build_animation_exposures(drawing_ids, start_frame, end_frame, cadence, layer_id) { yield studio["build_animation_exposures"](drawing_ids, start_frame, end_frame, cadence, layer_id) }
+export craft animation_exposure_at_frame(sheet, frame) { yield studio["animation_exposure_at_frame"](sheet, frame) }
+export craft build_onion_skin_window(current_frame, start_frame, end_frame, before_count, after_count, step) { yield studio["build_onion_skin_window"](current_frame, start_frame, end_frame, before_count, after_count, step) }
+export craft build_onion_skin_exposure_refs(sheet, layer_id, current_frame, before_count, after_count, step) { yield studio["build_onion_skin_exposure_refs"](sheet, layer_id, current_frame, before_count, after_count, step) }
+export craft sample_camera_transform(tracks, frame) { yield studio["sample_camera_transform"](tracks, frame) }
+export craft build_lipsync_exposure_sheet(cues, fps_num, fps_den, layer_id) { yield studio["build_lipsync_exposure_sheet"](cues, fps_num, fps_den, layer_id) }
+export craft build_animatic_edit_timeline(shots, fps_num, fps_den) { yield studio["build_animatic_edit_timeline"](shots, fps_num, fps_den) }
+export craft validate_compositing_layer_stack(layers) { yield studio["validate_compositing_layer_stack"](layers) }
+export craft reorder_compositing_layer(layers, from_index, to_index) { yield studio["reorder_compositing_layer"](layers, from_index, to_index) }
+export craft set_compositing_layer_visibility(layers, layer_id, visible) { yield studio["set_compositing_layer_visibility"](layers, layer_id, visible) }
+export craft set_compositing_layer_opacity(layers, layer_id, opacity) { yield studio["set_compositing_layer_opacity"](layers, layer_id, opacity) }
+export craft composite_rgba_pixel(backdrop, source, opacity, blend_mode) { yield studio["composite_rgba_pixel"](backdrop, source, opacity, blend_mode) }
+export craft composite_rgba_pixel_stack(layers) { yield studio["composite_rgba_pixel_stack"](layers) }
+
+
+# Strict offline-inference public API.
+export craft offline_inference_policy() { yield studio["offline_inference_policy"]() }
+export craft offline_inference_backends() { yield studio["offline_inference_backends"]() }
+export craft validate_offline_model(model) { yield studio["validate_offline_model"](model) }
+export craft compile_offline_inference(project, model, frames, profile, approval_id) { yield studio["compile_offline_inference"](project, model, frames, profile, approval_id) }

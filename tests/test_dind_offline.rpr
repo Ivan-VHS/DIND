@@ -1,0 +1,67 @@
+# DIND 5.2 strict-offline inference manifest acceptance.
+import "../dind_studio.rpr" as dind
+
+make project := {
+    "project_id": "offline-demo",
+    "project_root": "D:/DIND/projects/offline-demo"
+}
+make model := {
+    "model_id": "local-anime",
+    "backend": "reaper.imageforge.diffusers.safetensors",
+    "format": "diffusers-safetensors",
+    "model_store": "D:/Models/ImageForge",
+    "lock_file": ".dind-model-lock.json"
+}
+make profile := {
+    "device": "auto",
+    "low_vram": true,
+    "output_dir": "runs/offline-sequence",
+    "base_seed": 5000,
+    "seed_stride": 13,
+    "width": 1024,
+    "height": 1024,
+    "steps": 32,
+    "guidance_scale": 6.5,
+    "scheduler": "dpmpp",
+    "strength": 0.55
+}
+make frames := [
+    {
+        "frame_index": 0, "frame_id": "key_0000", "task": "text2img",
+        "prompt": "Canonical hero pose, full-body anime model keyframe.",
+        "negative_prompt": "identity drift, malformed hands, watermark",
+        "source_image": "", "mask": "", "control_image": "",
+        "strength": 0.55, "lora": ""
+    },
+    {
+        "frame_index": 1, "frame_id": "douga_0001", "task": "img2img",
+        "prompt": "The same hero shifts weight into the next in-between pose.",
+        "negative_prompt": "face drift, costume change, malformed hands",
+        "source_image": "@previous", "mask": "", "control_image": "",
+        "strength": 0.35, "lora": ""
+    }
+]
+make backend := dind.offline_inference_backends()
+assert(backend[0]["status"] == "implemented", "only the installed local backend is advertised")
+assert(backend[0]["weight_format"] == "Diffusers directory with Safetensors weights", "weight format must be explicit")
+make policy := dind.offline_inference_policy()
+assert(policy["network_access"] == false, "network must be disabled")
+assert(policy["telemetry"] == false and policy["api_keys"] == false, "telemetry and API keys must be disabled")
+make checked_model := dind.validate_offline_model(model)
+assert(checked_model[0] == "OK", "local Diffusers/Safetensors model must pass")
+make plan := dind.compile_offline_inference(project, model, frames, profile, "approval-offline-001")
+assert(plan[0] == "PLAN_READY", "valid offline frame request must compile")
+assert(plan[1]["execution_status"] == "READY_FOR_LOCAL_EXECUTION_NOT_EXECUTED", "manifest creation must not claim inference ran")
+assert(plan[1]["frames"][0]["seed"] == 5000, "first frame seed must be stable")
+assert(plan[1]["frames"][1]["seed"] == 5013, "second frame seed must follow the configured stride")
+assert(plan[1]["frames"][1]["source_image"] == "@previous", "in-between frame must retain previous-frame conditioning")
+
+make unsupported_model := {
+    "model_id": "not-supported",
+    "backend": "onnxruntime",
+    "format": "onnx",
+    "model_store": "D:/Models/ONNX"
+}
+assert(dind.validate_offline_model(unsupported_model)[0] == "ERR", "unimplemented inference backends must be rejected")
+
+emit "DIND_OFFLINE_INFERENCE_CONTRACT:PASS"
