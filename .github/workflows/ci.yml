@@ -87,8 +87,63 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ../.reaper-runtime
-      - name: Check Reaper production and audio delivery examples
+      - name: Check Reaper production, animation panel and audio delivery sources
         working-directory: DIND
         run: |
           python -m reaper --check examples/short_anime.rpr
           python -m reaper --check examples/audio_export.rpr
+          python -m reaper --check tests/native_gui_smoke.rpr
+          python tools/build_native_animation.py --check
+
+  native-animation-win32:
+    name: Native Win32 animation editor and C17 regression tests
+    runs-on: windows-latest
+    steps:
+      - name: Configure DIND SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Checkout DIND branch
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify the exact DIND commit
+        env:
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: pwsh
+        run: |
+          $actual = git rev-parse HEAD
+          if ($actual -ne $env:EXPECTED_HEAD_SHA) {
+            throw "Checked out $actual, expected $env:EXPECTED_HEAD_SHA"
+          }
+      - name: Restore SHA-1 default for pinned Reaper dependency
+        run: git config --global --unset init.defaultObjectFormat
+      - name: Checkout pinned Reaper runtime
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: a0376c91e5cb5921b0907c873aea4b75fa5f9358
+          path: Reaper
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Reaper source parser
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .\Reaper
+      - name: Validate the complete ten-menu / 50-action catalog
+        run: python tools/build_native_animation.py --check
+      - name: Configure native Win32 build
+        run: cmake -S native_gui -B build/native-animation -A x64
+      - name: Build native editor and C17 regression tests
+        run: cmake --build build/native-animation --config Release --parallel
+      - name: Run C17 animation core tests
+        run: ctest --test-dir build/native-animation -C Release --output-on-failure
+      - name: Upload native StopMotion executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: dind-stopmotion-win64
+          path: build/native-animation/Release/dind-stopmotion.exe
+          if-no-files-found: error
