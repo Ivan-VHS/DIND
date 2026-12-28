@@ -25,11 +25,13 @@ craft render_delivery_verified(plan_valid, job_submitted, render_completed, outp
 }
 
 craft render_health_gate(missing_frames, planned_frames, maximum_loss_bp, queue_depth, queue_capacity, delivery_verified) {
+    when queue_capacity <= 0 or queue_depth < 0 {
+        yield false
+    }
     make loss_bp := frame_loss_basis_points(missing_frames, planned_frames)
     make queue_bp := (queue_depth * 10000) // queue_capacity
     yield loss_bp >= 0 and loss_bp <= maximum_loss_bp and
-        queue_capacity > 0 and queue_depth >= 0 and queue_bp <= 10000 and
-        delivery_verified == true
+        queue_bp <= 10000 and delivery_verified == true
 }
 
 craft diagnostic_export_permitted(user_requested, sanitized, raw_prompt_included, provider_secret_included, private_asset_path_included, report_bytes, maximum_bytes) {
