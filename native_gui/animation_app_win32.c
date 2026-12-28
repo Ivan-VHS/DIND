@@ -45,7 +45,6 @@ static int g_pointer_last_x;
 static int g_pointer_last_y;
 static int g_selected_frame;
 static int g_dirty;
-static int g_minimized;
 
 static const char *const g_menu_labels[DIND_ANIMATION_MENU_COUNT] = {
     "TRANSPORT", "FRAMES", "ONION", "DRAW", "SELECT",
@@ -118,9 +117,9 @@ static int choose_folder_utf8(char *utf8_path, size_t capacity) {
 static int pick_color(int secondary, int onion_next) {
     CHOOSECOLORW dialog;
     COLORREF custom[16] = {0};
-    uint32_t initial = secondary ? g_core.state.secondary_color :
-                       onion_next ? g_core.state.next_tint :
-                       g_core.state.primary_color;
+    uint32_t initial = onion_next >= 0 ?
+                       (onion_next ? g_core.state.next_tint : g_core.state.previous_tint) :
+                       (secondary ? g_core.state.secondary_color : g_core.state.primary_color);
     memset(&dialog, 0, sizeof(dialog));
     dialog.lStructSize = sizeof(dialog);
     dialog.hwndOwner = g_window;
@@ -146,7 +145,6 @@ static int export_video_avi(const char *utf8_path) {
     int result = 0;
     LONG frame_bytes = (LONG)(DIND_CANVAS_WIDTH * DIND_CANVAS_HEIGHT * sizeof(uint32_t));
 
-    if (wide_to_utf8(L"", wide_path, 1) < 0) return 0;
     if (utf8_to_wide(utf8_path, wide_path, (int)(sizeof(wide_path) / sizeof(wide_path[0]))) <= 0)
         return 0;
 
@@ -227,6 +225,16 @@ static void mark_changed(void) {
     InvalidateRect(g_window, NULL, FALSE);
 }
 
+static int is_playhead_action(const char *action_id) {
+    return action_id != NULL &&
+        (strcmp(action_id, "transport.play_forward") == 0 ||
+         strcmp(action_id, "transport.play_backward") == 0 ||
+         strcmp(action_id, "timeline.step_next_frame") == 0 ||
+         strcmp(action_id, "timeline.step_prev_frame") == 0 ||
+         strcmp(action_id, "timeline.go_first_frame") == 0 ||
+         strcmp(action_id, "timeline.go_last_frame") == 0);
+}
+
 static int handle_action(const char *action_id) {
     int result;
     if (action_id == NULL) return 0;
@@ -299,7 +307,11 @@ static int handle_action(const char *action_id) {
         g_core.state.playback_ticks_remaining = 0u;
     }
     set_playback_timer();
-    mark_changed();
+    if (!is_playhead_action(action_id)) {
+        g_dirty = 1;
+        g_core.state.dirty = 1u;
+    }
+    InvalidateRect(g_window, NULL, FALSE);
     return 1;
 }
 
@@ -372,6 +384,21 @@ static void draw_canvas(HDC dc) {
     uint32_t x, y;
     HBRUSH background = CreateSolidBrush(RGB(23, 23, 23));
     if (!dind_animation_compose_view(&g_core, g_canvas_pixels)) return;
+    /* GDI ignores the fourth byte of BI_RGB pixels. Composite transparency
+       against a subtle checkerboard here so onion-skin opacity remains visible. */
+    for (y = 0u; y < DIND_CANVAS_HEIGHT; ++y) {
+        for (x = 0u; x < DIND_CANVAS_WIDTH; ++x) {
+            size_t index = (size_t)y * DIND_CANVAS_WIDTH + x;
+            uint32_t pixel = g_canvas_pixels[index];
+            uint32_t alpha = (pixel >> 24) & 255u;
+            uint32_t base = (((x / 12u) + (y / 12u)) & 1u) ? 0xff252525u : 0xff303030u;
+            uint32_t inverse = 255u - alpha;
+            uint32_t r = (((pixel >> 16) & 255u) * alpha + ((base >> 16) & 255u) * inverse) / 255u;
+            uint32_t green = (((pixel >> 8) & 255u) * alpha + ((base >> 8) & 255u) * inverse) / 255u;
+            uint32_t b = ((pixel & 255u) * alpha + (base & 255u) * inverse) / 255u;
+            g_canvas_pixels[index] = 0xff000000u | (r << 16) | (green << 8) | b;
+        }
+    }
     FillRect(dc, &g_canvas_rect, background);
     DeleteObject(background);
     memset(&info, 0, sizeof(info));
@@ -608,9 +635,8 @@ static void handle_canvas_down(int x, int y) {
         g_is_dragging = 0;
         mark_changed();
     } else if (g_core.state.tool == DIND_TOOL_ROTATE) {
-        (void)dind_animation_rotate_layer(&g_core);
+        if (dind_animation_rotate_layer(&g_core)) mark_changed();
         g_is_dragging = 0;
-        mark_changed();
     } else if (g_core.state.tool == DIND_TOOL_PENCIL ||
                g_core.state.tool == DIND_TOOL_BRUSH ||
                g_core.state.tool == DIND_TOOL_ERASER) {
@@ -721,8 +747,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             return 0;
         }
         case WM_SIZE:
-            g_minimized = wparam == SIZE_MINIMIZED;
-            if (!g_minimized) layout_controls(window);
+            if (wparam != SIZE_MINIMIZED) layout_controls(window);
             return 0;
         case WM_DRAWITEM:
             draw_button((const DRAWITEMSTRUCT *)lparam);
