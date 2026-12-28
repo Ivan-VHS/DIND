@@ -126,7 +126,7 @@ class RaisedButton(tk.Canvas):
         face = mix_colour(face, PALETTE["gold_mid"] if accent else PALETTE["panel3"], self.hover * (0.28 if accent else 0.48))
         y = 3 if self.pressed else 1
         pts = rounded_points(3, y + 2, w - 3, h - 5, 7)
-        self.create_polygon([x + 2 if i % 2 == 0 else x for i, x in enumerate(pts)], fill=PALETTE["shadow"], outline="")
+        self.create_polygon([value + 2 for value in pts], fill=PALETTE["shadow"], outline="")
         self.create_polygon(pts, smooth=True, splinesteps=10, fill=face, outline=PALETTE["gold_mid"] if accent else PALETTE["line"], width=1)
         self.create_line(10, y + 2, w - 10, y + 2, fill=mix_colour(face, PALETTE["gold_hi"], 0.62 if accent else 0.25), width=1)
         self.create_line(10, h - 5, w - 10, h - 5, fill=PALETTE["shadow"], width=1)
