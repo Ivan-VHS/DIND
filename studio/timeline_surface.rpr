@@ -20,8 +20,27 @@ export craft timeline_visual_tokens() {
         ["grid-minor", "subtle"],
         ["playhead", "signal-yellow"],
         ["selection", "signal-yellow-outline"],
-        ["waveform", "muted-track-tint"]
+        ["waveform", "muted-track-tint"],
+        ["clip-shadow", "soft-inner"],
+        ["clip-hover", "surface-lift"],
+        ["clip-selected", "accent-outline"],
+        ["clip-border", "semantic-hairline"],
+        ["playhead-width", 2],
+        ["keyframe-target", 12],
+        ["zoom-anchor", "cursor"],
+        ["inspector-min-width", 248],
+        ["reduced-motion", "honor-host-preference"],
+        ["menu-elevation", 2]
     ]
+}
+
+export craft timeline_visual_contract_valid() {
+    make tokens := timeline_visual_tokens()
+    when len(tokens) != 20 { yield false }
+    when tokens[0][1] < 24 or tokens[1][1] < 160 or tokens[2][1] < 32 { yield false }
+    when tokens[14][1] != 2 or tokens[15][1] < 12 or tokens[17][1] < 240 { yield false }
+    when tokens[18][1] != "honor-host-preference" { yield false }
+    yield true
 }
 
 export craft timeline_gesture_catalog() {
