@@ -10,7 +10,15 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #else
+#include <sys/stat.h>
 #include <unistd.h>
+#endif
+
+#if defined(_WIN32)
+static int test_utf8_to_wide(const char *source, wchar_t *destination, int capacity) {
+    return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1,
+                               destination, capacity);
+}
 #endif
 
 static void test_catalog(void) {
@@ -108,7 +116,8 @@ static void test_fill_onion_layers_and_tools(void) {
     assert(dind_animation_begin_stroke(&core));
     assert(dind_animation_draw_segment(&core, 10, 10, 10, 10));
     dind_animation_end_stroke(&core);
-    assert(core.state.frames[0].layers[1] == NULL);
+    assert(core.state.frames[0].layers[1] != NULL);
+    assert(core.state.frames[0].layers[1]->pixels[10u * DIND_CANVAS_WIDTH + 10u] == 0u);
     assert(dind_animation_dispatch(&core, "layer.alpha_lock") == 0);
 
     assert(dind_animation_dispatch(&core, "layer.visibility_toggle") == 0);
@@ -225,7 +234,7 @@ static void test_save_load_and_exports(void) {
 #if defined(_WIN32)
     {
         wchar_t wide_directory[MAX_PATH];
-        assert(utf8_to_wide(directory, wide_directory, MAX_PATH) > 0);
+        assert(test_utf8_to_wide(directory, wide_directory, MAX_PATH) > 0);
         RemoveDirectoryW(wide_directory);
     }
 #else
