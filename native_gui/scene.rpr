@@ -1,4 +1,5 @@
 import "actions.rpr" as actions
+import "animation_panel.rpr" as animation
 
 # Bounded native scene tree, using names from Reaper's native RGUI catalogue.
 # Node: [id, parent_id, component, layout, columns, gap, width, height,
@@ -73,7 +74,70 @@ export craft native_scene_nodes() {
         [36, 35, "label", "absolute", 0, 4, 220, 24, 120, 20, "HOST NOT CONNECTED", "", "Native host connection status", true, true, false],
         [37, 35, "label", "absolute", 0, 4, 260, 24, 140, 20, "24 FPS  /  1920 × 1080", "", "Project frame rate and resolution", true, true, false],
         [38, 35, "progress_bar", "absolute", 0, 4, 180, 12, 120, 8, "Render progress", "", "Render progress, shown only when active", true, true, false],
-        [39, 2, "button", "absolute", 0, 2, 36, 32, 32, 28, "Close", "native.window.close", "Close DIND Studio window", true, true, true]
+        [39, 2, "button", "absolute", 0, 2, 36, 32, 32, 28, "Close", "native.window.close", "Close DIND Studio window", true, true, true],
+
+        [40, 10, "panel", "dock", 1, 6, 280, 820, 248, 600, "STOP MOTION CORE", "", "Native animation control panel; activated by Animate workspace", false, true, false],
+        [41, 40, "scroll_view", "vertical", 1, 4, 272, 790, 240, 560, "Animation controls", "", "Scrollable five-ring animation control panel", true, true, false],
+        [42, 41, "group_box", "grid", 3, 4, 264, 108, 240, 96, "01  TRANSPORT", "", "Playback and frame navigation controls", true, true, false],
+        [43, 41, "group_box", "grid", 3, 4, 264, 144, 240, 120, "02  ONION SKIN", "", "Onion skin and exposure controls", true, true, false],
+        [44, 41, "group_box", "grid", 3, 4, 264, 164, 240, 136, "03  DRAWING", "", "Drawing, selection and color controls", true, true, false],
+        [45, 41, "group_box", "grid", 3, 4, 264, 112, 240, 96, "04  LAYERS", "", "Layer and composition controls", true, true, false],
+        [46, 41, "group_box", "grid", 3, 4, 264, 160, 240, 136, "05  SYSTEM", "", "History, save, export and viewport controls", true, true, false],
+
+        [47, 42, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "PLAY", "transport.play_forward", "Play forward — Space", true, true, true],
+        [48, 42, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "REVERSE", "transport.play_backward", "Play backward — Shift+Space", true, true, true],
+        [49, 42, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "+1", "timeline.step_next_frame", "Step next frame — Right", true, true, true],
+        [50, 42, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "-1", "timeline.step_prev_frame", "Step previous frame — Left", true, true, true],
+        [51, 42, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "FIRST", "timeline.go_first_frame", "Go to first frame — Home", true, true, true],
+        [52, 42, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "LAST", "timeline.go_last_frame", "Go to last frame — End", true, true, true],
+        [53, 42, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "LOOP", "timeline.loop_toggle", "Toggle loop — Ctrl+L", true, true, true],
+        [54, 42, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "REALTIME", "transport.realtime_toggle", "Toggle real-time playback — Alt+R", true, true, true],
+
+        [55, 43, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "ONION", "onion.enable_toggle", "Toggle onion skin — O", true, true, true],
+        [56, 43, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "PREV -", "onion.previous_count_decrease", "Previous onion count down — Ctrl+[", true, true, true],
+        [57, 43, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "NEXT +", "onion.next_count_increase", "Next onion count up — Ctrl+]", true, true, true],
+        [58, 43, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "OPACITY -", "onion.opacity_decrease", "Decrease onion opacity — Alt+[", true, true, true],
+        [59, 43, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "OPACITY +", "onion.opacity_increase", "Increase onion opacity — Alt+]", true, true, true],
+        [60, 43, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "PREV TINT", "onion.tint_previous", "Set previous-frame tint — Shift+O", true, true, true],
+        [61, 43, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "NEXT TINT", "onion.tint_next", "Set next-frame tint — Ctrl+Shift+O", true, true, true],
+        [62, 43, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "HOLD", "timeline.hold_frame", "Set frame hold duration — H", true, true, true],
+        [63, 43, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "DUPLICATE", "timeline.duplicate_frame", "Duplicate current frame — Ctrl+D", true, true, true],
+        [64, 43, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "CLEAR", "drawing.clear_frame", "Clear current drawing — Shift+Delete", true, true, true],
+
+        [65, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "PENCIL", "tool.pencil", "Pencil tool — P", true, true, true],
+        [66, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "BRUSH", "tool.brush", "Brush tool — B", true, true, true],
+        [67, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "ERASER", "tool.eraser", "Eraser tool — E", true, true, true],
+        [68, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "FILL", "tool.fill", "Fill tool — Ctrl+F", true, true, true],
+        [69, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "LINE", "tool.line", "Line and Bezier tool — L", true, true, true],
+        [70, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "RECT", "tool.select_rect", "Rectangle selection — M", true, true, true],
+        [71, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "LASSO", "tool.select_lasso", "Lasso selection — Shift+M", true, true, true],
+        [72, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "MOVE", "tool.move", "Move tool — V", true, true, true],
+        [73, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "ROTATE", "tool.rotate", "Rotate tool — R", true, true, true],
+        [74, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "COLOR 1", "color.primary_pick", "Primary color picker — I", true, true, true],
+        [75, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "COLOR 2", "color.secondary_pick", "Secondary color picker — Alt+I", true, true, true],
+        [76, 44, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "SWAP", "color.swap", "Swap primary and secondary colors — X", true, true, true],
+
+        [77, 45, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "ADD", "layer.add", "Add layer — Ctrl+Shift+N", true, true, true],
+        [78, 45, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "DELETE", "layer.delete", "Delete selected layer — Ctrl+Shift+Backspace", true, true, true],
+        [79, 45, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "MERGE", "layer.merge_down", "Merge layer down — Ctrl+E", true, true, true],
+        [80, 45, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "EYE", "layer.visibility_toggle", "Toggle layer visibility — Shift+V", true, true, true],
+        [81, 45, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "LOCK", "layer.lock_toggle", "Toggle layer lock — Shift+L", true, true, true],
+        [82, 45, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "ALPHA", "layer.alpha_lock", "Toggle alpha lock — Alt+Shift+L", true, true, true],
+        [83, 45, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "BLEND", "layer.blend_mode_cycle", "Cycle blend mode — Shift+B", true, true, true],
+        [84, 45, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "GROUP", "layer.group_toggle", "Toggle layer group — Ctrl+G", true, true, true],
+
+        [85, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "UNDO", "edit.undo", "Undo — Ctrl+Z", true, true, true],
+        [86, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "REDO", "edit.redo", "Redo — Ctrl+Shift+Z", true, true, true],
+        [87, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "SAVE", "project.save", "Save project — Ctrl+S", true, true, true],
+        [88, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "SEQ", "export.sequence", "Export image sequence — Ctrl+Shift+E", true, true, true],
+        [89, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "VIDEO", "export.video", "Export video — Ctrl+Shift+M", true, true, true],
+        [90, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "GRID", "viewport.grid_toggle", "Toggle drawing grid — Ctrl+apostrophe", true, true, true],
+        [91, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "SAFE", "viewport.safe_area_toggle", "Toggle safe area — Ctrl+Shift+apostrophe", true, true, true],
+        [92, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "CAM", "viewport.camera_toggle", "Toggle camera view — C", true, true, true],
+        [93, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "FLIP H", "viewport.flip_horizontal", "Flip viewport horizontally — Shift+H", true, true, true],
+        [94, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "ZOOM +", "viewport.zoom_in", "Zoom in — equals; hold to repeat", true, true, true],
+        [95, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "ZOOM -", "viewport.zoom_out", "Zoom out — minus; hold to repeat", true, true, true],
+        [96, 46, "icon_button", "grid", 0, 4, 80, 28, 68, 24, "FIT", "viewport.fit_to_screen", "Fit canvas to screen — F", true, true, true]
     ]
 }
 
@@ -114,10 +178,24 @@ export craft scene_valid(nodes) {
     yield true
 }
 
+export craft native_animation_scene_valid() {
+    make nodes := native_scene_nodes()
+    vary control_count := 0
+    each node in nodes {
+        when node[0] >= 47 and node[0] <= 96 {
+            change control_count := control_count + 1
+            when not animation.animation_action_known(node[11]) { yield false }
+            when not node[15] or node[13] != true { yield false }
+        }
+    }
+    yield control_count == animation.animation_control_count() and animation.animation_panel_valid()
+}
+
 export craft scene_contract() {
-    yield ["dind.native-scene.v1", "reaper.rgui.native-host.v1", 1, 39, "parent-first", "CINEMATIC NOIR"]
+    yield ["dind.native-scene.v1", "reaper.rgui.native-host.v1", 1, 96, "parent-first", "CINEMATIC NOIR"]
 }
 
 export craft scene_contract_valid() {
-    yield scene_valid(native_scene_nodes()) and size(scene_contract()) == 6
+    make nodes := native_scene_nodes()
+    yield scene_valid(nodes) and size(scene_contract()) == 6 and scene_contract()[3] == len(nodes) and native_animation_scene_valid()
 }
