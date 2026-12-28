@@ -7,7 +7,7 @@ make capabilities := dind["execute"]("studio.capabilities", {})
 assert(size(capabilities) >= 10, "single facade exposes the Studio capability registry")
 
 make contract := dind["execute"]("imageforge.contract", {})
-assert(size(contract) > 0, "single facade exposes ImageForge contract")
+assert(contract["schema"] == "dind.image_provider.v1", "single facade preserves the ImageForge provider contract")
 make image_capabilities := dind["execute"]("imageforge.capabilities", {})
 assert(size(image_capabilities) > 0, "single facade exposes ImageForge capabilities")
 
@@ -27,8 +27,8 @@ make result := dind["execute"]("studio.validate_project", {
     "shots": [{"shot_id": "shot-1"}],
     "characters": [{"character_id": "hero"}]
 })
-assert(result[0] == "OK" or result[0] == "ERR",
-    "project validation must return a stable result envelope")
+assert(result[0] == "OK",
+    "the facade must preserve the successful project-validation result")
 
 make unknown := dind["execute"]("unknown.operation", {})
 assert(unknown[0] == "error", "unknown operations fail closed")
