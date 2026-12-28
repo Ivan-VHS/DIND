@@ -13,6 +13,24 @@ export craft animation_control_catalog() {
     yield data.controls
 }
 
+export craft animation_menu_catalog() {
+    yield data.menus
+}
+
+export craft animation_menu_action_known(action_id) {
+    each menu in animation_menu_catalog() {
+        when menu[0] == action_id { yield true }
+    }
+    yield false
+}
+
+export craft animation_menu_action_spec(action_id) {
+    each menu in animation_menu_catalog() {
+        when menu[0] == action_id { yield menu }
+    }
+    yield []
+}
+
 export craft animation_control_count() {
     yield len(animation_control_catalog())
 }
@@ -42,7 +60,8 @@ export craft animation_action_confirmation_required(action_id) {
 export craft animation_panel_valid() {
     make groups := animation_group_catalog()
     make controls := animation_control_catalog()
-    when len(groups) != 5 or len(controls) != 50 { yield false }
+    make menus := animation_menu_catalog()
+    when len(groups) != 5 or len(controls) != 50 or len(menus) != 10 { yield false }
 
     each group in groups {
         when kind(group) != "list" or size(group) != 2 or
@@ -54,6 +73,21 @@ export craft animation_panel_valid() {
         }
         when actual_count != group[1] { yield false }
     }
+
+    make routed_actions := []
+    each menu in menus {
+        when kind(menu) != "list" or size(menu) != 4 or
+             kind(menu[0]) != "text" or kind(menu[1]) != "text" or
+             kind(menu[2]) != "text" or kind(menu[3]) != "list" { yield false }
+        each action_id in menu[3] {
+            when not animation_action_known(action_id) { yield false }
+            each existing in routed_actions {
+                when existing == action_id { yield false }
+            }
+            change routed_actions := routed_actions + [action_id]
+        }
+    }
+    when len(routed_actions) != 50 { yield false }
 
     each item in controls {
         when item[0] < 1 or item[0] > 50 or
