@@ -19,8 +19,8 @@ class AnimationCatalogError(ValueError):
 def parse_data_only_rpr(source: str, filename: str) -> dict[str, Any]:
     """Parse only immutable top-level Reaper list literals; never execute source."""
     normalized = re.sub(
-        r"(?m)^\\s*make\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:=",
-        r"\\1 =",
+        r"(?m)^\s*make\s+([A-Za-z_][A-Za-z0-9_]*)\s*:=",
+        r"\1 =",
         source,
     )
     try:
