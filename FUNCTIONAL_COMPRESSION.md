@@ -1,6 +1,6 @@
 # Functional Compression Contract — DIND
 
-**Target:** DIND video and animation production engine  
+**Target:** DIND video and animation production engine
 **Status:** Target architecture added; source-code migration remains gated on caller/dependency audit and parity tests.
 
 Свести generation, animation, compositing, media ingest and render/export to четыре механизма; providers and render backends remain pluggable specialized handlers.
