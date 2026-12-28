@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import json
+
 import tempfile
 import unittest
 from pathlib import Path
+
+from unittest.mock import patch
+import urllib.error
 
 from tools.dind_hybrid_pipeline import (
     ComfyClient,
@@ -44,6 +49,124 @@ def sample_manifest():
         }],
         "audio": {"tracks": [{"path": "audio/master.wav"}]},
     }
+
+
+class ComfyClientBoundaryTests(unittest.TestCase):
+    def test_client_rejects_invalid_timeout_and_poll_budgets(self):
+        base = {"comfyui": {"base_url": "http://127.0.0.1:8188"}}
+        for timeout in (True, False, 0, -1, 601, 1.5):
+            with self.subTest(timeout=timeout):
+                with self.assertRaises(PipelineError):
+                    ComfyClient(base, Path("."), timeout)
+        for interval in (True, 0, -1, 30.1, float("nan"), float("inf"), "2"):
+            with self.subTest(interval=interval):
+                config = {"comfyui": {"base_url": "http://127.0.0.1:8188",
+                                      "poll_interval_seconds": interval}}
+                with self.assertRaises(PipelineError):
+                    ComfyClient(config, Path("."), 10)
+        for duration in (True, 0, -1, 86401, 1.5, "60"):
+            with self.subTest(duration=duration):
+                config = {"comfyui": {"base_url": "http://127.0.0.1:8188",
+                                      "job_timeout_seconds": duration}}
+                with self.assertRaises(PipelineError):
+                    ComfyClient(config, Path("."), 10)
+
+    def test_remote_http_and_embedded_credentials_are_rejected(self):
+        for url in ("http://example.com:8188", "https://user:password@example.com:8188"):
+            with self.subTest(url=url):
+                config = {"comfyui": {"base_url": url, "allow_remote_http": True}}
+                with self.assertRaises(PipelineError):
+                    ComfyClient(config, Path("."), 10)
+        config = {"comfyui": {"base_url": "https://example.com:8188",
+                              "allow_remote_http": True}}
+        self.assertTrue(ComfyClient(config, Path("."), 10).base_url.startswith("https://"))
+
+    def test_safe_get_retries_transient_errors_but_post_does_not(self):
+        client = ComfyClient({"comfyui": {"base_url": "http://127.0.0.1:8188"}},
+                             Path("."), 10)
+
+        class Response:
+            headers = {}
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, limit):
+                return b"ok"
+
+        with patch("tools.dind_hybrid_pipeline.urllib.request.urlopen",
+                   side_effect=[urllib.error.URLError("temporary"), Response()]) as opened, \
+             patch("tools.dind_hybrid_pipeline.time.sleep"):
+            self.assertEqual(client._request("/system_stats", retryable=True), b"ok")
+            self.assertEqual(opened.call_count, 2)
+
+        with patch("tools.dind_hybrid_pipeline.urllib.request.urlopen",
+                   side_effect=urllib.error.URLError("temporary")) as opened:
+            with self.assertRaises(PipelineError):
+                client._request("/prompt", data=b"{}", retryable=True)
+            self.assertEqual(opened.call_count, 1)
+
+    def test_provider_response_is_bounded(self):
+        client = ComfyClient({"comfyui": {"base_url": "http://127.0.0.1:8188"}},
+                             Path("."), 10)
+
+        class Response:
+            headers = {}
+            def __init__(self, payload):
+                self.payload = payload
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, limit):
+                self.limit = limit
+                return self.payload[:limit]
+
+        with patch("tools.dind_hybrid_pipeline.MAX_PROVIDER_RESPONSE_BYTES", 4):
+            with patch("tools.dind_hybrid_pipeline.urllib.request.urlopen",
+                       return_value=Response(b"12345")):
+                with self.assertRaisesRegex(PipelineError, "response exceeds"):
+                    client._request("/history")
+            with patch("tools.dind_hybrid_pipeline.urllib.request.urlopen",
+                       return_value=Response(b"1234")):
+                self.assertEqual(client._request("/history"), b"1234")
+
+    def test_completed_provider_job_without_outputs_fails_immediately(self):
+        client = ComfyClient({"comfyui": {"base_url": "http://127.0.0.1:8188"}},
+                             Path("."), 10)
+        client.job_timeout = 60
+        response = json.dumps({"job-1": {"status": {"completed": True,
+                                                       "status_str": "success"},
+                                          "outputs": {}}}).encode()
+        with patch.object(client, "_request", return_value=response) as request, \
+             patch("tools.dind_hybrid_pipeline.time.sleep") as sleep:
+            with self.assertRaisesRegex(PipelineError, "completed without output"):
+                client._poll("job-1")
+            request.assert_called_once()
+            sleep.assert_not_called()
+
+    def test_upload_rejects_symlinks_and_size_growth(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "image.png"
+            target.write_bytes(b"pixels")
+            client = ComfyClient({"comfyui": {"base_url": "http://127.0.0.1:8188"}},
+                                 root, 10)
+            link = root / "link.png"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable on this platform")
+            with self.assertRaisesRegex(PipelineError, "regular non-symlink"):
+                client.upload_image(link)
+
+    def test_provider_request_path_must_be_origin_relative(self):
+        client = ComfyClient({"comfyui": {"base_url": "http://127.0.0.1:8188"}},
+                             Path("."), 10)
+        for path in ("", "//evil.example/path", "https://evil.example/path", "relative"):
+            with self.subTest(path=path):
+                with self.assertRaises(PipelineError):
+                    client._request(path)
 
 
 class HybridPipelineTests(unittest.TestCase):
