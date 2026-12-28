@@ -62,3 +62,42 @@ make controls := [
     [49, "Zoom_Out", "System", "ZOOM -", "viewport.zoom_out", "-", "Zoom out around the cursor; hold to repeat", "viewport.zoom", 80, "viewport.zoom.step"],
     [50, "Fit_To_Screen", "System", "FIT", "viewport.fit_to_screen", "F", "Fit the full canvas and safe area in the viewport", "viewport.zoom", 0, "viewport.fit"]
 ]
+
+# Ten primary controls. Each opens a native popup containing its real commands.
+make menus := [
+    ["animation.menu.transport", "TRANSPORT", "Transport", [
+        "transport.play_forward", "transport.play_backward", "timeline.step_next_frame",
+        "timeline.step_prev_frame", "timeline.go_first_frame", "timeline.go_last_frame",
+        "timeline.loop_toggle", "transport.realtime_toggle"
+    ]],
+    ["animation.menu.frames", "FRAMES", "Frame exposure and drawing management", [
+        "timeline.hold_frame", "timeline.duplicate_frame", "drawing.clear_frame"
+    ]],
+    ["animation.menu.onion", "ONION SKIN", "Onion skin and previous/next exposure settings", [
+        "onion.enable_toggle", "onion.previous_count_decrease", "onion.next_count_increase",
+        "onion.opacity_decrease", "onion.opacity_increase", "onion.tint_previous", "onion.tint_next"
+    ]],
+    ["animation.menu.drawing", "DRAW", "Drawing tools", [
+        "tool.pencil", "tool.brush", "tool.eraser", "tool.fill", "tool.line"
+    ]],
+    ["animation.menu.selection", "SELECT", "Selection and transform tools", [
+        "tool.select_rect", "tool.select_lasso", "tool.move", "tool.rotate"
+    ]],
+    ["animation.menu.color", "COLOR", "Primary, secondary and color exchange", [
+        "color.primary_pick", "color.secondary_pick", "color.swap"
+    ]],
+    ["animation.menu.layers", "LAYERS", "Layer composition and grouping", [
+        "layer.add", "layer.delete", "layer.merge_down", "layer.visibility_toggle",
+        "layer.lock_toggle", "layer.alpha_lock", "layer.blend_mode_cycle", "layer.group_toggle"
+    ]],
+    ["animation.menu.history", "HISTORY", "Undo and redo", [
+        "edit.undo", "edit.redo"
+    ]],
+    ["animation.menu.project", "PROJECT", "Save and output operations", [
+        "project.save", "export.sequence", "export.video"
+    ]],
+    ["animation.menu.viewport", "VIEW", "Viewport display, camera, grid and zoom", [
+        "viewport.grid_toggle", "viewport.safe_area_toggle", "viewport.camera_toggle",
+        "viewport.flip_horizontal", "viewport.zoom_in", "viewport.zoom_out", "viewport.fit_to_screen"
+    ]]
+]
