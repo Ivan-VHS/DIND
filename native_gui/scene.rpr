@@ -108,7 +108,8 @@ export craft native_scene_nodes() {
         [68, 4, "button", "absolute", 0, 2, 104, 36, 96, 32, "EXPORT EXR", "workstation.export.exr", "Queue an OpenEXR sequence export", true, true, true],
         [69, 4, "button", "absolute", 0, 2, 120, 36, 112, 32, "PRORES 4444", "workstation.export.prores", "Queue a ProRes 4444 export", true, true, true],
         [70, 4, "icon_button", "absolute", 0, 2, 40, 36, 36, 32, "UNDO", "workstation.undo", "Undo workstation edit", true, true, true],
-        [71, 4, "icon_button", "absolute", 0, 2, 40, 36, 36, 32, "REDO", "workstation.redo", "Redo workstation edit", true, true, true]
+        [71, 4, "icon_button", "absolute", 0, 2, 40, 36, 36, 32, "REDO", "workstation.redo", "Redo workstation edit", true, true, true],
+        [72, 24, "button", "absolute", 0, 2, 96, 32, 88, 28, "ADD KEY", "workstation.keyframe.add", "Add or update a Genga keyframe at the current frame", true, true, true]
     ]
 }
 
@@ -150,7 +151,7 @@ export craft scene_valid(nodes) {
 }
 
 export craft scene_contract() {
-    yield ["dind.native-scene.v1", "reaper.rgui.native-host.v1", 1, 71, "parent-first", "CINEMATIC NOIR"]
+    yield ["dind.native-scene.v1", "reaper.rgui.native-host.v1", 1, 72, "parent-first", "CINEMATIC NOIR"]
 }
 
 export craft scene_contract_valid() {
