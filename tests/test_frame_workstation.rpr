@@ -2,6 +2,7 @@
 import "../studio/frame_workstation.rpr" as workstation
 import "../native_gui/scene.rpr" as scene
 import "../native_gui/actions.rpr" as actions
+import "../native_gui/events.rpr" as native_events
 
 make initial := workstation.workstation_default_state()
 assert(workstation.workstation_state_valid(initial), "default workstation state must validate")
@@ -107,6 +108,15 @@ assert(not workstation.workstation_hook_known("eval.anything"), "arbitrary hook 
 
 make commands := workstation.workstation_command_find("snapshot")
 assert(len(commands) == 1 and commands[0][0] == "workstation.snapshot.commit", "command search must find snapshot operation")
+make frame_event := ["dind.native-ui.event.v1", "surface-01", 1, "activate", 41, "workstation.frame.next", "", 0, 0, ""]
+make frame_transition := native_events.native_event_apply_workstation(initial, frame_event)
+assert(frame_transition[0] == "transition" and frame_transition[1][0] == "ok" and frame_transition[1][1][2] == 1, "native frame event must dispatch into workstation state")
+make layer_event := ["dind.native-ui.event.v1", "surface-01", 2, "activate", 55, "workstation.layer.monolith", "", 0, 0, ""]
+make layer_transition := native_events.native_event_apply_workstation(initial, layer_event)
+assert(layer_transition[1][0] == "ok" and layer_transition[1][1][13][0] == false, "native layer event must dispatch into workstation state")
+make unsafe_event := ["dind.native-ui.event.v1", "surface-01", 3, "activate", 41, "host.exec", "", 0, 0, ""]
+make unsafe_transition := native_events.native_event_apply_workstation(initial, unsafe_event)
+assert(unsafe_transition[0] == "deny" and unsafe_transition[1][2] == 0, "unregistered native actions must not mutate editor state")
 assert(actions.native_action_known("workstation.export.exr"), "native export action must be registered")
 assert(actions.native_action_requires_confirmation("workstation.export.prores"), "media export requires explicit confirmation")
 assert(scene.scene_valid(scene.native_scene_nodes()), "expanded native scene must validate")
