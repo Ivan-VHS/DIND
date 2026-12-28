@@ -1,6 +1,7 @@
 #include "dind/project.hpp"
 
 #include <QAction>
+#include <QApplication>
 #include <QAudioOutput>
 #include <QComboBox>
 #include <QFileDialog>
