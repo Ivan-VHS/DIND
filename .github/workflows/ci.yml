@@ -87,6 +87,17 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ../.reaper-runtime
+      - name: Check and execute render observability contracts on both Reaper engines
+        working-directory: DIND
+        run: |
+          set -euo pipefail
+          python -m reaper --check pipeline/observability.rpr
+          python -m reaper --check tests/observability.rpr
+          python -m reaper tests/observability.rpr | tee render-observability-reference.txt
+          grep -qx "DIND_RENDER_OBSERVABILITY_V1:PASS" render-observability-reference.txt
+          python -m reaper --engine vm tests/observability.rpr | tee render-observability-vm.txt
+          grep -qx "DIND_RENDER_OBSERVABILITY_V1:PASS" render-observability-vm.txt
+
       - name: Check Reaper production and audio delivery examples
         working-directory: DIND
         run: |
