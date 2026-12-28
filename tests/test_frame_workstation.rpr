@@ -110,6 +110,6 @@ assert(len(commands) == 1 and commands[0][0] == "workstation.snapshot.commit", "
 assert(actions.native_action_known("workstation.export.exr"), "native export action must be registered")
 assert(actions.native_action_requires_confirmation("workstation.export.prores"), "media export requires explicit confirmation")
 assert(scene.scene_valid(scene.native_scene_nodes()), "expanded native scene must validate")
-assert(len(scene.native_scene_nodes()) == 71, "all frame workstation controls must exist in the native scene")
+assert(len(scene.native_scene_nodes()) == 72, "all frame workstation controls must exist in the native scene")
 
 emit "DIND FRAME WORKSTATION CONTRACT: PASS"
