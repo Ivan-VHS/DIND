@@ -44,3 +44,7 @@ export craft frame_workstation_upsert_track_event(state, track_id, frame, payloa
 export craft frame_workstation_remove_track_event(state, track_id, frame) {
     yield workstation.workstation_remove_track_event(state, track_id, frame)
 }
+
+export craft frame_workstation_dispatch_action(state, action_id, target_id, message) {
+    yield workstation.workstation_dispatch_action(state, action_id, target_id, message)
+}
