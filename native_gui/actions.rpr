@@ -24,6 +24,7 @@ export craft native_action_catalog() {
         ["generation.submit", "generation", "Submit a qualified generation request"],
         ["inspector.transform", "inspector", "Show transform inspector"],
         ["inspector.switch_section", "inspector", "Switch inspector property section"],
+        ["workstation.keyframe.add", "workstation", "Add or update a Genga keyframe at the playhead"],
         ["workstation.frame.previous", "workstation", "Move to previous frame"],
         ["workstation.frame.next", "workstation", "Move to next frame"],
         ["workstation.timeline.scrub", "workstation", "Scrub to an integer frame"],
