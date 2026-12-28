@@ -3,20 +3,23 @@
 from __future__ import annotations
 
 from fractions import Fraction
+import math
 from typing import Any
 
 
 def frames_to_seconds(frame: int, numerator: int, denominator: int = 1) -> Fraction:
-    if frame < 0:
-        raise ValueError("frame must be non-negative")
-    if numerator <= 0 or denominator <= 0:
-        raise ValueError("frame-rate numerator and denominator must be positive")
+    if type(frame) is not int or frame < 0:
+        raise ValueError("frame must be a non-negative integer")
+    if type(numerator) is not int or numerator <= 0 or type(denominator) is not int or denominator <= 0:
+        raise ValueError("frame-rate numerator and denominator must be positive integers")
     return Fraction(frame * denominator, numerator)
 
 
 def seconds_to_frames(seconds: Fraction | int | float | str, numerator: int, denominator: int = 1) -> int:
-    if numerator <= 0 or denominator <= 0:
-        raise ValueError("frame-rate numerator and denominator must be positive")
+    if type(numerator) is not int or numerator <= 0 or type(denominator) is not int or denominator <= 0:
+        raise ValueError("frame-rate numerator and denominator must be positive integers")
+    if isinstance(seconds, bool) or (isinstance(seconds, float) and not math.isfinite(seconds)):
+        raise ValueError("seconds must be a finite non-negative number")
     value = Fraction(str(seconds)) if isinstance(seconds, float) else Fraction(seconds)
     if value < 0:
         raise ValueError("seconds must be non-negative")
@@ -47,9 +50,9 @@ def validate_project(data: Any) -> list[str]:
 
     width = meta.get("width")
     height = meta.get("height")
-    if not isinstance(width, int) or width < 16 or width > 16384:
+    if type(width) is not int or width < 16 or width > 16384:
         errors.append("project.width must be an integer from 16 to 16384")
-    if not isinstance(height, int) or height < 16 or height > 16384:
+    if type(height) is not int or height < 16 or height > 16384:
         errors.append("project.height must be an integer from 16 to 16384")
 
     fps = meta.get("fps")
@@ -58,9 +61,9 @@ def validate_project(data: Any) -> list[str]:
     else:
         numerator = fps.get("numerator")
         denominator = fps.get("denominator")
-        if not isinstance(numerator, int) or numerator <= 0:
+        if type(numerator) is not int or numerator <= 0:
             errors.append("project.fps.numerator must be a positive integer")
-        if not isinstance(denominator, int) or denominator <= 0:
+        if type(denominator) is not int or denominator <= 0:
             errors.append("project.fps.denominator must be a positive integer")
 
     assets = data.get("assets")
@@ -120,9 +123,9 @@ def validate_project(data: Any) -> list[str]:
                 clip_ids.add(clip_id)
             start = clip.get("start_frame")
             length = clip.get("duration_frames")
-            if not isinstance(start, int) or start < 0:
+            if type(start) is not int or start < 0:
                 errors.append(f"{prefix}.start_frame must be a non-negative integer")
-            if not isinstance(length, int) or length <= 0:
+            if type(length) is not int or length <= 0:
                 errors.append(f"{prefix}.duration_frames must be a positive integer")
             media_id = clip.get("media_id")
             if media_id is not None and media_id not in asset_ids:
@@ -137,13 +140,15 @@ def validate_project(data: Any) -> list[str]:
                     errors.append(f"{prefix}.keyframes[{ki}] must be an object")
                     continue
                 frame = keyframe.get("frame")
-                if not isinstance(frame, int) or frame < 0:
-                    errors.append(f"{prefix}.keyframes[{ki}].frame must be non-negative")
+                if type(frame) is not int or frame < 0:
+                    errors.append(f"{prefix}.keyframes[{ki}].frame must be a non-negative integer")
                 elif frame in seen_frames:
                     errors.append(f"{prefix} has duplicate keyframe frame {frame}")
                 else:
                     seen_frames.add(frame)
                 opacity = keyframe.get("opacity", 1)
-                if not isinstance(opacity, (int, float)) or not 0 <= opacity <= 1:
-                    errors.append(f"{prefix}.keyframes[{ki}].opacity must be between 0 and 1")
+                if (isinstance(opacity, bool) or not isinstance(opacity, (int, float))
+                        or (isinstance(opacity, float) and not math.isfinite(opacity))
+                        or not 0 <= opacity <= 1):
+                    errors.append(f"{prefix}.keyframes[{ki}].opacity must be a finite number between 0 and 1")
     return errors
