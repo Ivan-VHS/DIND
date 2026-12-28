@@ -83,6 +83,27 @@
       "layer": "Post-production",
       "description": "Describe NLE, compositing, encode, mux and artifact-manifest handoff.",
       "path": "docs/AI_VIDEO_ENGINE_4_1.md"
+    },
+    {
+      "id": "frame-workstation",
+      "title": "Reaper frame workstation",
+      "layer": "editor and timeline",
+      "description": "120-frame rational clock, five tracks, cel layers, crown-stage specification, A/B diff, snapshots, history and export job manifests.",
+      "path": "studio/frame_workstation.rpr"
+    },
+    {
+      "id": "native-workstation-ui",
+      "title": "Native workstation scene",
+      "layer": "native user interface",
+      "description": "Validated 71-node native scene with controls, event actions and Reaper keyboard bindings.",
+      "path": "native_gui/scene.rpr"
+    },
+    {
+      "id": "workstation-tests",
+      "title": "Frame workstation acceptance",
+      "layer": "quality and verification",
+      "description": "Reaper assertions for timeline, history, snapshots, graph validation, scope provenance and export safety.",
+      "path": "tests/test_frame_workstation.rpr"
     }
   ],
   "sources": [
@@ -115,6 +136,24 @@
       "path": "tests/test_dind_studio.rpr",
       "kind": "test",
       "note": "Executable acceptance fixture for the production plan."
+    },
+    {
+      "label": "Reaper frame workstation",
+      "kind": "source",
+      "note": "Canonical Reaper state and editing operations",
+      "path": "studio/frame_workstation.rpr"
+    },
+    {
+      "label": "Native workstation scene",
+      "kind": "source",
+      "note": "71-node native scene and interaction contract",
+      "path": "native_gui/scene.rpr"
+    },
+    {
+      "label": "Frame workstation acceptance",
+      "kind": "test",
+      "note": "Executable Reaper acceptance suite",
+      "path": "tests/test_frame_workstation.rpr"
     }
   ],
   "verification": [
@@ -132,6 +171,21 @@
       "label": "Run the AI video fixture",
       "command": "python -m reaper tests/test_dind_ai_video_v4.rpr",
       "scope": "Runs the AI Video Engine acceptance suite when the Reaper runtime is installed."
+    },
+    {
+      "label": "Check DIND application entry",
+      "command": "python -m reaper --check main.rpr",
+      "scope": "Compiles the application entry and imported Reaper modules."
+    },
+    {
+      "label": "Run frame workstation acceptance",
+      "command": "python -m reaper tests/test_frame_workstation.rpr",
+      "scope": "Checks clock, tracks, history, snapshots, DAG, scopes and exports."
+    },
+    {
+      "label": "Run native scene smoke test",
+      "command": "python -m reaper tests/native_gui_smoke.rpr",
+      "scope": "Validates all 71 native scene nodes and host protocol contracts."
     }
   ],
   "boundaries": [
