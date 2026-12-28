@@ -19,6 +19,8 @@
 #define BUTTON_ID_BASE 4000u
 #define MENU_ID_BASE 5000u
 #define TIMER_PLAYBACK 1u
+#define TIMER_KEY_REPEAT 2u
+#define DIND_MAX_LASSO_POINTS 4096u
 #define CANVAS_SCALE 2.0
 #define SIDE_PANEL_WIDTH 360
 #define BUTTON_ROWS 2
@@ -45,6 +47,11 @@ static int g_pointer_last_x;
 static int g_pointer_last_y;
 static int g_selected_frame;
 static int g_dirty;
+static int g_lasso_x[DIND_MAX_LASSO_POINTS];
+static int g_lasso_y[DIND_MAX_LASSO_POINTS];
+static size_t g_lasso_count;
+static UINT g_repeat_virtual_key;
+static const char *g_repeat_action_id;
 
 static const char *const g_menu_labels[DIND_ANIMATION_MENU_COUNT] = {
     "TRANSPORT", "FRAMES", "ONION", "DRAW", "SELECT",
@@ -471,18 +478,53 @@ static void draw_canvas(HDC dc) {
         DeleteObject(pen);
     }
     if (g_core.state.selection_enabled != 0u) {
-        HPEN pen = CreatePen(PS_DOT, 1, RGB(245, 210, 40));
-        HGDIOBJ old = SelectObject(dc, pen);
-        HGDIOBJ old_brush = SelectObject(dc, GetStockObject(HOLLOW_BRUSH));
-        RECT selection;
-        selection.left = image_rect.left + (LONG)(g_core.state.selection_left * CANVAS_SCALE * g_core.state.zoom);
-        selection.top = image_rect.top + (LONG)(g_core.state.selection_top * CANVAS_SCALE * g_core.state.zoom);
-        selection.right = image_rect.left + (LONG)((g_core.state.selection_right + 1) * CANVAS_SCALE * g_core.state.zoom);
-        selection.bottom = image_rect.top + (LONG)((g_core.state.selection_bottom + 1) * CANVAS_SCALE * g_core.state.zoom);
-        Rectangle(dc, selection.left, selection.top, selection.right, selection.bottom);
-        SelectObject(dc, old_brush);
-        SelectObject(dc, old);
-        DeleteObject(pen);
+        uint32_t sy, sx;
+        double scale = CANVAS_SCALE * g_core.state.zoom;
+        COLORREF marker = RGB(245, 210, 40);
+        for (sy = 0u; sy < DIND_CANVAS_HEIGHT; ++sy) {
+            for (sx = 0u; sx < DIND_CANVAS_WIDTH; ++sx) {
+                size_t index = (size_t)sy * DIND_CANVAS_WIDTH + sx;
+                int selected = (g_core.state.selection_mask[index >> 3u] &
+                                (uint8_t)(1u << (index & 7u))) != 0u;
+                int edge;
+                POINT point;
+                if (!selected) continue;
+                edge = sx == 0u || sy == 0u ||
+                    sx + 1u == DIND_CANVAS_WIDTH || sy + 1u == DIND_CANVAS_HEIGHT;
+                if (!edge && (g_core.state.selection_mask[(index - 1u) >> 3u] &
+                    (uint8_t)(1u << ((index - 1u) & 7u))) == 0u) edge = 1;
+                if (!edge && (g_core.state.selection_mask[(index + 1u) >> 3u] &
+                    (uint8_t)(1u << ((index + 1u) & 7u))) == 0u) edge = 1;
+                if (!edge && (g_core.state.selection_mask[(index - DIND_CANVAS_WIDTH) >> 3u] &
+                    (uint8_t)(1u << ((index - DIND_CANVAS_WIDTH) & 7u))) == 0u) edge = 1;
+                if (!edge && (g_core.state.selection_mask[(index + DIND_CANVAS_WIDTH) >> 3u] &
+                    (uint8_t)(1u << ((index + DIND_CANVAS_WIDTH) & 7u))) == 0u) edge = 1;
+                if (!edge) continue;
+                point.x = image_rect.left + (LONG)(((double)sx + 0.5) * scale);
+                point.y = image_rect.top + (LONG)(((double)sy + 0.5) * scale);
+                (void)SetPixelV(dc, point, marker);
+            }
+        }
+    }
+    if (g_lasso_count > 1u) {
+        POINT points[DIND_MAX_LASSO_POINTS];
+        size_t i;
+        double scale = CANVAS_SCALE * g_core.state.zoom;
+        size_t count = g_lasso_count > DIND_MAX_LASSO_POINTS ?
+                       DIND_MAX_LASSO_POINTS : g_lasso_count;
+        for (i = 0u; i < count; ++i) {
+            int x = g_core.state.flip_horizontal ?
+                (int)DIND_CANVAS_WIDTH - 1 - g_lasso_x[i] : g_lasso_x[i];
+            points[i].x = image_rect.left + (LONG)(((double)x + 0.5) * scale);
+            points[i].y = image_rect.top + (LONG)(((double)g_lasso_y[i] + 0.5) * scale);
+        }
+        {
+            HPEN pen = CreatePen(PS_DOT, 1, RGB(245, 210, 40));
+            HGDIOBJ old_pen = SelectObject(dc, pen);
+            (void)Polyline(dc, points, (int)count);
+            SelectObject(dc, old_pen);
+            DeleteObject(pen);
+        }
     }
     {
         HPEN border = CreatePen(PS_SOLID, 1, RGB(196, 164, 70));
@@ -661,6 +703,10 @@ static void handle_canvas_down(int x, int y) {
     } else if (g_core.state.tool == DIND_TOOL_ROTATE) {
         if (dind_animation_rotate_layer(&g_core)) mark_changed();
         g_is_dragging = 0;
+    } else if (g_core.state.tool == DIND_TOOL_LASSO) {
+        g_lasso_count = 1u;
+        g_lasso_x[0] = cx;
+        g_lasso_y[0] = cy;
     } else if (g_core.state.tool == DIND_TOOL_PENCIL ||
                g_core.state.tool == DIND_TOOL_BRUSH ||
                g_core.state.tool == DIND_TOOL_ERASER) {
@@ -674,6 +720,18 @@ static void handle_canvas_down(int x, int y) {
 static void handle_canvas_move(int x, int y) {
     int cx, cy;
     if (!g_is_dragging || !canvas_point(x, y, &cx, &cy)) return;
+    if (g_core.state.tool == DIND_TOOL_LASSO) {
+        if (g_lasso_count < DIND_MAX_LASSO_POINTS &&
+            (abs(cx - g_pointer_last_x) + abs(cy - g_pointer_last_y) >= 2)) {
+            g_lasso_x[g_lasso_count] = cx;
+            g_lasso_y[g_lasso_count] = cy;
+            ++g_lasso_count;
+            g_pointer_last_x = cx;
+            g_pointer_last_y = cy;
+        }
+        InvalidateRect(g_window, &g_canvas_rect, FALSE);
+        return;
+    }
     if (g_is_stroking) {
         (void)dind_animation_draw_segment(&g_core,
             g_pointer_last_x, g_pointer_last_y, cx, cy);
@@ -699,10 +757,21 @@ static void handle_canvas_up(int x, int y) {
                 g_pointer_start_x, g_pointer_start_y, cx, cy);
             dind_animation_end_stroke(&g_core);
         }
-    } else if (g_core.state.tool == DIND_TOOL_RECT ||
-               g_core.state.tool == DIND_TOOL_LASSO) {
+    } else if (g_core.state.tool == DIND_TOOL_RECT) {
         (void)dind_animation_set_selection(&g_core,
             g_pointer_start_x, g_pointer_start_y, cx, cy);
+    } else if (g_core.state.tool == DIND_TOOL_LASSO) {
+        if (g_lasso_count < DIND_MAX_LASSO_POINTS &&
+            (g_lasso_count == 0u ||
+             g_lasso_x[g_lasso_count - 1u] != cx ||
+             g_lasso_y[g_lasso_count - 1u] != cy)) {
+            g_lasso_x[g_lasso_count] = cx;
+            g_lasso_y[g_lasso_count] = cy;
+            ++g_lasso_count;
+        }
+        if (g_lasso_count >= 3u)
+            (void)dind_animation_set_lasso_selection(&g_core, g_lasso_x, g_lasso_y, g_lasso_count);
+        g_lasso_count = 0u;
     } else if (g_core.state.tool == DIND_TOOL_MOVE) {
         (void)dind_animation_move_layer(&g_core,
             cx - g_pointer_start_x, cy - g_pointer_start_y);
@@ -778,9 +847,20 @@ static void handle_shortcut(WPARAM key, LPARAM flags) {
 
     {
         uint32_t i;
+        int is_repeat_message = (flags & (1L << 30)) != 0;
         for (i = 0u; i < DIND_ANIMATION_CONTROL_COUNT; ++i) {
-            if (_stricmp(chord, DIND_ANIMATION_CONTROLS[i].shortcut) == 0) {
-                (void)handle_action(DIND_ANIMATION_CONTROLS[i].action_id);
+            const DindAnimationControl *control = &DIND_ANIMATION_CONTROLS[i];
+            if (_stricmp(chord, control->shortcut) == 0) {
+                if (control->repeat_delay_ms > 0u) {
+                    if (!is_repeat_message) {
+                        g_repeat_virtual_key = (UINT)key;
+                        g_repeat_action_id = control->action_id;
+                        (void)handle_action(control->action_id);
+                        (void)SetTimer(g_window, TIMER_KEY_REPEAT, control->repeat_delay_ms, NULL);
+                    }
+                } else if (!is_repeat_message) {
+                    (void)handle_action(control->action_id);
+                }
                 return;
             }
         }
@@ -877,12 +957,30 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             }
             handle_shortcut(wparam, lparam);
             return 0;
-        case WM_TIMER:
-            if (wparam == TIMER_PLAYBACK && dind_animation_tick(&g_core))
-                InvalidateRect(window, NULL, FALSE);
-            else
-                set_playback_timer();
+        case WM_KEYUP:
+            if ((UINT)wparam == g_repeat_virtual_key) {
+                (void)KillTimer(window, TIMER_KEY_REPEAT);
+                g_repeat_virtual_key = 0u;
+                g_repeat_action_id = NULL;
+            }
             return 0;
+        case WM_KILLFOCUS:
+            (void)KillTimer(window, TIMER_KEY_REPEAT);
+            g_repeat_virtual_key = 0u;
+            g_repeat_action_id = NULL;
+            return 0;
+        case WM_TIMER:
+            if (wparam == TIMER_KEY_REPEAT) {
+                if (g_repeat_action_id != NULL) (void)handle_action(g_repeat_action_id);
+                else (void)KillTimer(window, TIMER_KEY_REPEAT);
+                return 0;
+            }
+            if (wparam == TIMER_PLAYBACK) {
+                if (dind_animation_tick(&g_core)) InvalidateRect(window, NULL, FALSE);
+                else set_playback_timer();
+                return 0;
+            }
+            break;
         case WM_PAINT: {
             PAINTSTRUCT paint;
             RECT client;
@@ -904,6 +1002,9 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             return 0;
         case WM_DESTROY:
             KillTimer(window, TIMER_PLAYBACK);
+            KillTimer(window, TIMER_KEY_REPEAT);
+            g_repeat_virtual_key = 0u;
+            g_repeat_action_id = NULL;
             PostQuitMessage(0);
             return 0;
     }
