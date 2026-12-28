@@ -30,7 +30,8 @@ export craft render_health_gate(missing_frames, planned_frames, maximum_loss_bp,
     }
     make loss_bp := frame_loss_basis_points(missing_frames, planned_frames)
     make queue_bp := (queue_depth * 10000) // queue_capacity
-    yield loss_bp >= 0 and loss_bp <= maximum_loss_bp and
+    yield maximum_loss_bp >= 0 and maximum_loss_bp <= 10000 and
+        loss_bp >= 0 and loss_bp <= maximum_loss_bp and
         queue_bp <= 10000 and delivery_verified == true
 }
 
