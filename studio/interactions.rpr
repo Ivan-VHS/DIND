@@ -21,6 +21,7 @@ export craft action_catalog() {
         ["generation.submit", "generation-inference", "Run a qualified AI generation provider"],
         ["render.enqueue", "render-engine", "Submit a render job"],
         ["delivery.validate", "contract", "Validate delivery manifest"],
+        ["workstation.keyframe.add", "keyframe-policy", "Add or update a Genga pose at the current frame"],
         ["workstation.frame.previous", "timeline-policy", "Move the playhead one frame backward"],
         ["workstation.frame.next", "timeline-policy", "Move the playhead one frame forward"],
         ["workstation.timeline.scrub", "timeline-policy", "Scrub the integer frame clock"],
