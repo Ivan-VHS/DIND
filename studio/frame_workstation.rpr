@@ -428,6 +428,50 @@ export craft workstation_toggle_bus(state, bus_index) {
     yield ["ok", commit_core_edit(state, core, "STEM BUS " ++ str(bus_index + 1))]
 }
 
+export craft workstation_dispatch_action(state, action_id, target_id, message) {
+    when not workstation_state_valid(state) { yield ["error", "DIND-WS-ACTION-001", "Workstation state is invalid."] }
+    when action_id == "workstation.frame.previous" { yield workstation_step_frame(state, -1) }
+    when action_id == "workstation.frame.next" { yield workstation_step_frame(state, 1) }
+    when action_id == "timeline.play" or action_id == "workstation.play.toggle" {
+        yield ["ok", workstation_toggle_playback(state)]
+    }
+    when action_id == "workstation.split.toggle" { yield ["ok", workstation_toggle_split(state)] }
+    when action_id == "workstation.onion.toggle" { yield ["ok", workstation_toggle_onion(state)] }
+    when action_id == "workstation.wire.toggle" { yield ["ok", workstation_toggle_wireframe(state)] }
+    when action_id == "workstation.snapshot.commit" { yield workstation_commit_snapshot(state) }
+    when action_id == "workstation.rollback.8" { yield ["ok", workstation_rollback_eight(state)] }
+    when action_id == "workstation.keyframe.add" { yield workstation_add_keyframe(state, message) }
+    when action_id == "workstation.undo" { yield workstation_undo(state) }
+    when action_id == "workstation.redo" { yield workstation_redo(state) }
+    when action_id == "workstation.layer.monolith" { yield ["ok", workstation_toggle_layer(state, 0)] }
+    when action_id == "workstation.layer.genga" { yield ["ok", workstation_toggle_layer(state, 1)] }
+    when action_id == "workstation.layer.doga" { yield ["ok", workstation_toggle_layer(state, 2)] }
+    when action_id == "workstation.layer.glint" { yield ["ok", workstation_toggle_layer(state, 3)] }
+    when action_id == "workstation.layer.vhs" { yield ["ok", workstation_toggle_layer(state, 4)] }
+    when action_id == "workstation.bus.kick" { yield workstation_toggle_bus(state, 0) }
+    when action_id == "workstation.bus.brass" { yield workstation_toggle_bus(state, 1) }
+    when action_id == "workstation.bus.vox" { yield workstation_toggle_bus(state, 2) }
+    when action_id == "workstation.theme.select" {
+        when message == "dipset" or message == "cobalt" or message == "emerald" or message == "noir" {
+            yield ["ok", workstation_select_theme(state, message)]
+        }
+        yield ["input-required", state, "Choose dipset, cobalt, emerald or noir."]
+    }
+    when action_id == "workstation.prompt.edit" {
+        yield workstation_set_prompt(state, message)
+    }
+    when action_id == "workstation.parameter.change" {
+        yield ["value-required", state, target_id, "Use workstation_set_parameter with a numeric value."]
+    }
+    when action_id == "workstation.timeline.scrub" {
+        yield ["frame-required", state, target_id, "Use workstation_set_frame with an integer frame value."]
+    }
+    when action_id == "workstation.export.exr" { yield ["output-picker-required", state, "exr"] }
+    when action_id == "workstation.export.prores" { yield ["output-picker-required", state, "prores4444"] }
+    when action_id == "workstation.command.open" { yield ["command-palette", state, workstation_command_catalog()] }
+    yield ["error", "DIND-WS-ACTION-002", "The action is not implemented by the frame workstation."]
+}
+
 export craft workstation_set_prompt(state, prompt) {
     when kind(prompt) != "text" or len(trim(prompt)) == 0 or len(prompt) > 12000 {
         yield ["error", "DIND-WS-PROMPT-001", "Prompt must contain 1..12000 characters."]
