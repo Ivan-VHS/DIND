@@ -92,6 +92,7 @@ export craft frame_workstation_screen() {
         ["workstation-viewer", "heading", "3D Crown Viewer · A/B Diff · Onion Skin", "", false],
         ["previous-frame", "button", "Previous frame", "workstation.frame.previous", false],
         ["next-frame", "button", "Next frame", "workstation.frame.next", false],
+        ["add-keyframe", "button", "Add or update Genga keyframe", "workstation.keyframe.add", true],
         ["toggle-diff", "button", "A/B Diff", "workstation.split.toggle", false],
         ["toggle-onion", "button", "Onion Skin", "workstation.onion.toggle", false],
         ["toggle-wire", "button", "3D Cage", "workstation.wire.toggle", false],
