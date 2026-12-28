@@ -35,7 +35,7 @@ python tools/launch.py --check
 - Five named tracks: Genga keys, AI inbetween, foil rim, stem/MPC and cue markers.
 - Seven-point crown geometry, nine-step extrusion specification, A/B diff split, onion reference and wireframe state.
 - Five layer switches, four color themes, prompt anchor, bounded depth/foil/diff/coherence controls and three stem buses.
-- A 64-entry undo/redo history, versioned in-session snapshots and snapshot restore.
+- A 64-entry undo/redo history covering track edits, versioned in-session snapshots and snapshot restore.
 - A validated five-stage render DAG and bounded EXR / ProRes 4444 export request manifests.
 - Host-fed scope contracts for PQ luma, Rec.2020 vectorscope, RGB histogram, LUFS and frame jitter.
 - Reaper-only registered hook contracts; no embedded Lua/Python hook runtime.
