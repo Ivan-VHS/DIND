@@ -87,8 +87,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ../.reaper-runtime
-      - name: Check Reaper production and audio delivery examples
+      - name: Check Reaper production, audio and unified facade contracts
         working-directory: DIND
         run: |
           python -m reaper --check examples/short_anime.rpr
           python -m reaper --check examples/audio_export.rpr
+          python -m reaper --check tests/dind_single_facade.rpr
+          python -m reaper tests/dind_single_facade.rpr
