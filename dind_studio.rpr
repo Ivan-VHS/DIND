@@ -1,19 +1,185 @@
-# Stable DIND entry point. Reaper is the application/control plane.
+# DIND Studio public adapter. One command dispatcher owns the supported API.
 import "src/dind_studio.rpr" as studio
 
-export craft studio_version() { yield studio["studio_version"]() }
-export craft studio_capabilities() { yield studio["studio_capabilities"]() }
-export craft validate_project(project, scenes, shots, characters) { yield studio["validate_project"](project, scenes, shots, characters) }
-export craft build_character_lock(character) { yield studio["build_character_lock"](character) }
-export craft build_character_bible(characters, image_provider_id) { yield studio["build_character_bible"](characters, image_provider_id) }
-export craft build_storyboard(project, scenes, shots, director) { yield studio["build_storyboard"](project, scenes, shots, director) }
-export craft build_keyframe_jobs(project, shot, character_locks, direction, provider) { yield studio["build_keyframe_jobs"](project, shot, character_locks, direction, provider) }
-export craft build_motion_and_inbetween_plan(project, shot, provider) { yield studio["build_motion_and_inbetween_plan"](project, shot, provider) }
-export craft build_video_chunks(project, shot, character_locks, provider, workflow) { yield studio["build_video_chunks"](project, shot, character_locks, provider, workflow) }
-export craft build_consistency_gate(project, shot, character_locks) { yield studio["build_consistency_gate"](project, shot, character_locks) }
-export craft evaluate_consistency_report(expected, report) { yield studio["evaluate_consistency_report"](expected, report) }
-export craft build_consistency_repair_plan(shot, report) { yield studio["build_consistency_repair_plan"](shot, report) }
-export craft build_vfx_and_look_plan(project, shot, grade) { yield studio["build_vfx_and_look_plan"](project, shot, grade) }
-export craft build_scene_sound_jobs(project, scene, audio) { yield studio["build_scene_sound_jobs"](project, scene, audio) }
-export craft build_master_plan(project, scenes, audio, delivery, shot_count) { yield studio["build_master_plan"](project, scenes, audio, delivery, shot_count) }
-export craft build_director_production_plan(request) { yield studio["build_director_production_plan"](request) }
+export craft execute(operation, request) {
+    when operation == "studio.version" { yield studio["studio_version"]() }
+    when operation == "studio.capabilities" { yield studio["studio_capabilities"]() }
+    when operation == "studio.validate_project" {
+        yield studio["validate_project"](request["project"], request["scenes"],
+            request["shots"], request["characters"])
+    }
+    when operation == "studio.build_character_lock" {
+        yield studio["build_character_lock"](request["character"])
+    }
+    when operation == "studio.build_character_bible" {
+        yield studio["build_character_bible"](request["characters"], request["image_provider_id"])
+    }
+    when operation == "studio.build_shot_direction" {
+        yield studio["build_shot_direction"](request["project"], request["scene"],
+            request["shot"], request["director"])
+    }
+    when operation == "studio.build_storyboard" {
+        yield studio["build_storyboard"](request["project"], request["scenes"],
+            request["shots"], request["director"])
+    }
+    when operation == "studio.build_keyframe_jobs" {
+        yield studio["build_keyframe_jobs"](request["project"], request["shot"],
+            request["character_locks"], request["direction"], request["provider"])
+    }
+    when operation == "studio.build_motion_plan" {
+        yield studio["build_motion_and_inbetween_plan"](request["project"],
+            request["shot"], request["provider"])
+    }
+    when operation == "studio.build_video_chunks" {
+        yield studio["build_video_chunks"](request["project"], request["shot"],
+            request["character_locks"], request["provider"], request["workflow"])
+    }
+    when operation == "studio.build_consistency_gate" {
+        yield studio["build_consistency_gate"](request["project"], request["shot"],
+            request["character_locks"])
+    }
+    when operation == "studio.evaluate_consistency" {
+        yield studio["evaluate_consistency_report"](request["expected"], request["report"])
+    }
+    when operation == "studio.build_consistency_repair" {
+        yield studio["build_consistency_repair_plan"](request["shot"], request["report"])
+    }
+    when operation == "studio.build_vfx_look_plan" {
+        yield studio["build_vfx_and_look_plan"](request["project"], request["shot"],
+            request["grade"])
+    }
+    when operation == "studio.build_scene_sound_jobs" {
+        yield studio["build_scene_sound_jobs"](request["project"], request["scene"],
+            request["audio"])
+    }
+    when operation == "studio.build_master_plan" {
+        yield studio["build_master_plan"](request["project"], request["scenes"],
+            request["audio"], request["delivery"], request["shot_count"])
+    }
+    when operation == "studio.build_director_plan" {
+        yield studio["build_director_production_plan"](request["director_request"])
+    }
+
+    when operation == "imageforge.contract" { yield studio["imageforge_contract"]() }
+    when operation == "imageforge.capabilities" { yield studio["imageforge_capabilities"]() }
+    when operation == "imageforge.validate_request" {
+        yield studio["validate_imageforge_request"](request["image_request"])
+    }
+    when operation == "imageforge.build_job" {
+        yield studio["build_imageforge_job"](request["project_id"], request["target_id"],
+            request["target_role"], request["image_request"], request["approval_id"])
+    }
+    when operation == "imageforge.build_character_sheet" {
+        yield studio["build_character_model_sheet_job"](request["project_id"],
+            request["character_lock"], request["model_id"], request["approval_id"])
+    }
+    when operation == "imageforge.build_edit_job" {
+        yield studio["build_image_edit_job"](request["project_id"], request["target_id"],
+            request["target_role"], request["source_image"], request["mask_image"],
+            request["model_id"], request["task"], request["prompt"], request["approval_id"])
+    }
+    when operation == "imageforge.validate_result" {
+        yield studio["validate_imageforge_result"](request["image_request"], request["result"])
+    }
+
+    yield ["error", "unsupported DIND facade operation", operation]
+}
+
+# Compatibility aliases delegate to the single execute command above.
+export craft studio_version() { yield execute("studio.version", {}) }
+export craft studio_capabilities() { yield execute("studio.capabilities", {}) }
+export craft validate_project(project, scenes, shots, characters) {
+    yield execute("studio.validate_project", {
+        "project": project, "scenes": scenes, "shots": shots, "characters": characters
+    })
+}
+export craft build_character_lock(character) {
+    yield execute("studio.build_character_lock", {"character": character})
+}
+export craft build_character_bible(characters, image_provider_id) {
+    yield execute("studio.build_character_bible", {
+        "characters": characters, "image_provider_id": image_provider_id
+    })
+}
+export craft build_storyboard(project, scenes, shots, director) {
+    yield execute("studio.build_storyboard", {
+        "project": project, "scenes": scenes, "shots": shots, "director": director
+    })
+}
+export craft build_keyframe_jobs(project, shot, character_locks, direction, provider) {
+    yield execute("studio.build_keyframe_jobs", {
+        "project": project, "shot": shot, "character_locks": character_locks,
+        "direction": direction, "provider": provider
+    })
+}
+export craft build_motion_and_inbetween_plan(project, shot, provider) {
+    yield execute("studio.build_motion_plan", {
+        "project": project, "shot": shot, "provider": provider
+    })
+}
+export craft build_video_chunks(project, shot, character_locks, provider, workflow) {
+    yield execute("studio.build_video_chunks", {
+        "project": project, "shot": shot, "character_locks": character_locks,
+        "provider": provider, "workflow": workflow
+    })
+}
+export craft build_consistency_gate(project, shot, character_locks) {
+    yield execute("studio.build_consistency_gate", {
+        "project": project, "shot": shot, "character_locks": character_locks
+    })
+}
+export craft evaluate_consistency_report(expected, report) {
+    yield execute("studio.evaluate_consistency", {"expected": expected, "report": report})
+}
+export craft build_consistency_repair_plan(shot, report) {
+    yield execute("studio.build_consistency_repair", {"shot": shot, "report": report})
+}
+export craft build_vfx_and_look_plan(project, shot, grade) {
+    yield execute("studio.build_vfx_look_plan", {
+        "project": project, "shot": shot, "grade": grade
+    })
+}
+export craft build_scene_sound_jobs(project, scene, audio) {
+    yield execute("studio.build_scene_sound_jobs", {
+        "project": project, "scene": scene, "audio": audio
+    })
+}
+export craft build_master_plan(project, scenes, audio, delivery, shot_count) {
+    yield execute("studio.build_master_plan", {
+        "project": project, "scenes": scenes, "audio": audio,
+        "delivery": delivery, "shot_count": shot_count
+    })
+}
+export craft build_director_production_plan(request) {
+    yield execute("studio.build_director_plan", {"director_request": request})
+}
+export craft imageforge_contract() { yield execute("imageforge.contract", {}) }
+export craft imageforge_capabilities() { yield execute("imageforge.capabilities", {}) }
+export craft validate_imageforge_request(request) {
+    yield execute("imageforge.validate_request", {"image_request": request})
+}
+export craft build_imageforge_job(project_id, target_id, target_role, request, approval_id) {
+    yield execute("imageforge.build_job", {
+        "project_id": project_id, "target_id": target_id, "target_role": target_role,
+        "image_request": request, "approval_id": approval_id
+    })
+}
+export craft build_character_model_sheet_job(project_id, character_lock, model_id, approval_id) {
+    yield execute("imageforge.build_character_sheet", {
+        "project_id": project_id, "character_lock": character_lock,
+        "model_id": model_id, "approval_id": approval_id
+    })
+}
+export craft build_image_edit_job(project_id, target_id, target_role, source_image,
+                                  mask_image, model_id, task, prompt, approval_id) {
+    yield execute("imageforge.build_edit_job", {
+        "project_id": project_id, "target_id": target_id, "target_role": target_role,
+        "source_image": source_image, "mask_image": mask_image, "model_id": model_id,
+        "task": task, "prompt": prompt, "approval_id": approval_id
+    })
+}
+export craft validate_imageforge_result(request, result) {
+    yield execute("imageforge.validate_result", {
+        "image_request": request, "result": result
+    })
+}
