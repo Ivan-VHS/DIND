@@ -20,7 +20,32 @@ export craft action_catalog() {
         ["generation.review_output", "generated-output-validation", "Validate generated media metadata and provenance"],
         ["generation.submit", "generation-inference", "Run a qualified AI generation provider"],
         ["render.enqueue", "render-engine", "Submit a render job"],
-        ["delivery.validate", "contract", "Validate delivery manifest"]
+        ["delivery.validate", "contract", "Validate delivery manifest"],
+        ["workstation.frame.previous", "timeline-policy", "Move the playhead one frame backward"],
+        ["workstation.frame.next", "timeline-policy", "Move the playhead one frame forward"],
+        ["workstation.timeline.scrub", "timeline-policy", "Scrub the integer frame clock"],
+        ["workstation.split.toggle", "contract", "Toggle A/B difference split"],
+        ["workstation.onion.toggle", "contract", "Toggle onion skin"],
+        ["workstation.wire.toggle", "contract", "Toggle wireframe cage"],
+        ["workstation.snapshot.commit", "contract", "Commit an in-session deterministic snapshot"],
+        ["workstation.snapshot.restore", "contract", "Restore a versioned in-session snapshot"],
+        ["workstation.rollback.8", "timeline-policy", "Move the playhead back eight frames"],
+        ["workstation.command.open", "contract", "Open the command palette"],
+        ["workstation.layer.monolith", "contract", "Toggle the monolith layer"],
+        ["workstation.layer.genga", "contract", "Toggle the Genga layer"],
+        ["workstation.layer.doga", "contract", "Toggle the Doga layer"],
+        ["workstation.layer.glint", "contract", "Toggle the specular layer"],
+        ["workstation.layer.vhs", "contract", "Toggle the VHS layer"],
+        ["workstation.prompt.edit", "contract", "Edit the workstation prompt"],
+        ["workstation.theme.select", "contract", "Change the workstation theme"],
+        ["workstation.parameter.change", "contract", "Change bounded workstation parameters"],
+        ["workstation.bus.kick", "contract", "Toggle kick stem bus"],
+        ["workstation.bus.brass", "contract", "Toggle brass stem bus"],
+        ["workstation.bus.vox", "contract", "Toggle vocal stem bus"],
+        ["workstation.export.exr", "codec-encode", "Request an OpenEXR export"],
+        ["workstation.export.prores", "codec-encode", "Request a ProRes 4444 export"],
+        ["workstation.undo", "contract", "Undo the latest workstation edit"],
+        ["workstation.redo", "contract", "Redo the latest workstation edit"]
     ]
 }
 
