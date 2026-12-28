@@ -1,14 +1,14 @@
 # DIND AI Production Studio 5.0
 
+<p align="center"><strong>Reaper-native production control plane for AI anime, animation, cartoons and films.</strong></p>
+<p align="center">[English (US)](README.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)</p>
+
 Reaper-native production control plane for AI anime, animation, cartoons and films.
 
 ## Project Atlas
 
 [Open the interactive project map](https://cdn.jsdelivr.net/gh/Ivan-VHS/DIND@main/PROJECT_ATLAS.html) · [Machine-readable manifest](project-atlas/atlas.json) · [Builder and validation](tools/project_atlas.py)
 
-## Project Atlas
-
-[Open the interactive project map](PROJECT_ATLAS.html) · [Machine-readable manifest](project-atlas/atlas.json) · [Builder and validation](tools/project_atlas.py)
 
 ## Source layout
 
