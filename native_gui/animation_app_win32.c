@@ -717,6 +717,40 @@ static void handle_shortcut(WPARAM key, LPARAM flags) {
     int alt = (GetKeyState(VK_MENU) & 0x8000) != 0;
     char letter[2] = {0, 0};
     (void)flags;
+
+    if (control && key == 'O') {
+        wchar_t path[4096];
+        char utf8_path[4096];
+        if (g_dirty && MessageBoxW(g_window, L"Discard current unsaved changes and open another project?",
+                                   L"Open DIND Project", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
+            return;
+        if (!choose_file_utf8(path, 4096u, 0,
+            L"DIND Animation Project (*.dindanim)\0*.dindanim\0All files (*.*)\0*.*\0", L"dindanim"))
+            return;
+        if (wide_to_utf8(path, utf8_path, (int)sizeof(utf8_path)) <= 0 ||
+            !dind_animation_load(&g_core, utf8_path)) {
+            MessageBoxW(g_window, L"The selected file is not a valid DIND animation project.",
+                        L"Open DIND Project", MB_OK | MB_ICONERROR);
+            return;
+        }
+        g_dirty = 0;
+        g_core.state.dirty = 0u;
+        set_playback_timer();
+        InvalidateRect(g_window, NULL, FALSE);
+        return;
+    }
+    if (control && key == 'N') {
+        if (g_dirty && MessageBoxW(g_window, L"Discard current unsaved changes and create a new project?",
+                                   L"New DIND Project", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
+            return;
+        dind_animation_destroy(&g_core);
+        dind_animation_init(&g_core);
+        g_dirty = 0;
+        set_playback_timer();
+        InvalidateRect(g_window, NULL, FALSE);
+        return;
+    }
+
     if (key == VK_SPACE) key_name = "SPACE";
     else if (key == VK_LEFT) key_name = "LEFT";
     else if (key == VK_RIGHT) key_name = "RIGHT";
