@@ -156,7 +156,8 @@ export craft workstation_track_event_count(state, track_id) {
 # 12 theme, 13 five layer flags, 14 three bus flags, 15 prompt,
 # 16 snapshot sequence, 17 snapshots, 18 undo, 19 redo,
 # 20 fps numerator, 21 fps denominator, 22 frame count,
-# 23 rational clock remainder, 24 selected layer, 25 export queue, 26 status.
+# 23 rational clock remainder, 24 selected layer, 25 export queue, 26 status,
+# 27 editable event payloads for the five timeline tracks.
 export craft workstation_default_state() {
     yield [
         "dind.frame-workstation.state.v1", 0, 0, false, true, 0.52,
@@ -689,6 +690,7 @@ export craft workstation_export_queue(state) {
 
 export craft workstation_command_catalog() {
     yield [
+        ["workstation.keyframe.add", "Add or update Genga keyframe at playhead"],
         ["workstation.frame.previous", "Previous frame"],
         ["workstation.frame.next", "Next frame"],
         ["workstation.split.toggle", "Toggle A/B Diff"],
@@ -781,5 +783,5 @@ export craft workstation_contract_valid() {
         and len(workstation_scope_catalog()) == 5
         and workstation_graph_valid(workstation_graph_catalog())
         and len(workstation_crown_geometry()) == 7
-        and len(workstation_command_catalog()) == 11
+        and len(workstation_command_catalog()) == 12
 }
