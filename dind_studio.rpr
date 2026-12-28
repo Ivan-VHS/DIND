@@ -33,3 +33,14 @@ export craft frame_workstation_export_request(state, format_id, relative_path, i
 }
 export craft frame_workstation_graph_manifest() { yield workstation.workstation_graph_manifest() }
 export craft frame_workstation_runtime_report(state) { yield workstation.workstation_runtime_report(state) }
+
+export craft frame_workstation_add_keyframe(state, pose_payload) { yield workstation.workstation_add_keyframe(state, pose_payload) }
+export craft frame_workstation_add_track_event(state, track_id, frame, payload) {
+    yield workstation.workstation_add_track_event(state, track_id, frame, payload)
+}
+export craft frame_workstation_upsert_track_event(state, track_id, frame, payload) {
+    yield workstation.workstation_upsert_track_event(state, track_id, frame, payload)
+}
+export craft frame_workstation_remove_track_event(state, track_id, frame) {
+    yield workstation.workstation_remove_track_event(state, track_id, frame)
+}
