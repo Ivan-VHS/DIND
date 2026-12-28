@@ -40,7 +40,7 @@ python tools/launch.py --check
 - Host-fed scope contracts for PQ luma, Rec.2020 vectorscope, RGB histogram, LUFS and frame jitter.
 - Reaper-only registered hook contracts; no embedded Lua/Python hook runtime.
 
-The 71-node native scene is declared in 'native_gui/scene.rpr'. Actions, event routing and keyboard shortcuts live in 'native_gui/actions.rpr', 'native_gui/events.rpr' and 'studio/shortcuts.rpr'.
+The 72-node native scene is declared in 'native_gui/scene.rpr'. Actions, event routing and keyboard shortcuts live in 'native_gui/actions.rpr', 'native_gui/events.rpr' and 'studio/shortcuts.rpr'.
 
 ## Production pipeline
 
@@ -61,7 +61,7 @@ Snapshots created by the workstation are versioned in-session records. Durable p
 - 'main.rpr' — application entry point and optional explicit native-window launch.
 - 'dind_studio.rpr' — stable public production and workstation API.
 - 'studio/' — semantic screens, layouts, workspaces, actions, command map and frame workstation.
-- 'native_gui/' — native window, 71-node scene, theme, event protocol, FFI and adapter requirements.
+- 'native_gui/' — native window, 72-node scene, theme, event protocol, FFI and adapter requirements.
 - 'timeline/', 'animation/', 'compositing/', 'render/', 'generation/' — production-domain contracts and planning.
 - 'tests/test_frame_workstation.rpr' — frame workstation acceptance checks.
 - 'project-atlas/atlas.json' — machine-readable repository map.
