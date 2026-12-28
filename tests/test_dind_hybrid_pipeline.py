@@ -17,6 +17,7 @@ from tools.dind_hybrid_pipeline import (
     image_outputs,
     safe_child,
     validate_manifest,
+    write_json,
 )
 
 
@@ -170,6 +171,26 @@ class ComfyClientBoundaryTests(unittest.TestCase):
 
 
 class HybridPipelineTests(unittest.TestCase):
+    def test_write_json_preserves_previous_receipt_when_publish_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "receipt.json"
+            path.write_text('{"status":"previous"}\n', encoding="utf-8")
+            with patch("tools.dind_hybrid_pipeline.os.replace", side_effect=OSError("simulated interruption")):
+                with self.assertRaisesRegex(PipelineError, "atomically write"):
+                    write_json(path, {"status": "new"})
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"status": "previous"})
+            self.assertEqual(list(Path(directory).iterdir()), [path])
+
+    def test_write_json_publishes_complete_document(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "nested" / "receipt.json"
+            write_json(path, {"job": "job-1", "status": "verified"})
+            self.assertEqual(
+                json.loads(path.read_text(encoding="utf-8")),
+                {"job": "job-1", "status": "verified"},
+            )
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
     def test_valid_manifest_accepts_hybrid_animation_route(self):
         validate_manifest(sample_manifest())
 
@@ -183,6 +204,32 @@ class HybridPipelineTests(unittest.TestCase):
         manifest = sample_manifest()
         manifest["shots"][0]["keyframes"][0]["id"] = "opening"
         with self.assertRaisesRegex(PipelineError, "first and last"):
+            validate_manifest(manifest)
+
+    def test_manifest_rejects_boolean_and_coerced_numeric_values(self):
+        for field, value in (("fps", True), ("width", "1280"), ("height", 720.0)):
+            with self.subTest(field=field):
+                manifest = sample_manifest()
+                manifest["project"][field] = value
+                with self.assertRaisesRegex(PipelineError, "must be an integer"):
+                    validate_manifest(manifest)
+        manifest = sample_manifest()
+        manifest["shots"][0]["duration_frames"] = True
+        with self.assertRaisesRegex(PipelineError, "duration_frames must be an integer"):
+            validate_manifest(manifest)
+
+    def test_manifest_rejects_malformed_nested_records(self):
+        manifest = sample_manifest()
+        manifest["shots"][0]["keyframes"][1] = "not-a-keyframe"
+        with self.assertRaisesRegex(PipelineError, "every keyframe must be an object"):
+            validate_manifest(manifest)
+        manifest = sample_manifest()
+        manifest["shots"][0]["character_ids"] = [["hero"]]
+        with self.assertRaisesRegex(PipelineError, "array of string IDs"):
+            validate_manifest(manifest)
+        manifest = sample_manifest()
+        manifest["characters"][0]["invariants"] = "red scarf"
+        with self.assertRaisesRegex(PipelineError, "invariants must be an array"):
             validate_manifest(manifest)
 
     def test_manifest_rejects_invalid_motion_mode(self):
