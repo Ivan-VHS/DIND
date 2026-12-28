@@ -129,6 +129,40 @@ static FILE *open_utf8_file(const char *path, const wchar_t *mode_wide,
 #endif
 }
 
+static int replace_utf8_file(const char *temporary_path, const char *destination_path) {
+#if defined(_WIN32)
+    wchar_t temporary_wide[4096];
+    wchar_t destination_wide[4096];
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, temporary_path, -1,
+                            temporary_wide, (int)(sizeof(temporary_wide) / sizeof(temporary_wide[0]))) <= 0 ||
+        MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, destination_path, -1,
+                            destination_wide, (int)(sizeof(destination_wide) / sizeof(destination_wide[0]))) <= 0)
+        return 0;
+    return MoveFileExW(temporary_wide, destination_wide,
+                       MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+#else
+    return rename(temporary_path, destination_path) == 0;
+#endif
+}
+
+static int ensure_utf8_directory(const char *path) {
+#if defined(_WIN32)
+    wchar_t wide_path[4096];
+    DWORD attributes;
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1,
+                            wide_path, (int)(sizeof(wide_path) / sizeof(wide_path[0]))) <= 0)
+        return 0;
+    if (_wmkdir(wide_path) == 0) return 1;
+    attributes = GetFileAttributesW(wide_path);
+    return attributes != INVALID_FILE_ATTRIBUTES &&
+           (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0u;
+#else
+    struct stat info;
+    if (mkdir(path, 0775) == 0) return 1;
+    return stat(path, &info) == 0 && S_ISDIR(info.st_mode);
+#endif
+}
+
 static DindCel *cel_create(DindAnimationCore *core) {
     DindCel *cel;
     if (core->allocated_bytes > DIND_PROJECT_MEMORY_LIMIT - PIXEL_BYTES) return NULL;
@@ -1004,8 +1038,7 @@ int dind_animation_save(const DindAnimationCore *core, const char *utf8_path) {
     }
     if (fflush(file) != 0) goto fail;
     if (fclose(file) != 0) { remove(temporary); return 0; }
-    remove(utf8_path);
-    if (rename(temporary, utf8_path) != 0) { remove(temporary); return 0; }
+    if (!replace_utf8_file(temporary, utf8_path)) { remove(temporary); return 0; }
     return 1;
 fail:
     fclose(file); remove(temporary); return 0;
@@ -1092,24 +1125,8 @@ int dind_animation_export_bmp(const DindAnimationCore *core, uint32_t frame_inde
 int dind_animation_export_sequence(const DindAnimationCore *core,
                                    const char *utf8_directory) {
     uint32_t frame;
-    if (core == NULL || !valid_utf8_path(utf8_directory)) return 0;
-#if defined(_WIN32)
-    {
-        int needed = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8_directory, -1, NULL, 0);
-        wchar_t *wide = needed > 0 ? (wchar_t *)malloc((size_t)needed * sizeof(wchar_t)) : NULL;
-        if (wide == NULL) return 0;
-        if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8_directory, -1, wide, needed) <= 0 ||
-            (_wmkdir(wide) != 0 && GetLastError() != ERROR_ALREADY_EXISTS)) {
-            free(wide); return 0;
-        }
-        free(wide);
-    }
-#else
-    if (mkdir(utf8_directory, 0775) != 0) {
-        struct stat st;
-        if (stat(utf8_directory, &st) != 0 || !S_ISDIR(st.st_mode)) return 0;
-    }
-#endif
+    if (core == NULL || !valid_utf8_path(utf8_directory) ||
+        !ensure_utf8_directory(utf8_directory)) return 0;
     for (frame = 0u; frame < core->state.frame_count; ++frame) {
         char path[4096];
         int written = snprintf(path, sizeof(path), "%s/frame_%04u.bmp", utf8_directory, frame + 1u);
