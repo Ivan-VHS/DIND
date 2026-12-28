@@ -22,6 +22,7 @@ assert(not render["render_delivery_verified"](true, false, true, true, true, tru
 assert(render["render_health_gate"](1, 10000, 2, 4, 10, true), "healthy render may pass")
 assert(not render["render_health_gate"](5, 10000, 2, 4, 10, true), "loss above budget must fail")
 assert(not render["render_health_gate"](1, 10000, 2, 11, 10, true), "invalid queue capacity must fail")
+assert(not render["render_health_gate"](0, 100, 10001, 0, 10, true), "invalid frame-loss budget must fail")
 
 assert(render["diagnostic_export_permitted"](true, true, false, false, false, 512, 4096), "sanitized user-requested diagnostic may pass")
 assert(not render["diagnostic_export_permitted"](false, true, false, false, false, 512, 4096), "diagnostic export requires an explicit action")
