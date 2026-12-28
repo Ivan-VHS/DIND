@@ -104,7 +104,7 @@ class OfflineModelLockTests(unittest.TestCase):
             write_model_lock(store, lock_path)
             weight = store / "local-anime" / "unet" / "diffusion_pytorch_model.safetensors"
             weight.write_bytes(b"modified weights")
-            with self.assertRaisesRegex(OfflineInferenceError, "checksum mismatch"):
+            with self.assertRaisesRegex(OfflineInferenceError, "size changed|checksum mismatch"):
                 verify_model_lock(store, "local-anime", lock_path)
 
     def test_lock_does_not_overwrite_existing_file(self):

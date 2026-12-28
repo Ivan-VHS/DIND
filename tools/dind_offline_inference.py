@@ -11,6 +11,8 @@ import re
 import shutil
 import socket
 import sys
+import struct
+import zlib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable
@@ -470,6 +472,97 @@ def configure_deterministic_torch() -> None:
         raise OfflineInferenceError(f"Could not enable deterministic PyTorch execution: {exc}") from exc
 
 
+
+
+def validate_png(path: Path, expected_width: int, expected_height: int) -> None:
+    """Validate PNG chunk CRCs, dimensions and the complete IDAT zlib stream using stdlib only."""
+    signature = b"\\x89PNG\\r\\n\\x1a\\n"
+    channels_by_type = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+    with path.open("rb") as stream:
+        if stream.read(8) != signature:
+            raise OfflineInferenceError("PNG signature is invalid.")
+        got_ihdr = False
+        got_idat = False
+        idat_closed = False
+        got_iend = False
+        expected_bytes: int | None = None
+        decoded_bytes = 0
+        decompressor = zlib.decompressobj()
+        while not got_iend:
+            header = stream.read(8)
+            if len(header) != 8:
+                raise OfflineInferenceError("PNG ended before IEND.")
+            chunk_length, chunk_type = struct.unpack(">I4s", header)
+            if chunk_length > 1_073_741_824:
+                raise OfflineInferenceError("PNG chunk exceeds the 1 GiB safety limit.")
+            crc = zlib.crc32(chunk_type)
+            if chunk_type == b"IHDR":
+                if got_ihdr or got_idat or chunk_length != 13:
+                    raise OfflineInferenceError("PNG IHDR ordering or length is invalid.")
+                data = stream.read(13)
+                if len(data) != 13:
+                    raise OfflineInferenceError("PNG IHDR is truncated.")
+                crc = zlib.crc32(data, crc)
+                width, height, bit_depth, color_type, compression, filter_method, interlace = struct.unpack(">IIBBBBB", data)
+                if width != expected_width or height != expected_height:
+                    raise OfflineInferenceError("PNG IHDR dimensions do not match the requested frame.")
+                if width < 1 or height < 1 or color_type not in channels_by_type:
+                    raise OfflineInferenceError("PNG pixel format is unsupported.")
+                if bit_depth not in {8, 16} or compression != 0 or filter_method != 0 or interlace != 0:
+                    raise OfflineInferenceError("PNG bit depth, compression, filter or interlace mode is unsupported.")
+                row_bytes = (width * channels_by_type[color_type] * bit_depth + 7) // 8
+                expected_bytes = height * (row_bytes + 1)
+                got_ihdr = True
+            elif chunk_type == b"IDAT":
+                if not got_ihdr or idat_closed or expected_bytes is None:
+                    raise OfflineInferenceError("PNG IDAT ordering is invalid.")
+                got_idat = True
+                remaining = chunk_length
+                while remaining:
+                    piece = stream.read(min(65536, remaining))
+                    if not piece:
+                        raise OfflineInferenceError("PNG IDAT is truncated.")
+                    remaining -= len(piece)
+                    crc = zlib.crc32(piece, crc)
+                    try:
+                        decoded = decompressor.decompress(piece, expected_bytes + 1 - decoded_bytes)
+                    except zlib.error as exc:
+                        raise OfflineInferenceError(f"PNG IDAT zlib stream is invalid: {exc}") from exc
+                    decoded_bytes += len(decoded)
+                    if decoded_bytes > expected_bytes or decompressor.unconsumed_tail:
+                        raise OfflineInferenceError("PNG expands beyond its declared dimensions.")
+            else:
+                if chunk_type == b"IEND":
+                    if chunk_length != 0 or not got_idat:
+                        raise OfflineInferenceError("PNG IEND is invalid or appears before IDAT.")
+                    got_iend = True
+                elif got_idat:
+                    idat_closed = True
+                remaining = chunk_length
+                while remaining:
+                    piece = stream.read(min(65536, remaining))
+                    if not piece:
+                        raise OfflineInferenceError("PNG chunk is truncated.")
+                    remaining -= len(piece)
+                    crc = zlib.crc32(piece, crc)
+            crc_bytes = stream.read(4)
+            if len(crc_bytes) != 4 or struct.unpack(">I", crc_bytes)[0] != (crc & 0xFFFFFFFF):
+                raise OfflineInferenceError("PNG chunk CRC mismatch.")
+            if chunk_type == b"IEND":
+                break
+        if stream.read(1):
+            raise OfflineInferenceError("Unexpected trailing bytes after PNG IEND.")
+        try:
+            tail = decompressor.flush()
+        except zlib.error as exc:
+            raise OfflineInferenceError(f"PNG IDAT zlib stream could not finish: {exc}") from exc
+        decoded_bytes += len(tail)
+        if not got_ihdr or not got_idat or expected_bytes is None:
+            raise OfflineInferenceError("PNG is missing IHDR or IDAT.")
+        if not decompressor.eof or decoded_bytes != expected_bytes:
+            raise OfflineInferenceError("PNG IDAT stream is incomplete or has an invalid decoded size.")
+
+
 def execute(manifest: dict[str, Any], run_id: str, engine_factory: Callable[..., Any] | None = None) -> dict[str, Any]:
     project_root, model_store, output_dir, normalized = validate_manifest(manifest)
     model = verify_model_lock(model_store, normalized["model"]["model_id"], normalized["lock_path"])
@@ -561,19 +654,7 @@ def execute(manifest: dict[str, Any], run_id: str, engine_factory: Callable[...,
                 raise OfflineInferenceError(f"Seed metadata mismatch on frame {frame['frame_index']}.")
             if int(result.width) != payload["width"] or int(result.height) != payload["height"]:
                 raise OfflineInferenceError(f"Image dimensions mismatch on frame {frame['frame_index']}.")
-            try:
-                from PIL import Image
-                with Image.open(generated) as image:
-                    if image.format != "PNG":
-                        raise OfflineInferenceError(f"Output is not PNG on frame {frame['frame_index']}.")
-                    image.verify()
-                with Image.open(generated) as image:
-                    if image.size != (payload["width"], payload["height"]):
-                        raise OfflineInferenceError(f"PNG dimensions mismatch on frame {frame['frame_index']}.")
-            except OfflineInferenceError:
-                raise
-            except Exception as exc:
-                raise OfflineInferenceError(f"PNG decode failed on frame {frame['frame_index']}: {exc}") from exc
+            validate_png(generated, payload["width"], payload["height"])
             destination = frame_root / f"frame_{frame['frame_index']:08d}_{frame['frame_id']}.png"
             temporary = destination.with_suffix(".png.tmp")
             shutil.copyfile(generated, temporary)
