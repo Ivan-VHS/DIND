@@ -129,6 +129,8 @@ static int pick_color(int secondary, int onion_next) {
     if (!ChooseColorW(&dialog)) return 0;
     if (onion_next >= 0) dind_animation_set_onion_tint(&g_core, onion_next, dialog.rgbResult);
     else dind_animation_set_color(&g_core, secondary, dialog.rgbResult);
+    g_dirty = 1;
+    g_core.state.dirty = 1u;
     InvalidateRect(g_window, NULL, FALSE);
     return 1;
 }
@@ -718,7 +720,7 @@ static void handle_shortcut(WPARAM key, LPARAM flags) {
     char letter[2] = {0, 0};
     (void)flags;
 
-    if (control && key == 'O') {
+    if (control && !shift && !alt && key == 'O') {
         wchar_t path[4096];
         char utf8_path[4096];
         if (g_dirty && MessageBoxW(g_window, L"Discard current unsaved changes and open another project?",
@@ -739,7 +741,7 @@ static void handle_shortcut(WPARAM key, LPARAM flags) {
         InvalidateRect(g_window, NULL, FALSE);
         return;
     }
-    if (control && key == 'N') {
+    if (control && !shift && !alt && key == 'N') {
         if (g_dirty && MessageBoxW(g_window, L"Discard current unsaved changes and create a new project?",
                                    L"New DIND Project", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
             return;
