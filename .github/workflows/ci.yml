@@ -40,7 +40,7 @@ jobs:
       - name: Reassemble and install host adapter sources
         run: python tools/assemble_source_bundle.py --extract
       - name: Compile Python tools
-        run: python -m compileall -q tools tests
+        run: python -m compileall -q tools tests native_gui
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Validate contracts and integration inventory

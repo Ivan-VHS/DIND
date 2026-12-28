@@ -16,6 +16,19 @@ Reaper-native production control plane for AI anime, animation, cartoons and fil
 - `src/dind_studio.rpr` — production orchestration and typed work-order plans.
 - `tests/test_dind_studio.rpr` — acceptance fixture for the complete production plan.
 
+## Native desktop editor
+
+DIND includes a native desktop editor built with Python Tk/ttk and direct Canvas drawing — no HTML, CSS, browser runtime or WebView. Launch it from the repository root:
+
+```sh
+python -m native_gui.desktop
+python -m native_gui.desktop --demo
+```
+
+The Edit, Animate, Generate, Composite and Deliver workspaces read and write the canonical `dind.project.v1` project format. The graphite/champagne skin uses faceted control bevels, contact shadows, embossed labels and eased interaction states. See [Native Desktop UI](docs/NATIVE_DESKTOP_UI.md).
+
+Video decoding, audio playback, GPU compositing, AI inference, encoding and muxing remain explicit host capabilities; the desktop surface does not mark these as complete without a configured backend.
+
 ## Production pipeline
 
 1. Director profile and dramatic intent.
