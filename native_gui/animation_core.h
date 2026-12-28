@@ -91,6 +91,7 @@ typedef struct {
     uint32_t flip_horizontal;
     uint32_t grouped;
     uint32_t selection_enabled;
+    uint8_t selection_mask[(DIND_CANVAS_PIXELS + 7u) / 8u];
     int32_t selection_left;
     int32_t selection_top;
     int32_t selection_right;
@@ -133,6 +134,9 @@ void dind_animation_end_stroke(DindAnimationCore *core);
 int dind_animation_fill(DindAnimationCore *core, int x, int y);
 int dind_animation_set_selection(DindAnimationCore *core, int left, int top,
                                  int right, int bottom);
+int dind_animation_set_lasso_selection(DindAnimationCore *core,
+                                       const int *x_points, const int *y_points,
+                                       size_t point_count);
 int dind_animation_move_layer(DindAnimationCore *core, int dx, int dy);
 int dind_animation_rotate_layer(DindAnimationCore *core);
 
