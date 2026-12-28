@@ -1,4 +1,6 @@
 import "actions.rpr" as actions
+import "../studio/design_system.rpr" as design
+
 
 # Bounded native scene tree, using names from Reaper's native RGUI catalogue.
 # Node: [id, parent_id, component, layout, columns, gap, width, height,
@@ -119,5 +121,30 @@ export craft scene_contract() {
 }
 
 export craft scene_contract_valid() {
-    yield scene_valid(native_scene_nodes()) and size(scene_contract()) == 6
+    yield scene_valid(native_scene_nodes()) and size(scene_contract()) == 6 and scene_spatial_material_profile_valid()
 }
+
+
+# The scene policy exposes material intent without altering the native node ABI.
+export craft scene_spatial_material_profile() {
+    yield [
+        "dind.native-scene-spatial.v1",
+        "reaper.ui-spatial.v1",
+        design.spatial_material_tokens(),
+        "vulkan-1.3-pbr",
+        "capability-verified",
+        "native-rgui-renderer-fallback"
+    ]
+}
+
+export craft scene_spatial_material_profile_valid() {
+    make profile := scene_spatial_material_profile()
+    yield design.design_system_valid() and kind(profile) == "list" and len(profile) == 6 and
+          profile[0] == "dind.native-scene-spatial.v1" and
+          profile[1] == "reaper.ui-spatial.v1" and
+          profile[3] == "vulkan-1.3-pbr" and
+          profile[4] == "capability-verified" and
+          profile[5] == "native-rgui-renderer-fallback"
+}
+
+assert(scene_spatial_material_profile_valid(), "DIND spatial material profile is invalid")
