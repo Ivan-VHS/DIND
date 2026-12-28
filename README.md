@@ -1,142 +1,102 @@
-# DIND AI Production Studio 5.0
+# DIND AI PRODUCTION STUDIO
 
-Reaper-native production control plane for AI anime, animation, cartoons and films.
+<p align="center"><strong>REAPER-NATIVE AI ANIMATION / FILM PRODUCTION CONTROL PLANE</strong></p>
+<p align="center">[English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
+<p align="center"><sub>SOVEREIGN EDITION 2027 · AI PRODUCTION ORCHESTRATION</sub></p>
 
-## Project Atlas
+## 1. 🜏 ONTOLOGICAL CONTRACT
 
-[Open the interactive project map](https://cdn.jsdelivr.net/gh/Ivan-VHS/DIND@main/PROJECT_ATLAS.html) · [Machine-readable manifest](project-atlas/atlas.json) · [Builder and validation](tools/project_atlas.py)
+DIND is a production-control layer that converts creative intent into typed, reviewable work orders spanning story, shots, characters, keyframes, motion, VFX, sound, delivery and quality control.
 
-## Project Atlas
+## 2. ⚔️ SOVEREIGNTY DECLARATION
 
-[Open the interactive project map](PROJECT_ATLAS.html) · [Machine-readable manifest](project-atlas/atlas.json) · [Builder and validation](tools/project_atlas.py)
+DIND orchestrates local or explicitly configured providers; it does not bundle foundation-model weights, cloud credits, or finished media. Real execution depends on separately installed and authorized host adapters, provider workflows, FFmpeg/ComfyUI and media inputs. The control plane can plan without claiming the render occurred.
 
-## Source layout
+## 3. 🩸 BLOOD PACT SPEC
 
-- `dind_studio.rpr` — stable public entry point.
-- `src/dind_studio.rpr` — production orchestration and typed work-order plans.
-- `tests/test_dind_studio.rpr` — acceptance fixture for the complete production plan.
+- A validated plan is not a rendered frame or finished film.
+- Provider execution requires an explicit host adapter and approval.
+- Use idempotency keys for remote jobs and preserve dispatch receipts.
+- Chunk hand-off must carry the prior final frame into the next segment.
+- Mark a job complete only after media, checksums and QC evidence are present.
 
-## Production pipeline
+## 4. 🔮 STAGE Ω ROADMAP
 
-1. Director profile and dramatic intent.
-2. Scene coverage, shot direction and storyboard panels.
-3. Revision-locked character bible, model sheets, turnaround and expressions.
-4. Approved pose-to-pose keyframe generation (genga).
-5. Root, body, facial and camera motion controls.
-6. Pose-conditioned inbetween animation (douga), chunked video generation and frame handoff.
-7. Identity, anatomy, palette, camera-axis and temporal consistency gates with bounded two-pass repair and mandatory re-QC.
-8. Layered VFX/CGI, AOVs and compositing plans.
-9. Motivated lighting, color script, grade and display transform.
-10. Dialogue/ADR, Foley, ambience, score, stem mix, picture encode, mux and master QC.
+Current: Reaper-native `dind.job.v1` work orders, production planning, prompt-to-video plans and short-anime host workflow. Next: stronger provider capability negotiation, continuity evidence and artifact manifests. Ω: reproducible end-to-end production orchestration with auditable media provenance and human-approved creative decisions.
 
-## Reaper API
+## 5. ⚙️ BOOTSTRAP CHAIN
 
-Import the root module and call:
+The primary entry is `dind_studio.rpr`; prompt-to-video engine is `src/ai_video_v4/dind_main.rpr` (4.1.0), with compatibility entry `src/dind_main.rpr`. Short-anime source bundle is assembled with `python tools/assemble_source_bundle.py --extract`. No standalone self-compiling binary is claimed.
 
-```rpr
-import "dind_studio.rpr" as dind
-
-make result := dind["build_director_production_plan"](request)
-assert(result[0] == "PLAN_READY", "DIND production plan must validate")
-```
-
-The request object contains:
-
-- `project`: project id/title, kind, style, fps, dimensions and color space.
-- `scenes`: ordered scene records with slugline/story beat, location/time and sound prompts.
-- `shots`: shot ids, scene references, framing, staging, blocking, camera direction, keyframes, motion, VFX and lighting.
-- `characters`: canonical designs with revision, face/body/silhouette/costume/palette, signature features, references and invariants.
-- `director`, `grade`, `audio`, `provider`, `workflow`, `delivery`: explicit production profiles.
-
-See `tests/test_dind_studio.rpr` for an executable example fixture.
-
-## Execution contract
-
-The Reaper module creates deterministic `dind.job.v1` work orders. It does not claim that a plan is a rendered film.
-
-A separately installed and permissioned **DIND Host Adapter** must:
-- validate provider workflow graphs and required model capabilities;
-- require approval for generation, motion, VFX, grade, sound and encode actions;
-- submit, poll, cancel and resume provider jobs with idempotency keys;
-- resolve dependent video chunks by passing the preceding chunk's final frame;
-- retrieve media and QC evidence, verify checksums and persist artifact manifests;
-- run media processing, compositing, audio DSP, encoding and muxing.
-
-A job stays host-required until the adapter returns an artifact and evidence. Failed or incomplete jobs must not be represented as completed masters.
-
-## Runtime
-
-With the Reaper runtime installed:
-
-```sh
+~~~sh
 python -m reaper --check dind_studio.rpr
 python -m reaper tests/test_dind_studio.rpr
-```
-
-The compiler/runtime must be present to execute the acceptance test. Structural inspection alone is not a substitute for compiler validation or a real provider render.
-
-## Advanced prompt-to-video engine
-
-The advanced Reaper-native prompt-to-video extension is available at
-`src/ai_video_v4/dind_main.rpr` (engine 4.1.0), with compatibility entry
-points exposed from `src/dind_main.rpr`.
-
-The prompt-first path turns a free-form prompt into an approved storyboard
-request, validates model-produced shot plans, then builds provider-neutral
-generation, continuity, animation, VFX/compositing, NLE and delivery plans.
-Provider contracts include local ComfyUI, Comfy API v2 and generic asynchronous
-HTTP adapters.
-
-See [AI Video Engine 4.1 integration](docs/AI_VIDEO_ENGINE_4_1.md) for the
-source map, examples, test entry point and execution boundaries. The engine
-plans and validates jobs; actual inference, media transfer, compositing and
-encoding remain responsibilities of an explicitly configured and approved
-DIND Host Adapter.
-
-
-## Local AI image generation
-
-DIND uses Reaper ImageForge as its local image-generation provider for style frames, character and environment concepts, props, and approved still-image references. Start the provider from the Reaper repository with:
-
-~~~sh
-python -m pip install -e '.[imageforge]'
-reaper-imageforge serve --host 127.0.0.1 --port 8765
-~~~
-
-DIND owns the creative context and review workflow; Reaper owns model loading and inference. The service does not bundle foundation-model weights. Generated stills are candidate assets, not finished animated shots. See [ImageForge integration v1](docs/IMAGEFORGE_INTEGRATION_V1.md).
-
-
-Reaper-native still-image orchestration is exposed in \`src/ai_image_v1/dind_imageforge.rpr\` and from both DIND Studio APIs. Its contract fixture is \`tests/test_dind_imageforge.rpr\`:
-
-~~~sh
 python -m reaper tests/test_dind_imageforge.rpr
+python tools/assemble_source_bundle.py --extract
 ~~~
 
+## 6. 🛡️ THREAT MODEL MATRIX
 
-## Reaper-only short-anime execution path
+| Threat surface | Control / response | Limit |
+|---|---|---|
+| False completion / placeholder media | Keep plan, dispatch, received media and QC as separate states. | `PLAN_READY` does not mean rendered. |
+| Duplicate provider job | Idempotency keys, request receipts, polling and reconciliation. | Provider exactly-once semantics are not assumed. |
+| Chunk continuity loss | Hand the previous final frame to the next chunk; preserve identity references. | Perceptual continuity still needs review/QC. |
+| Unlicensed media/model input | Record prompt/reference provenance and model/provider terms. | No automatic commercial clearance is claimed. |
 
-- `src/dind_short_anime.rpr` contains the creative brief, consistent courier design, three shots, frame ranges and deterministic seeds.
-- `examples/short_anime.rpr` calls the DIND API and emits its dispatch manifest; Reaper remains the only application-logic language.
-- The infrastructure-only host adapter and its tests are distributed as `tools/source_bundle.part-00` through `part-04`. Install with `python tools/assemble_source_bundle.py --extract`.
-- ComfyUI performs GPU inference; FFmpeg assembles and muxes the MP4; VentuSample supplies the mastered WAV. Optional Pytyliki/OPlague/Potreby data is imported only as bounded evidence or conditioning metadata; Kaskad records computational observations; DAK/Mora and SAM retain their platform/release roles.
-- Start with `--dry-run`. Real rendering requires a local ComfyUI API workflow and model weights, FFmpeg/ffprobe, the VentuSample WAV and explicit `--approve`. Models and a completed MP4 are not bundled. Perceptual continuity remains a human review unless a vision-QC workflow is separately installed.
+## 7. 📐 CONFORMANCE VECTORS
 
-See [Short Anime Host Adapter](docs/SHORT_ANIME_HOST_ADAPTER.md) for setup and commands.
+Run Reaper checks and acceptance fixtures; for short-anime use dry-run first. A real render additionally requires local ComfyUI workflow, model weights, FFmpeg/ffprobe, mastered audio and explicit `--approve`. No model or finished MP4 is bundled.
 
+~~~sh
+python -m reaper --check dind_studio.rpr
+python -m reaper tests/test_dind_studio.rpr
+python -m reaper tests/test_dind_imageforge.rpr
+python tools/assemble_source_bundle.py --extract
+~~~
 
-## One-click local GPU delivery (MP4 + MP3)
+The listed commands validate Reaper source structure and acceptance fixtures. They do not certify a provider render or completed film.
 
-`.github/workflows/render-short-anime.yml` provides a manually triggered self-hosted GPU workflow. Configure ComfyUI/Wan 2.2, FFmpeg/ffprobe with libmp3lame, the Reaper runtime, `/etc/dind/host.local.json`, and the VentuSample mastered WAV under `/var/lib/dind/projects/short-anime`. Register the runner with the `gpu` label. The workflow dry-runs by default; set `approve_generation` to true to generate the H.264/AAC MP4 and a 320 kbit/s MP3 sidecar. Both are uploaded as a GitHub Actions artifact. See [Short Anime Host Adapter](docs/SHORT_ANIME_HOST_ADAPTER.md).
+## 8. 🗣️ ERROR DIALECT
 
+Preserve the exact workflow, provider, job ID, approval, dispatch response, artifact path and QC outcome. Distinguish structural Reaper diagnostics from provider errors and media-validation failures.
 
-A Windows self-hosted GPU runner is supported by `.github/workflows/render-short-anime-windows.yml` (ComfyUI + FFmpeg + VentuSample WAV). See the setup guide for Windows paths and runner labels.
+Preserve job ID, provider, workflow version, idempotency key, dispatch state, artifact location, checksum, and QC evidence. Distinguish planned, submitted, running, completed, failed, cancelled, and host-required states.
 
-## Licensing and collaboration
+## 9. 🧬 ABI / TYPE ALGEBRA
 
-See [LICENSING_AND_COLLABORATION.md](LICENSING_AND_COLLABORATION.md) for the project's licensing status, distribution models, partnership options, and contribution guidance.
+`dind.job.v1` is the production work-order contract. Reaper plans typed inputs/outputs; the Host Adapter dispatches provider jobs and returns artifact/QC evidence. Interfaces cover ComfyUI, Comfy API v2, and asynchronous HTTP adapters. The plan is not the media payload.
 
-## Reaper delivery-integrity integration
+## 10. ⏳ TEMPORAL ANCHOR
 
-[reaper-ops/delivery_integrity.rpr](reaper-ops/delivery_integrity.rpr) · [Integration contract](reaper-ops/README.md)
+- Anchor date: **2026-12-28**
+- Baseline commit: `4e2ff70babb025ac85ac535585bea6720e18db3ac217daf97f190bcf7b8a148a`
+- Git tree object: `fdfe1dceacf9446bdeaa664b7c322bd3d18c9b819137b7fd554b67da0cfe79b8`
 
-Checks timeline handoffs and host artifact receipts; audio DSP remains delegated to VentuSample.
+Commit and Git tree IDs identify the exact baseline snapshot; they are native Git object IDs, not a fabricated SHA-3 digest.
+
+## 11. 🎭 AESTHETIC ARCHETYPE
+
+Dark Architect / Production Ledger: deep black staging surface, white typography, restrained crimson status, gold approval accents, shot-grid precision, and explicit separation of creative intent from provider state.
+
+## 12. 🔄 ECOSYSTEM SYMBIOSIS
+
+DIND consumes Reaper and ImageForge planning/inference contracts; VentuSample can provide mastered WAV; Noi can review resulting video. Other systems provide only scoped metadata or evidence according to their own contracts.
+
+## 13. 🪦 ANTI-PATTERNS GRAVEYARD
+
+No plan presented as a film. No bundled foundation-model weights. No silent provider dispatch. No auto-approved post-processing. No claiming perceptual continuity from a valid JSON manifest alone. No general content-rights clearance.
+
+## 14. 📜 LICENSE AS COVENANT
+
+No general open-source license grant is currently published for original DIND repository content. The licensing framework is a draft and grants no rights by itself. Obtain a separate written permission/license from the relevant rights holder before copying, modifying, publishing, or redistributing original content. Third-party components retain their own licenses.
+
+## 15. ✍️ AUTHORIAL SIGNATURE
+
+Repository owner / maintainer handle: `Ivan-VHS`. No personal GPG fingerprint is asserted; verify signatures through GitHub metadata.
+
+**Maintainer seal:** Ivan-VHS · DIND · Sovereign Edition 2027
+
+---
+
+<p align="center"><sub>Plan is not render. Dispatch is not delivery. QC is evidence.</sub></p>
