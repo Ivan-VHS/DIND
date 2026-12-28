@@ -340,10 +340,9 @@ static uint32_t sample_layer(const DindAnimationCore *core, uint32_t frame,
 static void draw_dot(DindAnimationCore *core, DindCel *cel, int x, int y) {
     int radius = core->state.tool == DIND_TOOL_BRUSH ? 3 : 0;
     int dy;
-    if (core->state.layers[core->state.current_layer].alpha_locked != 0u &&
-        alpha_of(cel->pixels[pixel_index(x, y)]) == 0u) return;
+    if (core->state.tool == DIND_TOOL_ERASER &&
+        core->state.layers[core->state.current_layer].alpha_locked != 0u) return;
     if (core->state.tool == DIND_TOOL_ERASER) {
-        if (core->state.layers[core->state.current_layer].alpha_locked != 0u) return;
         radius = 4;
         for (dy = -radius; dy <= radius; ++dy) {
             int dx;
@@ -548,12 +547,14 @@ static int duplicate_frame(DindAnimationCore *core) {
 }
 
 static int clear_frame(DindAnimationCore *core) {
-    uint32_t l;
-    if (!begin_mutation(core)) return 0;
-    for (l = 0u; l < core->state.layer_count; ++l) {
-        DindCel *cel = writable_cel(core, core->state.current_frame, l);
-        if (cel != NULL) memset(cel->pixels, 0, PIXEL_BYTES);
-    }
+    uint32_t layer;
+    DindCel *cel;
+    if (core == NULL || core->state.layers[core->state.current_layer].locked ||
+        !begin_mutation(core)) return 0;
+    layer = core->state.current_layer;
+    cel = writable_cel(core, core->state.current_frame, layer);
+    if (cel == NULL) return 0;
+    memset(cel->pixels, 0, PIXEL_BYTES);
     return 1;
 }
 
@@ -789,7 +790,8 @@ int dind_animation_fill(DindAnimationCore *core, int x, int y) {
     size_t top = 0u;
     uint32_t target, replacement;
     if (core == NULL || !inside_canvas(x, y) ||
-        core->state.layers[core->state.current_layer].locked) return 0;
+        core->state.layers[core->state.current_layer].locked ||
+        core->state.layers[core->state.current_layer].alpha_locked) return 0;
     target = core->state.frames[core->state.current_frame].layers[core->state.current_layer] != NULL ?
              core->state.frames[core->state.current_frame].layers[core->state.current_layer]->pixels[pixel_index(x, y)] : 0u;
     replacement = core->state.primary_color;
@@ -861,32 +863,46 @@ int dind_animation_move_layer(DindAnimationCore *core, int dx, int dy) {
 
 int dind_animation_rotate_layer(DindAnimationCore *core) {
     DindCel *cel;
-    int left, top, right, bottom, width, height, side, x, y;
+    int left, top, right, bottom, width, height, x, y;
     uint32_t *temp;
     if (core == NULL || core->state.layers[core->state.current_layer].locked) return 0;
     if (!core->state.selection_enabled) {
-        core->state.selection_left = 0; core->state.selection_top = 0;
+        core->state.selection_left = 0;
+        core->state.selection_top = 0;
         core->state.selection_right = (int)DIND_CANVAS_WIDTH - 1;
         core->state.selection_bottom = (int)DIND_CANVAS_HEIGHT - 1;
         core->state.selection_enabled = 1u;
     }
-    left = core->state.selection_left; top = core->state.selection_top;
-    right = core->state.selection_right; bottom = core->state.selection_bottom;
-    width = right - left + 1; height = bottom - top + 1;
-    side = width < height ? width : height;
-    if (side <= 0) return 0;
-    temp = (uint32_t *)malloc((size_t)side * (size_t)side * sizeof(uint32_t));
+    left = core->state.selection_left;
+    top = core->state.selection_top;
+    right = core->state.selection_right;
+    bottom = core->state.selection_bottom;
+    width = right - left + 1;
+    height = bottom - top + 1;
+    if (width <= 0 || height <= 0) return 0;
+    temp = (uint32_t *)calloc((size_t)width * (size_t)height, sizeof(uint32_t));
     if (temp == NULL || !begin_mutation(core)) { free(temp); return 0; }
     cel = writable_cel(core, core->state.current_frame, core->state.current_layer);
     if (cel == NULL) { free(temp); return 0; }
-    for (y = 0; y < side; ++y)
-        for (x = 0; x < side; ++x)
-            temp[(size_t)x * (size_t)side + (size_t)(side - 1 - y)] =
-                cel->pixels[pixel_index(left + x, top + y)];
-    for (y = 0; y < side; ++y)
-        for (x = 0; x < side; ++x)
+
+    /* Rotate around the selected rectangle's center and clip to its bounds. */
+    for (y = 0; y < height; ++y) {
+        for (x = 0; x < width; ++x) {
+            double center_x = ((double)width - 1.0) / 2.0;
+            double center_y = ((double)height - 1.0) / 2.0;
+            int destination_x = (int)(center_x + ((double)y - center_y) + 0.5);
+            int destination_y = (int)(center_y - ((double)x - center_x) + 0.5);
+            if (destination_x >= 0 && destination_x < width &&
+                destination_y >= 0 && destination_y < height) {
+                temp[(size_t)destination_y * (size_t)width + (size_t)destination_x] =
+                    cel->pixels[pixel_index(left + x, top + y)];
+            }
+        }
+    }
+    for (y = 0; y < height; ++y)
+        for (x = 0; x < width; ++x)
             cel->pixels[pixel_index(left + x, top + y)] =
-                temp[(size_t)y * (size_t)side + (size_t)x];
+                temp[(size_t)y * (size_t)width + (size_t)x];
     free(temp);
     return 1;
 }
