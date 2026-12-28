@@ -19,3 +19,8 @@ This is one of the five standard entry areas for **DIND**: `docs/`, `src/`, `tes
 - Start with the [repository overview](../README.md).
 - Follow existing module-level READMEs and contracts for component-specific guidance.
 - Keep this index current when the area gains a new major component.
+
+
+## Local inference
+
+- [Offline inference](OFFLINE_INFERENCE.md) — local model catalogue, runtime detection, ONNX/GGUF/MLX execution, loopback-only ComfyUI, hashes, cache and telemetry/network policy.

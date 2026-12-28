@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dind.local_model_catalog.v1",
+  "title": "DIND Local Model Catalog",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "models"],
+  "properties": {
+    "schema": {"const": "dind.local_model_catalog.v1"},
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "format", "path", "sha256", "quantization", "backend"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
+          "format": {"enum": ["onnx", "gguf", "safetensors", "mlx"]},
+          "path": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+          "quantization": {"enum": ["unknown", "fp32", "fp16", "bf16", "fp8", "int8", "int4", "nf4", "q4_0", "q4_1", "q4_k", "q5_0", "q5_1", "q5_k", "q8_0"]},
+          "backend": {"enum": ["auto", "cpu", "cuda", "tensorrt", "directml", "rocm", "vulkan", "mlx"]},
+          "metadata": {"type": "object"}
+        }
+      }
+    }
+  }
+}

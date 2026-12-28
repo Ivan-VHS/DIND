@@ -39,6 +39,8 @@ jobs:
           python-version: "3.12"
       - name: Reassemble and install host adapter sources
         run: python tools/assemble_source_bundle.py --extract
+      - name: Reassemble and verify the offline inference host bundle
+        run: python tools/assemble_offline_bundle.py --extract
       - name: Compile Python tools
         run: python -m compileall -q tools tests
       - name: Run unit tests
@@ -92,3 +94,5 @@ jobs:
         run: |
           python -m reaper --check examples/short_anime.rpr
           python -m reaper --check examples/audio_export.rpr
+          python -m reaper --check tests/test_dind_offline.rpr
+          python -m reaper tests/test_dind_offline.rpr

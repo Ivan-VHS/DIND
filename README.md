@@ -134,3 +134,20 @@ A Windows self-hosted GPU runner is supported by `.github/workflows/render-short
 ## Licensing and collaboration
 
 See [LICENSING_AND_COLLABORATION.md](LICENSING_AND_COLLABORATION.md) for the project's licensing status, distribution models, partnership options, and contribution guidance.
+
+
+## Local / Offline Inference
+
+DIND includes a local inference host with a strict offline policy. The DIND process blocks outbound socket and DNS traffic, disables common telemetry channels, uses only local model files registered by SHA-256, and accepts only explicit loopback ComfyUI endpoints. No cloud providers, API keys, captchas, model downloads or automatic weight acquisition are used by this path.
+
+Supported execution routes are conditional on installed local runtimes: ONNX Runtime, GGUF through llama.cpp, Apple MLX on macOS, and optional local ComfyUI workflows. SafeTensors metadata can be inspected locally and the weights can be consumed by an installed compatible local runtime. TensorRT, CUDA, DirectML, ROCm, Vulkan and CPU are selected only when ONNX Runtime exposes the corresponding provider. FP8 and INT4 catalog values describe already-quantized weights; DIND does not pretend to convert arbitrary models.
+
+Start with `config/offline_inference.example.json` and `models/catalog.example.json`. See [Local / Offline Inference](docs/OFFLINE_INFERENCE.md) for model registration, local commands, quantization/runtime boundaries and network policy.
+
+```sh
+python tools/assemble_offline_bundle.py --extract
+python tools/dind_offline_inference.py --config config/offline.local.json doctor
+python tools/dind_offline_inference.py --config config/offline.local.json inventory
+```
+
+Model weights and optional inference packages are not bundled. For machine-wide network isolation, run any separate ComfyUI process and custom nodes under an OS firewall or network namespace that denies outbound traffic.
