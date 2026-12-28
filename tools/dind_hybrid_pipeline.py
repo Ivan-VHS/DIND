@@ -133,6 +133,7 @@ def validate_manifest(manifest: dict[str, Any]) -> None:
 
 
 MAX_PROVIDER_RESPONSE_BYTES = 16 * 1024 * 1024
+MAX_PROVIDER_REQUEST_BYTES = 64 * 1024 * 1024
 MAX_PROVIDER_UPLOAD_BYTES = 50 * 1024 * 1024
 MAX_PROVIDER_REQUEST_ATTEMPTS = 3
 
@@ -184,7 +185,7 @@ class ComfyClient:
             raise PipelineError("ComfyUI request path must be an origin-relative path")
         if data is not None and not isinstance(data, bytes):
             raise PipelineError("ComfyUI request payload must be bytes")
-        if data is not None and len(data) > MAX_PROVIDER_RESPONSE_BYTES:
+        if data is not None and len(data) > MAX_PROVIDER_REQUEST_BYTES:
             raise PipelineError("ComfyUI request payload exceeds the configured size limit")
         request = urllib.request.Request(self.base_url + path, data=data, headers=headers or {})
         attempts = MAX_PROVIDER_REQUEST_ATTEMPTS if retryable and data is None else 1
