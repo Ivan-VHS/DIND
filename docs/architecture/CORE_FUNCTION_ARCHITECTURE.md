@@ -1,8 +1,8 @@
 # DIND: core function compression architecture
 
-**Version:** 1.0  
-**Status:** target architecture / migration blueprint  
-**Target public domain operations:** **24** (within the portfolio standard of 4–40)  
+**Version:** 1.0
+**Status:** target architecture / migration blueprint
+**Target public domain operations:** **24** (within the portfolio standard of 4–40)
 **Primary implementation:** Reaper-language production orchestration with permissioned local native render adapters
 
 ## 1. Objective and scope
