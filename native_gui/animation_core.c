@@ -1,6 +1,7 @@
 #include "animation_core.h"
 
 #include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -339,7 +340,10 @@ static uint32_t sample_layer(const DindAnimationCore *core, uint32_t frame,
 static void draw_dot(DindAnimationCore *core, DindCel *cel, int x, int y) {
     int radius = core->state.tool == DIND_TOOL_BRUSH ? 3 : 0;
     int dy;
+    if (core->state.layers[core->state.current_layer].alpha_locked != 0u &&
+        alpha_of(cel->pixels[pixel_index(x, y)]) == 0u) return;
     if (core->state.tool == DIND_TOOL_ERASER) {
+        if (core->state.layers[core->state.current_layer].alpha_locked != 0u) return;
         radius = 4;
         for (dy = -radius; dy <= radius; ++dy) {
             int dx;
@@ -786,25 +790,38 @@ int dind_animation_fill(DindAnimationCore *core, int x, int y) {
     uint32_t target, replacement;
     if (core == NULL || !inside_canvas(x, y) ||
         core->state.layers[core->state.current_layer].locked) return 0;
-    cel = writable_cel(core, core->state.current_frame, core->state.current_layer);
-    if (cel == NULL) return 0;
-    target = cel->pixels[pixel_index(x, y)];
+    target = core->state.frames[core->state.current_frame].layers[core->state.current_layer] != NULL ?
+             core->state.frames[core->state.current_frame].layers[core->state.current_layer]->pixels[pixel_index(x, y)] : 0u;
     replacement = core->state.primary_color;
     if (target == replacement) return 1;
     stack = (uint32_t *)malloc(PIXEL_COUNT * sizeof(uint32_t));
     if (stack == NULL) return 0;
     if (!begin_mutation(core)) { free(stack); return 0; }
-    stack[top++] = (uint32_t)pixel_index(x, y);
+    cel = writable_cel(core, core->state.current_frame, core->state.current_layer);
+    if (cel == NULL) { free(stack); return 0; }
+    /* Mark on enqueue: each pixel enters the bounded stack at most once. */
+    {
+        uint32_t first = (uint32_t)pixel_index(x, y);
+        cel->pixels[first] = replacement;
+        stack[top++] = first;
+    }
     while (top > 0u) {
         uint32_t index = stack[--top];
         int px = (int)(index % DIND_CANVAS_WIDTH);
         int py = (int)(index / DIND_CANVAS_WIDTH);
-        if (cel->pixels[index] != target) continue;
-        cel->pixels[index] = replacement;
-        if (px > 0 && cel->pixels[index - 1u] == target) stack[top++] = index - 1u;
-        if (px + 1 < (int)DIND_CANVAS_WIDTH && cel->pixels[index + 1u] == target) stack[top++] = index + 1u;
-        if (py > 0 && cel->pixels[index - DIND_CANVAS_WIDTH] == target) stack[top++] = index - DIND_CANVAS_WIDTH;
-        if (py + 1 < (int)DIND_CANVAS_HEIGHT && cel->pixels[index + DIND_CANVAS_WIDTH] == target) stack[top++] = index + DIND_CANVAS_WIDTH;
+        uint32_t neighbors[4];
+        size_t count = 0u, i;
+        if (px > 0) neighbors[count++] = index - 1u;
+        if (px + 1 < (int)DIND_CANVAS_WIDTH) neighbors[count++] = index + 1u;
+        if (py > 0) neighbors[count++] = index - DIND_CANVAS_WIDTH;
+        if (py + 1 < (int)DIND_CANVAS_HEIGHT) neighbors[count++] = index + DIND_CANVAS_WIDTH;
+        for (i = 0u; i < count; ++i) {
+            uint32_t neighbor = neighbors[i];
+            if (cel->pixels[neighbor] == target) {
+                cel->pixels[neighbor] = replacement;
+                stack[top++] = neighbor;
+            }
+        }
     }
     free(stack);
     return 1;
@@ -827,44 +844,49 @@ int dind_animation_set_selection(DindAnimationCore *core, int left, int top,
 
 int dind_animation_move_layer(DindAnimationCore *core, int dx, int dy) {
     DindLayer *layer;
+    int64_t next_x, next_y;
     if (core == NULL || core->state.layers[core->state.current_layer].locked ||
         !begin_mutation(core)) return 0;
     layer = &core->state.layers[core->state.current_layer];
-    layer->offset_x = (int32_t)clamp_u32((uint32_t)(layer->offset_x + dx + 32768), 0u, 65535u) - 32768;
-    layer->offset_y = (int32_t)clamp_u32((uint32_t)(layer->offset_y + dy + 32768), 0u, 65535u) - 32768;
+    next_x = (int64_t)layer->offset_x + (int64_t)dx;
+    next_y = (int64_t)layer->offset_y + (int64_t)dy;
+    if (next_x < -32768) next_x = -32768;
+    if (next_x > 32767) next_x = 32767;
+    if (next_y < -32768) next_y = -32768;
+    if (next_y > 32767) next_y = 32767;
+    layer->offset_x = (int32_t)next_x;
+    layer->offset_y = (int32_t)next_y;
     return 1;
 }
 
 int dind_animation_rotate_layer(DindAnimationCore *core) {
     DindCel *cel;
-    int left, top, right, bottom, width, height, x, y;
+    int left, top, right, bottom, width, height, side, x, y;
     uint32_t *temp;
     if (core == NULL || core->state.layers[core->state.current_layer].locked) return 0;
     if (!core->state.selection_enabled) {
         core->state.selection_left = 0; core->state.selection_top = 0;
         core->state.selection_right = (int)DIND_CANVAS_WIDTH - 1;
         core->state.selection_bottom = (int)DIND_CANVAS_HEIGHT - 1;
+        core->state.selection_enabled = 1u;
     }
     left = core->state.selection_left; top = core->state.selection_top;
     right = core->state.selection_right; bottom = core->state.selection_bottom;
     width = right - left + 1; height = bottom - top + 1;
-    if (width <= 0 || height <= 0) return 0;
-    temp = (uint32_t *)calloc((size_t)width * (size_t)height, sizeof(uint32_t));
-    if (temp == NULL) return 0;
+    side = width < height ? width : height;
+    if (side <= 0) return 0;
+    temp = (uint32_t *)malloc((size_t)side * (size_t)side * sizeof(uint32_t));
+    if (temp == NULL || !begin_mutation(core)) { free(temp); return 0; }
     cel = writable_cel(core, core->state.current_frame, core->state.current_layer);
-    if (cel == NULL || !begin_mutation(core)) { free(temp); return 0; }
-    for (y = 0; y < height; ++y)
-        for (x = 0; x < width; ++x)
-            temp[(size_t)x * (size_t)height + (size_t)(height - 1 - y)] =
+    if (cel == NULL) { free(temp); return 0; }
+    for (y = 0; y < side; ++y)
+        for (x = 0; x < side; ++x)
+            temp[(size_t)x * (size_t)side + (size_t)(side - 1 - y)] =
                 cel->pixels[pixel_index(left + x, top + y)];
-    memset(cel->pixels + pixel_index(left, top), 0, 0u);
-    for (y = 0; y < height; ++y)
-        for (x = 0; x < width; ++x) {
-            int sx = y, sy = x;
-            if (sx < width && sy < height)
-                cel->pixels[pixel_index(left + x, top + y)] =
-                    temp[(size_t)x * (size_t)height + (size_t)y];
-        }
+    for (y = 0; y < side; ++y)
+        for (x = 0; x < side; ++x)
+            cel->pixels[pixel_index(left + x, top + y)] =
+                temp[(size_t)y * (size_t)side + (size_t)x];
     free(temp);
     return 1;
 }
