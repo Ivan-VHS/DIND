@@ -1,3 +1,4 @@
+import "render_dispatch_governor.rpr" as runtime
 import "brief.rpr" as brief
 import "director.rpr" as director
 import "story_plan.rpr" as story
@@ -108,4 +109,23 @@ export craft generation_runtime_state() {
 
 export craft generation_dispatch_boundary() {
     yield ["backend-required", "This Reaper package prepares validated generation work. A semantic prompt planner, qualified local or remote inference adapters, credentials, worker lifecycle and media transfer host are still required for actual generation."]
+}
+
+
+# Render provider balancing and retry advice are attached to the production
+# orchestrator. The selected backend still requires the normal qualification,
+# approval and host-dispatch checks above.
+export craft runtime_provider_selection(providers, failure_limit_percent) {
+    yield runtime["dind_select_provider"](providers, failure_limit_percent)
+}
+
+export craft runtime_dispatch_retry_advice(idempotency_key, remote_state_uncertain,
+                                           status, attempt, max_attempts) {
+    yield runtime["dind_dispatch_retry_disposition"](
+        idempotency_key, remote_state_uncertain, status, attempt, max_attempts
+    )
+}
+
+export craft runtime_queue_pulse_ms() {
+    yield runtime["dind_local_queue_pulse_ms"]()
 }
