@@ -379,9 +379,25 @@ static void layout_controls(HWND window) {
     InvalidateRect(window, NULL, FALSE);
 }
 
+static RECT canvas_image_rect(void) {
+    RECT image = g_canvas_rect;
+    double zoom = g_core.state.zoom;
+    LONG width = (LONG)((double)DIND_CANVAS_WIDTH * CANVAS_SCALE * zoom + 0.5);
+    LONG height = (LONG)((double)DIND_CANVAS_HEIGHT * CANVAS_SCALE * zoom + 0.5);
+    LONG center_x = (g_canvas_rect.left + g_canvas_rect.right) / 2;
+    LONG center_y = (g_canvas_rect.top + g_canvas_rect.bottom) / 2;
+    image.left = center_x - width / 2;
+    image.top = center_y - height / 2;
+    image.right = image.left + width;
+    image.bottom = image.top + height;
+    return image;
+}
+
 static void draw_canvas(HDC dc) {
     BITMAPINFO info;
     uint32_t x, y;
+    RECT image_rect = canvas_image_rect();
+    int saved_dc = SaveDC(dc);
     HBRUSH background = CreateSolidBrush(RGB(23, 23, 23));
     if (!dind_animation_compose_view(&g_core, g_canvas_pixels)) return;
     /* GDI ignores the fourth byte of BI_RGB pixels. Composite transparency
@@ -409,10 +425,12 @@ static void draw_canvas(HDC dc) {
     info.bmiHeader.biBitCount = 32;
     info.bmiHeader.biCompression = BI_RGB;
     SetStretchBltMode(dc, HALFTONE);
+    (void)IntersectClipRect(dc, g_canvas_rect.left, g_canvas_rect.top,
+                            g_canvas_rect.right, g_canvas_rect.bottom);
     (void)StretchDIBits(dc,
-        g_canvas_rect.left, g_canvas_rect.top,
-        g_canvas_rect.right - g_canvas_rect.left,
-        g_canvas_rect.bottom - g_canvas_rect.top,
+        image_rect.left, image_rect.top,
+        image_rect.right - image_rect.left,
+        image_rect.bottom - image_rect.top,
         0, 0, (int)DIND_CANVAS_WIDTH, (int)DIND_CANVAS_HEIGHT,
         g_canvas_pixels, &info, DIB_RGB_COLORS, SRCCOPY);
 
@@ -420,14 +438,14 @@ static void draw_canvas(HDC dc) {
         HPEN pen = CreatePen(PS_DOT, 1, RGB(70, 70, 70));
         HGDIOBJ old = SelectObject(dc, pen);
         for (x = 1u; x < 8u; ++x) {
-            int px = g_canvas_rect.left + (int)((g_canvas_rect.right - g_canvas_rect.left) * x / 8u);
-            MoveToEx(dc, px, g_canvas_rect.top, NULL);
-            LineTo(dc, px, g_canvas_rect.bottom);
+            int px = image_rect.left + (int)((image_rect.right - image_rect.left) * x / 8u);
+            MoveToEx(dc, px, image_rect.top, NULL);
+            LineTo(dc, px, image_rect.bottom);
         }
         for (y = 1u; y < 5u; ++y) {
-            int py = g_canvas_rect.top + (int)((g_canvas_rect.bottom - g_canvas_rect.top) * y / 5u);
-            MoveToEx(dc, g_canvas_rect.left, py, NULL);
-            LineTo(dc, g_canvas_rect.right, py);
+            int py = image_rect.top + (int)((image_rect.bottom - image_rect.top) * y / 5u);
+            MoveToEx(dc, image_rect.left, py, NULL);
+            LineTo(dc, image_rect.right, py);
         }
         SelectObject(dc, old);
         DeleteObject(pen);
@@ -436,12 +454,12 @@ static void draw_canvas(HDC dc) {
         HPEN pen = CreatePen(PS_DASH, 1, RGB(244, 210, 31));
         HGDIOBJ old = SelectObject(dc, pen);
         HGDIOBJ old_brush = SelectObject(dc, GetStockObject(HOLLOW_BRUSH));
-        RECT safe = g_canvas_rect;
+        RECT safe = image_rect;
         InflateRect(&safe, -((safe.right - safe.left) / 10),
                     -((safe.bottom - safe.top) / 10));
         Rectangle(dc, safe.left, safe.top, safe.right, safe.bottom);
         if (g_core.state.camera_enabled != 0u) {
-            RECT camera = g_canvas_rect;
+            RECT camera = image_rect;
             InflateRect(&camera, -((camera.right - camera.left) / 20),
                         -((camera.bottom - camera.top) / 20));
             Rectangle(dc, camera.left, camera.top, camera.right, camera.bottom);
@@ -455,10 +473,10 @@ static void draw_canvas(HDC dc) {
         HGDIOBJ old = SelectObject(dc, pen);
         HGDIOBJ old_brush = SelectObject(dc, GetStockObject(HOLLOW_BRUSH));
         RECT selection;
-        selection.left = g_canvas_rect.left + (LONG)(g_core.state.selection_left * CANVAS_SCALE * g_core.state.zoom);
-        selection.top = g_canvas_rect.top + (LONG)(g_core.state.selection_top * CANVAS_SCALE * g_core.state.zoom);
-        selection.right = g_canvas_rect.left + (LONG)((g_core.state.selection_right + 1) * CANVAS_SCALE * g_core.state.zoom);
-        selection.bottom = g_canvas_rect.top + (LONG)((g_core.state.selection_bottom + 1) * CANVAS_SCALE * g_core.state.zoom);
+        selection.left = image_rect.left + (LONG)(g_core.state.selection_left * CANVAS_SCALE * g_core.state.zoom);
+        selection.top = image_rect.top + (LONG)(g_core.state.selection_top * CANVAS_SCALE * g_core.state.zoom);
+        selection.right = image_rect.left + (LONG)((g_core.state.selection_right + 1) * CANVAS_SCALE * g_core.state.zoom);
+        selection.bottom = image_rect.top + (LONG)((g_core.state.selection_bottom + 1) * CANVAS_SCALE * g_core.state.zoom);
         Rectangle(dc, selection.left, selection.top, selection.right, selection.bottom);
         SelectObject(dc, old_brush);
         SelectObject(dc, old);
@@ -474,6 +492,7 @@ static void draw_canvas(HDC dc) {
         SelectObject(dc, old);
         DeleteObject(border);
     }
+    if (saved_dc != 0) RestoreDC(dc, saved_dc);
 }
 
 static void draw_layer_panel(HDC dc) {
@@ -610,10 +629,13 @@ static void draw_button(const DRAWITEMSTRUCT *item) {
 
 static int canvas_point(int client_x, int client_y, int *canvas_x, int *canvas_y) {
     double scale = CANVAS_SCALE * g_core.state.zoom;
+    RECT image_rect = canvas_image_rect();
     int x, y;
-    if (scale <= 0.0) return 0;
-    x = (int)((double)(client_x - g_canvas_rect.left) / scale);
-    y = (int)((double)(client_y - g_canvas_rect.top) / scale);
+    if (scale <= 0.0 ||
+        client_x < g_canvas_rect.left || client_x >= g_canvas_rect.right ||
+        client_y < g_canvas_rect.top || client_y >= g_canvas_rect.bottom) return 0;
+    x = (int)((double)(client_x - image_rect.left) / scale);
+    y = (int)((double)(client_y - image_rect.top) / scale);
     if (g_core.state.flip_horizontal != 0u) x = (int)DIND_CANVAS_WIDTH - 1 - x;
     if (x < 0 || y < 0 || x >= (int)DIND_CANVAS_WIDTH || y >= (int)DIND_CANVAS_HEIGHT)
         return 0;
