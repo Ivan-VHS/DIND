@@ -23,7 +23,7 @@ def sample_project() -> dict:
             "fps": {"numerator": 24000, "denominator": 1001},
             "duration_frames": 240,
         },
-        "assets": [{"id": "asset-1", "name": "plate.png", "kind": "image"}],
+        "assets": [{"id": "asset-1", "name": "plate.png", "kind": "image", "uri": "assets/plate.png"}],
         "tracks": [{
             "id": "track-1",
             "name": "V1",
