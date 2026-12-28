@@ -55,16 +55,26 @@ def validate_project(data: Any) -> list[str]:
     if type(height) is not int or height < 16 or height > 16384:
         errors.append("project.height must be an integer from 16 to 16384")
 
+    duration_frames = meta.get("duration_frames")
+    if type(duration_frames) is not int or duration_frames < 1:
+        errors.append("project.duration_frames must be a positive integer")
+
+    colour_pipeline = meta.get("colour_pipeline")
+    if colour_pipeline is not None and colour_pipeline not in {
+        "srgb-preview", "acescg-scene-linear", "rec709-display", "rec2020-pq"
+    }:
+        errors.append("project.colour_pipeline is unsupported")
+
     fps = meta.get("fps")
     if not isinstance(fps, dict):
         errors.append("project.fps must be a rational frame-rate object")
     else:
         numerator = fps.get("numerator")
         denominator = fps.get("denominator")
-        if type(numerator) is not int or numerator <= 0:
-            errors.append("project.fps.numerator must be a positive integer")
-        if type(denominator) is not int or denominator <= 0:
-            errors.append("project.fps.denominator must be a positive integer")
+        if type(numerator) is not int or numerator <= 0 or numerator > 240000:
+            errors.append("project.fps.numerator must be an integer from 1 to 240000")
+        if type(denominator) is not int or denominator <= 0 or denominator > 10000:
+            errors.append("project.fps.denominator must be an integer from 1 to 10000")
 
     assets = data.get("assets")
     tracks = data.get("tracks")
@@ -89,6 +99,22 @@ def validate_project(data: Any) -> list[str]:
             asset_ids.add(asset_id)
         if asset.get("kind") not in {"video", "image", "audio", "sequence"}:
             errors.append(f"assets[{index}].kind is unsupported")
+        if not isinstance(asset.get("name"), str) or not asset["name"].strip():
+            errors.append(f"assets[{index}].name must be a non-empty string")
+        if not isinstance(asset.get("uri"), str) or not asset["uri"].strip():
+            errors.append(f"assets[{index}].uri must be a non-empty string")
+        asset_size = asset.get("size_bytes")
+        if asset_size is not None and (type(asset_size) is not int or asset_size < 0):
+            errors.append(f"assets[{index}].size_bytes must be a non-negative integer")
+        asset_duration = asset.get("duration_frames")
+        if asset_duration is not None and (type(asset_duration) is not int or asset_duration < 1):
+            errors.append(f"assets[{index}].duration_frames must be a positive integer")
+        asset_digest = asset.get("sha256")
+        if asset_digest is not None and (
+            not isinstance(asset_digest, str) or len(asset_digest) != 64
+            or any(character not in "0123456789abcdef" for character in asset_digest)
+        ):
+            errors.append(f"assets[{index}].sha256 must be a lowercase SHA-256 digest")
 
     track_ids: set[str] = set()
     clip_ids: set[str] = set()
@@ -103,6 +129,8 @@ def validate_project(data: Any) -> list[str]:
             errors.append(f"duplicate track id: {track_id}")
         else:
             track_ids.add(track_id)
+        if not isinstance(track.get("name"), str) or not track["name"].strip():
+            errors.append(f"tracks[{ti}].name must be a non-empty string")
         if track.get("kind") not in {"video", "audio", "animation", "effects"}:
             errors.append(f"tracks[{ti}].kind is unsupported")
         clips = track.get("clips", [])
@@ -127,6 +155,12 @@ def validate_project(data: Any) -> list[str]:
                 errors.append(f"{prefix}.start_frame must be a non-negative integer")
             if type(length) is not int or length <= 0:
                 errors.append(f"{prefix}.duration_frames must be a positive integer")
+            if (type(start) is int and start >= 0 and type(length) is int and length > 0
+                    and type(duration_frames) is int and start + length > duration_frames):
+                errors.append(f"{prefix} extends beyond project.duration_frames")
+            source_in = clip.get("source_in_frame")
+            if source_in is not None and (type(source_in) is not int or source_in < 0):
+                errors.append(f"{prefix}.source_in_frame must be a non-negative integer")
             media_id = clip.get("media_id")
             if media_id is not None and media_id not in asset_ids:
                 errors.append(f"{prefix}.media_id references an unknown asset")
@@ -148,7 +182,14 @@ def validate_project(data: Any) -> list[str]:
                     seen_frames.add(frame)
                 opacity = keyframe.get("opacity", 1)
                 if (isinstance(opacity, bool) or not isinstance(opacity, (int, float))
-                        or (isinstance(opacity, float) and not math.isfinite(opacity))
-                        or not 0 <= opacity <= 1):
+                        or not math.isfinite(opacity) or not 0 <= opacity <= 1):
                     errors.append(f"{prefix}.keyframes[{ki}].opacity must be a finite number between 0 and 1")
+                for field in ("x", "y", "scale_x", "scale_y", "rotation_deg"):
+                    value = keyframe.get(field)
+                    if value is None:
+                        continue
+                    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                        errors.append(f"{prefix}.keyframes[{ki}].{field} must be a finite number")
+                    elif field in {"scale_x", "scale_y"} and value <= 0:
+                        errors.append(f"{prefix}.keyframes[{ki}].{field} must be greater than zero")
     return errors
