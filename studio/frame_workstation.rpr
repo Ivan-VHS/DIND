@@ -169,7 +169,11 @@ export craft workstation_step_frame(state, direction) {
 
 export craft workstation_rollback_eight(state) {
     make core := workstation_core(state)
-    change core := replace_at(core, 2, (state[2] - 8) if state[2] >= 8 else 0)
+    vary rollback_frame := 0
+    when state[2] >= 8 {
+        change rollback_frame := state[2] - 8
+    }
+    change core := replace_at(core, 2, rollback_frame)
     change core := replace_at(core, 3, false)
     yield commit_core_edit(state, core, "ROLLBACK 8 FRAMES")
 }
@@ -177,7 +181,9 @@ export craft workstation_rollback_eight(state) {
 export craft workstation_toggle_playback(state) {
     make core := workstation_core(state)
     change core := replace_at(core, 3, not state[3])
-    yield commit_core_edit(state, core, if state[3] then "PAUSED" else "PLAYING")
+    vary label := "PLAYING"
+    when state[3] { change label := "PAUSED" }
+    yield commit_core_edit(state, core, label)
 }
 
 # Integer nanosecond accumulator: no floating-point frame drift at 24/1 fps.
@@ -235,21 +241,35 @@ export craft workstation_select_theme(state, theme_id) {
     yield ["ok", commit_core_edit(state, core, "THEME " ++ upper(theme_id))]
 }
 
+craft workstation_clamp(value, minimum, maximum) {
+    when value < minimum { yield minimum }
+    when value > maximum { yield maximum }
+    yield value
+}
+
 export craft workstation_set_parameter(state, parameter_id, value) {
     when kind(value) != "number" { yield ["error", "DIND-WS-PARAM-001", "Parameter value must be numeric."] }
     make core := workstation_core(state)
     when parameter_id == "split_ratio" {
-        change core := replace_at(core, 5, value.clamp(0.0, 1.0))
-    } otherwise when parameter_id == "depth" {
-        change core := replace_at(core, 8, value.clamp(0.0, 2.0))
-    } otherwise when parameter_id == "foil" {
-        change core := replace_at(core, 9, value.clamp(0.0, 2.0))
-    } otherwise when parameter_id == "diff_heat" {
-        change core := replace_at(core, 10, value.clamp(0.0, 1.0))
-    } otherwise when parameter_id == "coherence" {
-        change core := replace_at(core, 11, value.clamp(0.6, 1.0))
+        change core := replace_at(core, 5, workstation_clamp(value, 0.0, 1.0))
     } otherwise {
-        yield ["error", "DIND-WS-PARAM-002", "Unknown parameter."]
+        when parameter_id == "depth" {
+            change core := replace_at(core, 8, workstation_clamp(value, 0.0, 2.0))
+        } otherwise {
+            when parameter_id == "foil" {
+                change core := replace_at(core, 9, workstation_clamp(value, 0.0, 2.0))
+            } otherwise {
+                when parameter_id == "diff_heat" {
+                    change core := replace_at(core, 10, workstation_clamp(value, 0.0, 1.0))
+                } otherwise {
+                    when parameter_id == "coherence" {
+                        change core := replace_at(core, 11, workstation_clamp(value, 0.6, 1.0))
+                    } otherwise {
+                        yield ["error", "DIND-WS-PARAM-002", "Unknown parameter."]
+                    }
+                }
+            }
+        }
     }
     yield ["ok", commit_core_edit(state, core, "PARAMETER " ++ parameter_id)]
 }
@@ -311,6 +331,11 @@ export craft workstation_snapshot_catalog(state) {
     yield rows
 }
 
+craft workstation_pad2(value) {
+    when value < 10 { yield "0" ++ str(value) }
+    yield str(value)
+}
+
 export craft workstation_timecode(frame, fps_num, fps_den) {
     make whole_seconds := int((frame * fps_den) / fps_num)
     make frame_in_second := frame - int((whole_seconds * fps_num) / fps_den)
@@ -318,7 +343,7 @@ export craft workstation_timecode(frame, fps_num, fps_den) {
     make seconds := whole_seconds - minutes * 60
     make hours := int(minutes / 60)
     make minute_part := minutes - hours * 60
-    yield "00:" ++ (if minute_part < 10 then "0" else "") ++ str(minute_part) ++ ":" ++ (if seconds < 10 then "0" else "") ++ str(seconds) ++ ":" ++ (if frame_in_second < 10 then "0" else "") ++ str(frame_in_second)
+    yield workstation_pad2(hours) ++ ":" ++ workstation_pad2(minute_part) ++ ":" ++ workstation_pad2(seconds) ++ ":" ++ workstation_pad2(frame_in_second)
 }
 
 export craft workstation_track_catalog() {
@@ -357,8 +382,7 @@ export craft workstation_theme_palette(theme_id) {
     when theme_id == "dipset" { yield ["#E3BC6A", "#FFF0C2", "#3B82F6", "#080B12"] }
     when theme_id == "cobalt" { yield ["#60A5FA", "#EFF6FF", "#E3BC6A", "#060C18"] }
     when theme_id == "emerald" { yield ["#19C383", "#D1FAE5", "#E3BC6A", "#06110D"] }
-    when theme_id == "noir" { yield ["#E2E8F0", "#FFFFFF", "#94A3B8", "#050608"] }
-    yield workstation_theme_palette("noir")
+    yield ["#E2E8F0", "#FFFFFF", "#94A3B8", "#050608"]
 }
 
 export craft workstation_stage_spec(state) {
@@ -480,8 +504,14 @@ export craft workstation_export_request(state, format_id, relative_path, is_rela
     when not state[4] and state[22] <= 0 {
         yield ["error", "DIND-WS-EXPORT-003", "No valid frame range is selected."]
     }
-    make profile := if format_id == "exr" then "openexr-sequence-16bit" else "prores-4444-mov"
-    make capability := if format_id == "exr" then "render.encode.exr" else "render.encode.prores4444"
+    vary profile := "prores-4444-mov"
+    vary capability := "render.encode.prores4444"
+    vary color_pipeline := "ACES-display-transform-host-configured"
+    when format_id == "exr" {
+        change profile := "openexr-sequence-16bit"
+        change capability := "render.encode.exr"
+        change color_pipeline := "ACEScg-linear"
+    }
     make job_id := "DIND-EXPORT-" ++ str(len(state[25]) + 1)
     make job := {
         "schema": "dind.render.request.v1",
@@ -493,7 +523,7 @@ export craft workstation_export_request(state, format_id, relative_path, is_rela
         "frame_range": [0, state[22] - 1],
         "fps": [state[20], state[21]],
         "resolution": [1920, 1080],
-        "color_pipeline": if format_id == "exr" then "ACEScg-linear" else "ACES-display-transform-host-configured",
+        "color_pipeline": color_pipeline,
         "required_capabilities": [capability, "render.timeline", "filesystem.write"],
         "requires_confirmation": true,
         "execution_status": "HOST_ACTION_REQUIRED",
@@ -526,10 +556,12 @@ export craft workstation_command_catalog() {
 }
 
 export craft workstation_command_find(query) {
-    make needle := lower(trim(query))
+    make needle := query :: trim() :: lower()
     make matches := []
     each command in workstation_command_catalog() {
-        when needle == "" or lower(command[0]) .contains(needle) or lower(command[1]) .contains(needle) {
+        make command_id := command[0] :: lower()
+        make command_label := command[1] :: lower()
+        when needle == "" or contains(command_id, needle) or contains(command_label, needle) {
             change matches := push(matches, command)
         }
     }
