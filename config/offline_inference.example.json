@@ -13,7 +13,7 @@
     "model_root": "../models",
     "cache_root": "../cache/dind-offline"
   },
-  "model_catalog": "catalog.example.json",
+  "model_catalog": "catalog.json",
   "runtime": {
     "backend": "auto",
     "allow_cpu_fallback": false,

@@ -18,7 +18,7 @@ cp models/catalog.example.json models/catalog.json
 mkdir -p projects/offline models cache/dind-offline
 ```
 
-Edit `config/offline.local.json` with local paths. Model paths in `models/catalog.json` are relative to `paths.model_root`. Each model record must pin the exact SHA-256 digest:
+Edit `config/offline.local.json` with local paths. The example config points `model_catalog` at `catalog.json`, matching the copied catalogue. Model paths in `models/catalog.json` are relative to `paths.model_root`. Each model record must pin the exact SHA-256 digest:
 
 ```json
 {
