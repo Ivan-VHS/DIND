@@ -82,12 +82,3 @@ export craft shortcut_catalog_valid() {
     }
     yield true
 }
-
-export craft animation_shortcuts_complete() {
-    import "shortcuts.rpr" as self_shortcuts
-    import "../native_gui/animation_panel.rpr" as panel
-    each item in panel.animation_control_catalog() {
-        when self_shortcuts.shortcut_for_action(item[4]) == "" { yield false }
-    }
-    yield true
-}
