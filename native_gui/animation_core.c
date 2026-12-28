@@ -303,6 +303,29 @@ static int inside_canvas(int x, int y) {
     return x >= 0 && y >= 0 && x < (int)DIND_CANVAS_WIDTH && y < (int)DIND_CANVAS_HEIGHT;
 }
 
+static int selection_contains(const DindAnimationState *state, size_t index) {
+    return (state->selection_mask[index >> 3u] & (uint8_t)(1u << (index & 7u))) != 0u;
+}
+
+static void selection_assign(uint8_t *mask, size_t index, int selected) {
+    uint8_t bit = (uint8_t)(1u << (index & 7u));
+    if (selected) mask[index >> 3u] |= bit;
+    else mask[index >> 3u] &= (uint8_t)~bit;
+}
+
+static int point_in_polygon(double px, double py, const int *xs, const int *ys,
+                            size_t count) {
+    size_t i, j = count - 1u;
+    int inside = 0;
+    for (i = 0u; i < count; j = i++) {
+        double xi = (double)xs[i], yi = (double)ys[i];
+        double xj = (double)xs[j], yj = (double)ys[j];
+        if (((yi > py) != (yj > py)) &&
+            (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+}
+
 static uint32_t blend_component(uint32_t source, uint32_t destination, uint32_t mode) {
     if (mode == DIND_BLEND_MULTIPLY) return (source * destination + 127u) / 255u;
     if (mode == DIND_BLEND_SCREEN) return 255u - (((255u - source) * (255u - destination) + 127u) / 255u);
@@ -394,6 +417,10 @@ static void draw_dot(DindAnimationCore *core, DindCel *cel, int x, int y) {
             int px = x + dx, py = y + dy;
             int distance = dx * dx + dy * dy;
             if (!inside_canvas(px, py) || distance > radius * radius) continue;
+            if (core->state.selection_enabled &&
+                !selection_contains(&core->state, pixel_index(px, py))) continue;
+            if (core->state.layers[core->state.current_layer].alpha_locked &&
+                alpha_of(cel->pixels[pixel_index(px, py)]) == 0u) continue;
             if (core->state.tool == DIND_TOOL_BRUSH && distance > (radius - 1) * (radius - 1)) {
                 uint32_t old = cel->pixels[pixel_index(px, py)];
                 uint32_t alpha = alpha_of(core->state.primary_color) / 2u;
@@ -824,10 +851,12 @@ int dind_animation_fill(DindAnimationCore *core, int x, int y) {
     size_t top = 0u;
     uint32_t target, replacement;
     if (core == NULL || !inside_canvas(x, y) ||
-        core->state.layers[core->state.current_layer].locked ||
-        core->state.layers[core->state.current_layer].alpha_locked) return 0;
+        core->state.layers[core->state.current_layer].locked) return 0;
     target = core->state.frames[core->state.current_frame].layers[core->state.current_layer] != NULL ?
              core->state.frames[core->state.current_frame].layers[core->state.current_layer]->pixels[pixel_index(x, y)] : 0u;
+    if (core->state.layers[core->state.current_layer].alpha_locked && alpha_of(target) == 0u) return 0;
+    if (core->state.selection_enabled &&
+        !selection_contains(&core->state, pixel_index(x, y))) return 0;
     replacement = core->state.primary_color;
     if (target == replacement) return 1;
     stack = (uint32_t *)malloc(PIXEL_COUNT * sizeof(uint32_t));
@@ -853,7 +882,10 @@ int dind_animation_fill(DindAnimationCore *core, int x, int y) {
         if (py + 1 < (int)DIND_CANVAS_HEIGHT) neighbors[count++] = index + DIND_CANVAS_WIDTH;
         for (i = 0u; i < count; ++i) {
             uint32_t neighbor = neighbors[i];
-            if (cel->pixels[neighbor] == target) {
+            if (cel->pixels[neighbor] == target &&
+                (!core->state.selection_enabled || selection_contains(&core->state, neighbor)) &&
+                (!core->state.layers[core->state.current_layer].alpha_locked ||
+                 alpha_of(cel->pixels[neighbor]) != 0u)) {
                 cel->pixels[neighbor] = replacement;
                 stack[top++] = neighbor;
             }
@@ -865,6 +897,7 @@ int dind_animation_fill(DindAnimationCore *core, int x, int y) {
 
 int dind_animation_set_selection(DindAnimationCore *core, int left, int top,
                                  int right, int bottom) {
+    int x, y;
     if (core == NULL) return 0;
     if (left > right) { int t = left; left = right; right = t; }
     if (top > bottom) { int t = top; top = bottom; bottom = t; }
@@ -872,6 +905,47 @@ int dind_animation_set_selection(DindAnimationCore *core, int left, int top,
     right = right >= (int)DIND_CANVAS_WIDTH ? (int)DIND_CANVAS_WIDTH - 1 : right;
     bottom = bottom >= (int)DIND_CANVAS_HEIGHT ? (int)DIND_CANVAS_HEIGHT - 1 : bottom;
     if (left > right || top > bottom) return 0;
+    memset(core->state.selection_mask, 0, sizeof(core->state.selection_mask));
+    for (y = top; y <= bottom; ++y)
+        for (x = left; x <= right; ++x)
+            selection_assign(core->state.selection_mask, pixel_index(x, y), 1);
+    core->state.selection_enabled = 1u;
+    core->state.selection_left = left; core->state.selection_top = top;
+    core->state.selection_right = right; core->state.selection_bottom = bottom;
+    return 1;
+}
+
+int dind_animation_set_lasso_selection(DindAnimationCore *core,
+                                       const int *x_points, const int *y_points,
+                                       size_t point_count) {
+    size_t i;
+    int left = (int)DIND_CANVAS_WIDTH - 1, top = (int)DIND_CANVAS_HEIGHT - 1;
+    int right = 0, bottom = 0;
+    size_t selected = 0u;
+    int x, y;
+    if (core == NULL || x_points == NULL || y_points == NULL ||
+        point_count < 3u || point_count > 4096u) return 0;
+    for (i = 0u; i < point_count; ++i) {
+        if (!inside_canvas(x_points[i], y_points[i])) return 0;
+        if (x_points[i] < left) left = x_points[i];
+        if (x_points[i] > right) right = x_points[i];
+        if (y_points[i] < top) top = y_points[i];
+        if (y_points[i] > bottom) bottom = y_points[i];
+    }
+    memset(core->state.selection_mask, 0, sizeof(core->state.selection_mask));
+    for (y = top; y <= bottom; ++y) {
+        for (x = left; x <= right; ++x) {
+            if (point_in_polygon((double)x + 0.5, (double)y + 0.5,
+                                 x_points, y_points, point_count)) {
+                selection_assign(core->state.selection_mask, pixel_index(x, y), 1);
+                ++selected;
+            }
+        }
+    }
+    if (selected == 0u) {
+        core->state.selection_enabled = 0u;
+        return 0;
+    }
     core->state.selection_enabled = 1u;
     core->state.selection_left = left; core->state.selection_top = top;
     core->state.selection_right = right; core->state.selection_bottom = bottom;
@@ -881,32 +955,89 @@ int dind_animation_set_selection(DindAnimationCore *core, int left, int top,
 int dind_animation_move_layer(DindAnimationCore *core, int dx, int dy) {
     DindLayer *layer;
     int64_t next_x, next_y;
-    if (core == NULL || core->state.layers[core->state.current_layer].locked ||
-        !begin_mutation(core)) return 0;
+    if (core == NULL || core->state.layers[core->state.current_layer].locked) return 0;
+    if (dx == 0 && dy == 0) return 1;
     layer = &core->state.layers[core->state.current_layer];
-    next_x = (int64_t)layer->offset_x + (int64_t)dx;
-    next_y = (int64_t)layer->offset_y + (int64_t)dy;
-    if (next_x < -32768) next_x = -32768;
-    if (next_x > 32767) next_x = 32767;
-    if (next_y < -32768) next_y = -32768;
-    if (next_y > 32767) next_y = 32767;
-    layer->offset_x = (int32_t)next_x;
-    layer->offset_y = (int32_t)next_y;
-    return 1;
+    if (!core->state.selection_enabled) {
+        if (!begin_mutation(core)) return 0;
+        next_x = (int64_t)layer->offset_x + (int64_t)dx;
+        next_y = (int64_t)layer->offset_y + (int64_t)dy;
+        if (next_x < -32768) next_x = -32768;
+        if (next_x > 32767) next_x = 32767;
+        if (next_y < -32768) next_y = -32768;
+        if (next_y > 32767) next_y = 32767;
+        layer->offset_x = (int32_t)next_x;
+        layer->offset_y = (int32_t)next_y;
+        return 1;
+    } else {
+        uint32_t *moved_pixels = (uint32_t *)calloc(PIXEL_COUNT, sizeof(uint32_t));
+        uint8_t *moved_mask = (uint8_t *)calloc(sizeof(core->state.selection_mask), 1u);
+        DindCel *cel;
+        int x, y;
+        if (moved_pixels == NULL || moved_mask == NULL) {
+            free(moved_pixels); free(moved_mask); return 0;
+        }
+        if (!begin_mutation(core)) { free(moved_pixels); free(moved_mask); return 0; }
+        cel = writable_cel(core, core->state.current_frame, core->state.current_layer);
+        if (cel == NULL) { free(moved_pixels); free(moved_mask); return 0; }
+        for (y = core->state.selection_top; y <= core->state.selection_bottom; ++y) {
+            for (x = core->state.selection_left; x <= core->state.selection_right; ++x) {
+                size_t source_index = pixel_index(x, y);
+                int nx, ny;
+                if (!selection_contains(&core->state, source_index)) continue;
+                nx = x + dx; ny = y + dy;
+                if (!inside_canvas(nx, ny)) continue;
+                moved_pixels[pixel_index(nx, ny)] = cel->pixels[source_index];
+                selection_assign(moved_mask, pixel_index(nx, ny), 1);
+            }
+        }
+        for (y = core->state.selection_top; y <= core->state.selection_bottom; ++y)
+            for (x = core->state.selection_left; x <= core->state.selection_right; ++x)
+                if (selection_contains(&core->state, pixel_index(x, y)))
+                    cel->pixels[pixel_index(x, y)] = 0u;
+        for (y = 0; y < (int)DIND_CANVAS_HEIGHT; ++y)
+            for (x = 0; x < (int)DIND_CANVAS_WIDTH; ++x)
+                if (selection_contains((const DindAnimationState *)&(DindAnimationState){
+                        .selection_mask = {0}}, pixel_index(x, y))) { /* no-op: destination loop below */ }
+        for (y = core->state.selection_top; y <= core->state.selection_bottom; ++y) {
+            for (x = core->state.selection_left; x <= core->state.selection_right; ++x) {
+                int nx = x + dx, ny = y + dy;
+                if (inside_canvas(nx, ny) &&
+                    (moved_mask[pixel_index(nx, ny) >> 3u] &
+                     (uint8_t)(1u << (pixel_index(nx, ny) & 7u))) != 0u) {
+                    /* Assigned in the following full mask pass. */
+                }
+            }
+        }
+        for (y = 0; y < (int)DIND_CANVAS_HEIGHT; ++y) {
+            for (x = 0; x < (int)DIND_CANVAS_WIDTH; ++x) {
+                size_t index = pixel_index(x, y);
+                if ((moved_mask[index >> 3u] & (uint8_t)(1u << (index & 7u))) != 0u)
+                    cel->pixels[index] = moved_pixels[index];
+            }
+        }
+        memcpy(core->state.selection_mask, moved_mask, sizeof(core->state.selection_mask));
+        core->state.selection_left += dx; core->state.selection_right += dx;
+        core->state.selection_top += dy; core->state.selection_bottom += dy;
+        if (core->state.selection_left < 0) core->state.selection_left = 0;
+        if (core->state.selection_top < 0) core->state.selection_top = 0;
+        if (core->state.selection_right >= (int)DIND_CANVAS_WIDTH) core->state.selection_right = (int)DIND_CANVAS_WIDTH - 1;
+        if (core->state.selection_bottom >= (int)DIND_CANVAS_HEIGHT) core->state.selection_bottom = (int)DIND_CANVAS_HEIGHT - 1;
+        free(moved_pixels); free(moved_mask);
+        return 1;
+    }
 }
 
 int dind_animation_rotate_layer(DindAnimationCore *core) {
     DindCel *cel;
     int left, top, right, bottom, width, height, x, y;
-    uint32_t *temp;
+    uint32_t *rotated;
+    uint8_t *rotated_mask;
     if (core == NULL || core->state.layers[core->state.current_layer].locked) return 0;
-    if (!core->state.selection_enabled) {
-        core->state.selection_left = 0;
-        core->state.selection_top = 0;
-        core->state.selection_right = (int)DIND_CANVAS_WIDTH - 1;
-        core->state.selection_bottom = (int)DIND_CANVAS_HEIGHT - 1;
-        core->state.selection_enabled = 1u;
-    }
+    if (!core->state.selection_enabled &&
+        !dind_animation_set_selection(core, 0, 0,
+                                      (int)DIND_CANVAS_WIDTH - 1,
+                                      (int)DIND_CANVAS_HEIGHT - 1)) return 0;
     left = core->state.selection_left;
     top = core->state.selection_top;
     right = core->state.selection_right;
@@ -914,30 +1045,44 @@ int dind_animation_rotate_layer(DindAnimationCore *core) {
     width = right - left + 1;
     height = bottom - top + 1;
     if (width <= 0 || height <= 0) return 0;
-    temp = (uint32_t *)calloc((size_t)width * (size_t)height, sizeof(uint32_t));
-    if (temp == NULL || !begin_mutation(core)) { free(temp); return 0; }
+    rotated = (uint32_t *)calloc(PIXEL_COUNT, sizeof(uint32_t));
+    rotated_mask = (uint8_t *)calloc(sizeof(core->state.selection_mask), 1u);
+    if (rotated == NULL || rotated_mask == NULL || !begin_mutation(core)) {
+        free(rotated); free(rotated_mask); return 0;
+    }
     cel = writable_cel(core, core->state.current_frame, core->state.current_layer);
-    if (cel == NULL) { free(temp); return 0; }
-
-    /* Rotate around the selected rectangle's center and clip to its bounds. */
-    for (y = 0; y < height; ++y) {
-        for (x = 0; x < width; ++x) {
-            double center_x = ((double)width - 1.0) / 2.0;
-            double center_y = ((double)height - 1.0) / 2.0;
-            int destination_x = (int)(center_x + ((double)y - center_y) + 0.5);
-            int destination_y = (int)(center_y - ((double)x - center_x) + 0.5);
-            if (destination_x >= 0 && destination_x < width &&
-                destination_y >= 0 && destination_y < height) {
-                temp[(size_t)destination_y * (size_t)width + (size_t)destination_x] =
-                    cel->pixels[pixel_index(left + x, top + y)];
+    if (cel == NULL) { free(rotated); free(rotated_mask); return 0; }
+    for (y = top; y <= bottom; ++y) {
+        for (x = left; x <= right; ++x) {
+            size_t source_index = pixel_index(x, y);
+            int destination_x, destination_y;
+            if (!selection_contains(&core->state, source_index)) continue;
+            destination_x = (int)(((double)width - 1.0) / 2.0 +
+                                  ((double)(y - top) - ((double)height - 1.0) / 2.0) + 0.5);
+            destination_y = (int)(((double)height - 1.0) / 2.0 -
+                                  ((double)(x - left) - ((double)width - 1.0) / 2.0) + 0.5);
+            if (destination_x < 0 || destination_y < 0 ||
+                destination_x >= width || destination_y >= height) continue;
+            {
+                int nx = left + destination_x, ny = top + destination_y;
+                size_t destination_index = pixel_index(nx, ny);
+                rotated[destination_index] = cel->pixels[source_index];
+                selection_assign(rotated_mask, destination_index, 1);
             }
         }
     }
-    for (y = 0; y < height; ++y)
-        for (x = 0; x < width; ++x)
-            cel->pixels[pixel_index(left + x, top + y)] =
-                temp[(size_t)y * (size_t)width + (size_t)x];
-    free(temp);
+    for (y = top; y <= bottom; ++y)
+        for (x = left; x <= right; ++x)
+            if (selection_contains(&core->state, pixel_index(x, y)))
+                cel->pixels[pixel_index(x, y)] = 0u;
+    for (y = top; y <= bottom; ++y)
+        for (x = left; x <= right; ++x)
+            if ((rotated_mask[pixel_index(x, y) >> 3u] &
+                 (uint8_t)(1u << (pixel_index(x, y) & 7u))) != 0u)
+                cel->pixels[pixel_index(x, y)] = rotated[pixel_index(x, y)];
+    memcpy(core->state.selection_mask, rotated_mask, sizeof(core->state.selection_mask));
+    free(rotated);
+    free(rotated_mask);
     return 1;
 }
 
