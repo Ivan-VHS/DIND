@@ -1,5 +1,6 @@
 # DIND Studio 5.0.0 acceptance test.
 import "../src/dind_studio.rpr" as studio
+import "../studio/timeline_surface.rpr" as timeline
 
 make project := {
     "project_id": "dind_acceptance_001",
@@ -147,3 +148,10 @@ assert(length(plan[1]["scene_sound_plans"][0]["jobs"]) == 4, "dialogue, Foley, a
 assert(plan[1]["master"]["sound_mix_job"]["job_type"] == "audio.mix_master", "final sound mix must be planned")
 assert(plan[1]["master"]["picture_encode_job"]["job_type"] == "video.encode_picture_master", "picture master must be planned")
 assert(plan[1]["execution_status"] == "PLAN_READY_NOT_SUBMITTED", "planning must not falsely claim media generation")
+
+assert(length(timeline.track_visual_catalog()) == 5, "timeline preserves its five typed media tracks")
+assert(length(timeline.timeline_visual_tokens()) == 20, "timeline exposes the full depth, focus and responsive token set")
+assert(timeline.timeline_visual_contract_valid(), "timeline visual contract must validate")
+assert(timeline.timeline_visual_tokens()[14][1] == 2, "playhead remains a precise visible 2px marker")
+assert(timeline.timeline_visual_tokens()[15][1] >= 12, "keyframe targets remain usable at native UI scale")
+assert(timeline.timeline_visual_tokens()[18][1] == "honor-host-preference", "timeline respects reduced-motion preference")
