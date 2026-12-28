@@ -1,57 +1,71 @@
-# DIND Native Animation Control Panel
+# DIND StopMotion Core — native animation editor
 
-The **StopMotion Core** panel defines 50 animation commands in
-`native_gui/animation_panel.rpr`. Its catalog is data-driven: controls carry
-an action ID, keyboard chord, accessible description, reactive state binding,
-repeat interval, and required host capability. The native scene is assembled
-from that catalog; command behavior does not live in button rendering code.
+The StopMotion Core panel uses **10 primary controls**. Each control opens a native
+Win32 popup menu; across those menus there are exactly **50 registered actions**.
+Every action also has a keyboard shortcut in the Reaper source catalogue. The
+visible strip is compact; the command set is not reduced.
 
-## Control rings
+## Ten primary controls
 
-| Ring | Controls | Count |
-|---|---|---:|
-| Transport | Forward/reverse playback, frame stepping, first/last frame, loop and real-time mode | 8 |
-| Onion skin | Enable, previous/next exposure counts, opacity, tint, hold, duplicate and clear | 10 |
-| Drawing | Pencil, brush, eraser, fill, line/Bezier, rectangle, lasso, move, rotate and color controls | 12 |
-| Layers | Add, delete, merge, visibility, lock, alpha lock, blend cycle and grouping | 8 |
-| System | Undo/redo, save, sequence/video export, guides, camera view, flip and zoom | 12 |
+| Control | Commands |
+|---|---|
+| Transport | Forward/reverse playback, previous/next frame, first/last frame, loop, real-time pacing |
+| Frames | Exposure hold, duplicate frame, clear selected drawing |
+| Onion | Enable, previous/next count, opacity, previous/next tint |
+| Draw | Pencil, brush, eraser, flood fill, straight line |
+| Select | Rectangle, lasso, move layer, rotate selected region |
+| Color | Primary picker, secondary picker, swap colors |
+| Layers | Add, delete, merge down, visibility, lock, alpha lock, blend cycle, grouping |
+| History | Undo, redo |
+| Project | Save native project, export BMP sequence, export AVI video |
+| View | Grid, safe area, camera guide, horizontal view flip, zoom in/out, fit |
 
-## Dispatch contract
+## Native implementation
 
-`native_gui/animation_commands.rpr` translates an action ID into a
-`dind.animation-command.v1` JSON request. The host must validate the action,
-project and selection IDs, frame index, capability and repeat interval before
-performing side effects. Its reply must echo both request and action IDs in a
-`dind.animation-result.v1` envelope. A queued export is not a completed
-export; it must return a job ID and later provide output evidence.
+- `native_gui/animation_panel_data.rpr` is the single data source for the five
+  command rings, 50 action IDs, keyboard shortcuts, state keys, repeat delays,
+  and the ten menu routes.
+- `tools/build_native_animation.py` validates that all 50 commands are unique
+  and are routed exactly once, then generates the C command table.
+- `native_gui/animation_core.c` is the portable C17 frame, exposure, raster,
+  layer, blend, undo/redo, playback, project persistence and export engine.
+- `native_gui/animation_app_win32.c` is the standalone Win32 window and GDI
+  renderer. It provides a real pixel canvas, pointer drawing, the ten native
+  popup menus, frame timeline, layer selection, keyboard dispatch and dialogs.
+  It does not use Qt, WPF, a browser surface, or an external UI library.
+- `native_gui/animation_commands.rpr` and `native_gui/bridge.rpr` retain the
+  Reaper command envelope and host acknowledgement contract for integration.
 
-Drawing and layer mutations must be undoable. Clear-frame, duplicate-frame,
-layer operations and canvas flips are explicitly marked in the request.
-Pointer press/release events are used for bounded repeat on frame stepping and
-zoom; the host must stop repeats on pointer release, focus loss, window close,
-or surface failure. All shortcuts are unique in the shared shortcut catalog.
+The canvas is 480×270 pixels, with up to 240 frames and eight layers. The core
+uses lazy pixel buffers, copy-on-write duplicated exposures, a bounded memory
+budget, and a 16-step undo/redo history. The native project format is
+`.dindanim`. Image-sequence export writes numbered 32-bit BMP frames. Video
+export writes an uncompressed AVI at the project's rational frame rate; that
+format is lossless but can produce large files.
 
-## Native implementation boundary
+## Build on Windows
 
-The Reaper/RGUI scene and command contracts are part of this repository.
-They are **not** a substitute for the platform host. At this revision
-`native_gui/host_adapter_contract.rpr` deliberately reports that the native
-OS window/render/input adapter is not present. Consequently the 50 controls
-are fully specified and testable as Reaper contracts, but an actual native
-window, pixel drawing engine, layer storage, and verified media export still
-require a trusted adapter implementing the documented ABI and capabilities.
-No HTML/CSS mockup or fake-success path is used for this panel.
+Install the pinned Reaper runtime in the Python environment so the safe
+data-only `.rpr` importer is available, then run:
 
-## Validation
-
-Run the native contract fixture with the pinned Reaper runtime:
-
-```sh
-python -m reaper --check tests/native_gui_smoke.rpr
-python -m reaper tests/native_gui_smoke.rpr
+```powershell
+python -m pip install -e ..\Reaper
+python tools\build_native_animation.py --check
+cmake -S native_gui -B build\native-animation -A x64
+cmake --build build\native-animation --config Release --parallel
+ctest --test-dir build\native-animation -C Release --output-on-failure
+.\build\native-animation\Release\dind-stopmotion.exe
 ```
 
-The fixture validates all 50 controls, unique action IDs and shortcuts,
-registered command routing, scene-tree composition, keyboard dispatch,
-repeat lifecycle decisions and fail-closed host acknowledgements. It does not
-claim a rendered window or exported sequence/video without the external host.
+The CI workflow builds the Win32 executable and runs the C17 regression suite.
+It publishes `dind-stopmotion.exe` as the `dind-stopmotion-win64` artifact.
+
+## Deliberate boundaries
+
+This is a native Windows/GDI implementation, not the Vulkan 1.3/HDR renderer
+described in the original concept. It is a working desktop raster editor and
+not a full production drawing package: lasso selection currently resolves to
+its enclosing rectangle; the line tool draws straight segments; rotate is a
+90-degree transform clipped to the selected rectangle. The AVI writer is
+uncompressed. These boundaries are explicit rather than being hidden behind
+buttons that report success without doing the operation.
