@@ -30,7 +30,8 @@ export craft native_action_catalog() {
 }
 
 export craft native_action_known(action_id) {
-    when animation.animation_action_known(action_id) { yield true }
+    when animation.animation_action_known(action_id) or
+         animation.animation_menu_action_known(action_id) { yield true }
     each action in native_action_catalog() {
         when action[0] == action_id { yield true }
     }
