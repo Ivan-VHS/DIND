@@ -89,6 +89,26 @@ class ProjectValidationTests(unittest.TestCase):
         self.assertTrue(any("duration_frames" in error for error in errors))
         self.assertTrue(any("keyframes" in error for error in errors))
 
+    def test_clip_cannot_extend_past_project_duration(self) -> None:
+        project = sample_project()
+        project["tracks"][0]["clips"][0]["start_frame"] = 200
+        project["tracks"][0]["clips"][0]["duration_frames"] = 48
+        self.assertTrue(any("extends beyond project.duration_frames" in error
+                            for error in validate_project(project)))
+
+    def test_bool_values_are_not_accepted_for_source_and_asset_sizes(self) -> None:
+        project = sample_project()
+        project["tracks"][0]["clips"][0]["source_in_frame"] = True
+        project["assets"][0]["size_bytes"] = True
+        errors = validate_project(project)
+        self.assertTrue(any("source_in_frame" in error for error in errors))
+        self.assertTrue(any("size_bytes" in error for error in errors))
+
+    def test_non_finite_motion_values_are_rejected(self) -> None:
+        project = sample_project()
+        project["tracks"][0]["clips"][0]["keyframes"][0]["scale_x"] = math.inf
+        self.assertTrue(any("scale_x" in error for error in validate_project(project)))
+
     def test_boolean_and_non_finite_opacity_are_rejected(self) -> None:
         for opacity in (True, math.nan, math.inf, -math.inf):
             project = sample_project()
