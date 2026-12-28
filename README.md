@@ -134,3 +134,9 @@ A Windows self-hosted GPU runner is supported by `.github/workflows/render-short
 ## Licensing and collaboration
 
 See [LICENSING_AND_COLLABORATION.md](LICENSING_AND_COLLABORATION.md) for the project's licensing status, distribution models, partnership options, and contribution guidance.
+
+## Reaper delivery-integrity integration
+
+[reaper-ops/delivery_integrity.rpr](reaper-ops/delivery_integrity.rpr) · [Integration contract](reaper-ops/README.md)
+
+Checks timeline handoffs and host artifact receipts; audio DSP remains delegated to VentuSample.
