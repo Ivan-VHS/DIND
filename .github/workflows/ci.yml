@@ -75,7 +75,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
-          ref: a0376c91e5cb5921b0907c873aea4b75fa5f9358
+          # Pin the API-verified Reaper revision used by the --check smoke tests.
+          ref: aa2ae8d2a42896b36b466b781e2e8f234ba542cc
           path: .reaper-runtime
           persist-credentials: false
       - name: Set up Python
