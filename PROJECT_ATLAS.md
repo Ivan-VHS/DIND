@@ -57,6 +57,24 @@ DIND converts creative intent into validated, provider-neutral production plans 
 
 [Source: docs/AI_VIDEO_ENGINE_4_1.md](https://github.com/Ivan-VHS/DIND/blob/main/docs/AI_VIDEO_ENGINE_4_1.md)
 
+### Reaper frame workstation
+
+*editor and timeline* — 120-frame rational clock, five tracks, cel layers, crown-stage specification, A/B diff, snapshots, history and export job manifests.
+
+[Source: studio/frame_workstation.rpr](https://github.com/Ivan-VHS/DIND/blob/main/studio/frame_workstation.rpr)
+
+### Native workstation scene
+
+*native user interface* — Validated 71-node native scene with controls, event actions and Reaper keyboard bindings.
+
+[Source: native_gui/scene.rpr](https://github.com/Ivan-VHS/DIND/blob/main/native_gui/scene.rpr)
+
+### Frame workstation acceptance
+
+*quality and verification* — Reaper assertions for timeline, history, snapshots, graph validation, scope provenance and export safety.
+
+[Source: tests/test_frame_workstation.rpr](https://github.com/Ivan-VHS/DIND/blob/main/tests/test_frame_workstation.rpr)
+
 ## Source inventory
 
 | Kind | Source | Note |
@@ -66,6 +84,9 @@ DIND converts creative intent into validated, provider-neutral production plans 
 | integration | [Short Anime Host Adapter](https://github.com/Ivan-VHS/DIND/blob/main/docs/SHORT_ANIME_HOST_ADAPTER.md) | Local GPU execution setup and explicit approval path. |
 | entrypoint | [Stable Reaper entry point](https://github.com/Ivan-VHS/DIND/blob/main/dind_studio.rpr) | Public .rpr module entry point. |
 | test | [Production acceptance fixture](https://github.com/Ivan-VHS/DIND/blob/main/tests/test_dind_studio.rpr) | Executable acceptance fixture for the production plan. |
+| source | [Reaper frame workstation](https://github.com/Ivan-VHS/DIND/blob/main/studio/frame_workstation.rpr) | Canonical Reaper state and editing operations |
+| source | [Native workstation scene](https://github.com/Ivan-VHS/DIND/blob/main/native_gui/scene.rpr) | 71-node native scene and interaction contract |
+| test | [Frame workstation acceptance](https://github.com/Ivan-VHS/DIND/blob/main/tests/test_frame_workstation.rpr) | Executable Reaper acceptance suite |
 
 ## Verification
 
@@ -78,6 +99,15 @@ DIND converts creative intent into validated, provider-neutral production plans 
 - **Run the AI video fixture**
   - `python -m reaper tests/test_dind_ai_video_v4.rpr`
   - Runs the AI Video Engine acceptance suite when the Reaper runtime is installed.
+- **Check DIND application entry**
+  - `python -m reaper --check main.rpr`
+  - Compiles the application entry and imported Reaper modules.
+- **Run frame workstation acceptance**
+  - `python -m reaper tests/test_frame_workstation.rpr`
+  - Checks clock, tracks, history, snapshots, DAG, scopes and exports.
+- **Run native scene smoke test**
+  - `python -m reaper tests/native_gui_smoke.rpr`
+  - Validates all 71 native scene nodes and host protocol contracts.
 
 ## Execution boundaries
 
