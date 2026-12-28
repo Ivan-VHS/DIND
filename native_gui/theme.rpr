@@ -12,7 +12,7 @@ export craft native_theme() {
         ["muted", "#A4ACB0"],
         ["accent", "#F4D34E"],
         ["border", "#343A40"],
-        ["button-text", "#08090B"],
+        ["button-text", "#101113"],
         ["danger", "#E17D75"],
         ["success", "#85C99A"],
         ["warning", "#E6B968"]
