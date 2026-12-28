@@ -1,0 +1,77 @@
+{
+  "schema": "ivhs.ui-implementation-profile.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/DIND",
+  "product": "DIND Animation and Video Studio",
+  "status": "native-ui-contract-only",
+  "primary_surface": "studio/*.rpr + native_gui/*.rpr (native UI policy and host capability contracts)",
+  "renderer": {
+    "framework": "Reaper-language UI policy + RGUI native host adapter; concrete desktop renderer not yet verified",
+    "language": "Reaper DSL + Python tooling",
+    "platform": "Native desktop host; no HTML/WebView desktop renderer",
+    "maturity": "implemented-partial"
+  },
+  "supporting_stack": [
+    "Reaper language",
+    "native RGUI contracts",
+    "Python source-bundle tooling",
+    "timeline/frame contracts",
+    "ComfyUI graph adapters",
+    "versioned project manifests"
+  ],
+  "shared_contracts": [
+    "Ivan-VHS/Reaper:docs/UI_ECOSYSTEM_REWORK_V1.md",
+    "Ivan-VHS/Reaper:schemas/ivhs-ui-implementation-profile.v1.schema.json",
+    "contracts/dind.project.v1.schema.json",
+    "timeline/timebase and keyframe contracts"
+  ],
+  "reuse_from": [
+    {
+      "repository": "Ivan-VHS/Reaper",
+      "contract": "RGUI host, command policy and shared native UI component grammar",
+      "mode": "policy"
+    },
+    {
+      "repository": "Ivan-VHS/VentuSample",
+      "contract": "audio asset references and verified render receipts",
+      "mode": "asset"
+    },
+    {
+      "repository": "Ivan-VHS/Pytyliki",
+      "contract": "bounded CPU and render-host capability evidence",
+      "mode": "versioned-data"
+    },
+    {
+      "repository": "Ivan-VHS/Builder-UPT",
+      "contract": "external toolchain packaging and build receipts",
+      "mode": "tooling"
+    }
+  ],
+  "owned_surfaces": [
+    "viewer",
+    "media bin",
+    "frame-accurate timeline",
+    "animation exposure sheets",
+    "inspector",
+    "compositing graph",
+    "render queue",
+    "delivery receipt"
+  ],
+  "guardrails": [
+    "The viewer is the dominant surface during playback; chrome stays out of its way until requested.",
+    "A planned graph is not a submitted render; a submitted render is not a verified output.",
+    "Keep rational timebase and deterministic seed contracts intact.",
+    "Edit canonical Reaper sources and regenerate assembled bundles; do not patch extracted copies."
+  ],
+  "next_steps": [
+    "Qualify the actual RGUI host adapter and render path before selecting additional UI dependencies.",
+    "Implement the viewer/timeline/inspector three-region composition in the native host.",
+    "Add transport, timeline zoom and command routing as explicit keyboard-first interactions."
+  ],
+  "validation": [
+    "Run source-bundle assembly and generated-source checks.",
+    "Run Python unit tests and DIND contract validators.",
+    "Check timeline frame accuracy, keyframe ordering and project-root path boundaries.",
+    "Verify a real rendered artifact and inspect output dimensions/frames before reporting success."
+  ]
+}
