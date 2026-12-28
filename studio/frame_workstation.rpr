@@ -306,6 +306,7 @@ export craft workstation_commit_snapshot(state) {
         "committed-in-session",
         "persistent-host-storage-required"
     ]
+    when len(state[17]) >= 128 { yield ["error", "DIND-WS-SNAP-003", "The in-session snapshot limit (128) has been reached."] }
     make snapshots := push(state[17], record)
     make output := replace_at(state, 16, sequence)
     change output := replace_at(output, 17, snapshots)
@@ -447,11 +448,11 @@ export craft workstation_scope_status(record) {
 
 export craft workstation_graph_catalog() {
     yield [
-        ["EXR_IN", [], "media.decode.exr", "16-bit EXR input", "image"],
-        ["OPTICAL_FLOW_V4", ["EXR_IN"], "animation.optical_flow", "Motion vector estimation", "vector-field"],
+        ["EXR_IN", [], "codec-decode", "16-bit EXR input", "image"],
+        ["OPTICAL_FLOW_V4", ["EXR_IN"], "temporal-cinematic-qc", "Motion vector estimation", "vector-field"],
         ["GENGA_DIFFUSION", ["EXR_IN"], "image.keyframe_generation", "Approved keyframe generation", "image-sequence"],
-        ["ACES_CG_LUT_3D", ["OPTICAL_FLOW_V4", "GENGA_DIFFUSION"], "color.aces_transform", "ACEScg 3D transform", "linear-rgb"],
-        ["PRORES_4444_OUT", ["ACES_CG_LUT_3D"], "render.encode.prores4444", "ProRes 4444 output", "mov"]
+        ["ACES_CG_LUT_3D", ["OPTICAL_FLOW_V4", "GENGA_DIFFUSION"], "aces-ocio-finishing", "ACEScg 3D transform", "linear-rgb"],
+        ["PRORES_4444_OUT", ["ACES_CG_LUT_3D"], "codec-encode", "ProRes 4444 output", "mov"]
     ]
 }
 
@@ -488,12 +489,18 @@ export craft workstation_graph_manifest() {
         "schema": "dind.workstation.graph-plan.v1",
         "nodes": nodes,
         "execution_status": "host-required",
-        "required_capabilities": ["media.decode.exr", "animation.optical_flow", "image.keyframe_generation", "color.aces_transform", "render.encode.prores4444"],
+        "required_capabilities": ["codec-decode", "temporal-cinematic-qc", "image.keyframe_generation", "aces-ocio-finishing", "codec-encode"],
         "claim_policy": "a planned node is not an executed node"
     }
 }
 
 export craft workstation_export_request(state, format_id, relative_path, is_relative, has_parent_segment, inside_workspace) {
+    when not workstation_state_valid(state) {
+        yield ["error", "DIND-WS-EXPORT-000", "Cannot export from an invalid workstation state."]
+    }
+    when len(state[25]) >= 64 {
+        yield ["error", "DIND-WS-EXPORT-004", "The export request queue limit (64) has been reached."]
+    }
     when format_id != "exr" and format_id != "prores4444" {
         yield ["error", "DIND-WS-EXPORT-001", "Export must be EXR or ProRes 4444."]
     }
@@ -501,15 +508,12 @@ export craft workstation_export_request(state, format_id, relative_path, is_rela
     when path_check[0] != "allow-host-check" {
         yield ["error", "DIND-WS-EXPORT-002", path_check[1]]
     }
-    when not state[4] and state[22] <= 0 {
-        yield ["error", "DIND-WS-EXPORT-003", "No valid frame range is selected."]
-    }
     vary profile := "prores-4444-mov"
-    vary capability := "render.encode.prores4444"
+    vary capability := "codec-encode"
     vary color_pipeline := "ACES-display-transform-host-configured"
     when format_id == "exr" {
         change profile := "openexr-sequence-16bit"
-        change capability := "render.encode.exr"
+        change capability := "codec-encode"
         change color_pipeline := "ACEScg-linear"
     }
     make job_id := "DIND-EXPORT-" ++ str(len(state[25]) + 1)
@@ -522,9 +526,10 @@ export craft workstation_export_request(state, format_id, relative_path, is_rela
         "output_path": relative_path,
         "frame_range": [0, state[22] - 1],
         "fps": [state[20], state[21]],
-        "resolution": [1920, 1080],
+        "resolution_source": "validated-project-manifest-required",
+        "project_manifest_required": true,
         "color_pipeline": color_pipeline,
-        "required_capabilities": [capability, "render.timeline", "filesystem.write"],
+        "required_capabilities": ["codec-encode", "render-engine", "filesystem.write", "aces-ocio-finishing"],
         "requires_confirmation": true,
         "execution_status": "HOST_ACTION_REQUIRED",
         "status": "queued-plan-only",
