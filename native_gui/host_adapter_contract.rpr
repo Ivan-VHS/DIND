@@ -1,5 +1,6 @@
-# External native host adapter qualification checklist.
-# This file is a Reaper contract only; it does not contain an OS window backend.
+# Reaper RGUI host ABI qualification checklist.
+# DIND now also contains a standalone Win32/GDI animation shell in
+# animation_app_win32.c; this file tracks the separate Reaper RGUI FFI adapter.
 export craft adapter_requirements() {
     yield [
         ["ABI", "Reaper RGUI_NATIVE_HOST_ABI_V1 == 1"],
@@ -7,7 +8,7 @@ export craft adapter_requirements() {
         ["render", "begin_frame, draw_component and present preserve RGUI paint order"],
         ["input", "poll_event emits bounded, sequenced, surface-scoped events"],
         ["dispatch", "dispatch_action accepts only registered action IDs from the DIND manifest"],
-        ["animation-panel", "Render all five groups and 50 icon buttons from native_gui/scene.rpr with accessible names and focus state."],
+        ["animation-panel", "Render the ten primary native menu buttons from native_gui/scene.rpr; each menu routes the full 50-action catalog."],
         ["animation-dispatch", "Validate dind.animation-command.v1 and route only the declared capability for its action ID."],
         ["playback", "Forward/reverse playback, frame stepping, loop bounds and rational FPS pacing use integer frame positions."],
         ["onion-skin", "Previous/next drawing counts, opacity limits, tint selection and enabled state update the frame viewer."],
@@ -41,6 +42,10 @@ export craft adapter_present_in_repository() {
     yield false
 }
 
+export craft native_animation_shell_present() {
+    yield true
+}
+
 export craft adapter_readiness() {
-    yield ["external-adapter-required", "The DIND repository contains the Reaper scene and FFI contract, not a compiled OS window provider or native raster engine."]
+    yield ["rgui-ffi-adapter-external", "The standalone Win32/GDI StopMotion executable and C17 raster core are in DIND. The separate Reaper RGUI FFI adapter is still not installed or linked into that shell."]
 }
