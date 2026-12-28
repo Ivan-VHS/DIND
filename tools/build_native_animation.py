@@ -16,7 +16,7 @@ class AnimationCatalogError(ValueError):
     pass
 
 
-def load_catalog(source_path: Path = DEFAULT_SOURCE) -> tuple[list[list[Any]], list[list[Any]]]:
+def load_catalog(source_path: Path = DEFAULT_SOURCE) -> tuple[list[list[Any]], list[list[Any]], list[list[Any]]]:
     try:
         source = source_path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
@@ -24,10 +24,13 @@ def load_catalog(source_path: Path = DEFAULT_SOURCE) -> tuple[list[list[Any]], l
     declarations = parse_rpr_declarations(source, str(source_path))
     groups = declarations.get("groups")
     controls = declarations.get("controls")
+    menus = declarations.get("menus")
     if not isinstance(groups, list) or len(groups) != 5:
         raise AnimationCatalogError("groups must define the five animation rings")
     if not isinstance(controls, list) or len(controls) != 50:
         raise AnimationCatalogError("controls must contain exactly 50 entries")
+    if not isinstance(menus, list) or len(menus) != 10:
+        raise AnimationCatalogError("menus must define exactly ten primary controls")
 
     expected_counts = {group[0]: group[1] for group in groups if
                        isinstance(group, list) and len(group) == 2}
@@ -60,7 +63,26 @@ def load_catalog(source_path: Path = DEFAULT_SOURCE) -> tuple[list[list[Any]], l
 
     if group_counts != expected_counts:
         raise AnimationCatalogError(f"group counts do not match: {group_counts!r}")
-    return groups, controls
+
+    mapped_actions: list[str] = []
+    menu_ids: set[str] = set()
+    control_actions = {row[4] for row in controls}
+    for menu_index, menu in enumerate(menus, start=1):
+        if not isinstance(menu, list) or len(menu) != 4:
+            raise AnimationCatalogError(f"menu {menu_index} must have four fields")
+        menu_id, title, tooltip, action_ids = menu
+        if not all(isinstance(value, str) and value.strip() for value in (menu_id, title, tooltip)):
+            raise AnimationCatalogError(f"menu {menu_index} contains an empty label or action ID")
+        if menu_id in menu_ids or not isinstance(action_ids, list) or not action_ids:
+            raise AnimationCatalogError(f"menu {menu_index} is duplicated or empty")
+        menu_ids.add(menu_id)
+        for action_id in action_ids:
+            if action_id not in control_actions:
+                raise AnimationCatalogError(f"menu {title} references unknown command {action_id}")
+            mapped_actions.append(action_id)
+    if len(mapped_actions) != 50 or set(mapped_actions) != control_actions or len(set(mapped_actions)) != 50:
+        raise AnimationCatalogError("the ten menus must route every one of the 50 actions exactly once")
+    return groups, controls, menus
 
 
 def c_string(value: str) -> str:
@@ -79,7 +101,7 @@ def c_string(value: str) -> str:
     return "".join(pieces)
 
 
-def render_header(groups: list[list[Any]], controls: list[list[Any]]) -> str:
+def render_header(groups: list[list[Any]], controls: list[list[Any]], menus: list[list[Any]]) -> str:
     group_indices = {group[0]: index for index, group in enumerate(groups)}
     lines = [
         "/* Generated from native_gui/animation_panel_data.rpr. Do not edit. */",
@@ -125,6 +147,34 @@ def render_header(groups: list[list[Any]], controls: list[list[Any]]) -> str:
     lines.extend([
         "};",
         "",
+        "typedef struct {",
+        "    const char *action_id;",
+        "    const char *title;",
+        "    const char *tooltip;",
+        "    uint32_t action_count;",
+        "    const char *const *actions;",
+        "} DindAnimationMenu;",
+        "",
+    ])
+    for index, menu in enumerate(menus):
+        lines.append(f"static const char *const DIND_ANIMATION_MENU_ACTIONS_{index}[{len(menu[3])}u] = {{")
+        lines.extend(f"    {c_string(action_id)}," for action_id in menu[3])
+        lines.append("};")
+    lines.extend([
+        "",
+        f"#define DIND_ANIMATION_MENU_COUNT {len(menus)}u",
+        "static const DindAnimationMenu DIND_ANIMATION_MENUS[DIND_ANIMATION_MENU_COUNT] = {",
+    ])
+    for index, (action_id, title, tooltip, actions) in enumerate(menus):
+        lines.append(
+            "    {"
+            f"{c_string(action_id)}, {c_string(title)}, {c_string(tooltip)}, "
+            f"{len(actions)}u, DIND_ANIMATION_MENU_ACTIONS_{index}"
+            "},"
+        )
+    lines.extend([
+        "};",
+        "",
         "#endif /* DIND_ANIMATION_CONTROLS_GENERATED_H */",
         "",
     ])
@@ -132,8 +182,8 @@ def render_header(groups: list[list[Any]], controls: list[list[Any]]) -> str:
 
 
 def build_header(source_path: Path = DEFAULT_SOURCE) -> str:
-    groups, controls = load_catalog(source_path)
-    return render_header(groups, controls)
+    groups, controls, menus = load_catalog(source_path)
+    return render_header(groups, controls, menus)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -148,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         generated = build_header(args.source)
         if args.check:
-            print("DIND animation catalogue: 50 controls, five groups, unique bindings — PASS")
+            print("DIND animation catalogue: 50 commands, ten native menus, unique routes — PASS")
             return 0
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(generated, encoding="utf-8", newline="\n")
