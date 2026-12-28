@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import ast
+import re
 from pathlib import Path
 from typing import Any
-
-from reaper.gui_builder_rpr import parse_rpr_declarations
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,12 +16,42 @@ class AnimationCatalogError(ValueError):
     pass
 
 
+def parse_data_only_rpr(source: str, filename: str) -> dict[str, Any]:
+    """Parse only immutable top-level Reaper list literals; never execute source."""
+    normalized = re.sub(
+        r"(?m)^\\s*make\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:=",
+        r"\\1 =",
+        source,
+    )
+    try:
+        tree = ast.parse(normalized, filename=filename, mode="exec")
+    except SyntaxError as exc:
+        raise AnimationCatalogError(f"invalid data-only Reaper source: {exc}") from exc
+    declarations: dict[str, Any] = {}
+    for statement in tree.body:
+        if not isinstance(statement, ast.Assign) or len(statement.targets) != 1:
+            raise AnimationCatalogError("only top-level immutable make list declarations are accepted")
+        target = statement.targets[0]
+        if not isinstance(target, ast.Name) or not target.id.isidentifier():
+            raise AnimationCatalogError("Reaper declaration names must be simple identifiers")
+        if target.id in declarations:
+            raise AnimationCatalogError(f"duplicate Reaper declaration: {target.id}")
+        try:
+            value = ast.literal_eval(statement.value)
+        except (ValueError, TypeError, SyntaxError) as exc:
+            raise AnimationCatalogError(f"declaration {target.id} is not a literal value") from exc
+        if not isinstance(value, list):
+            raise AnimationCatalogError(f"declaration {target.id} must be a list literal")
+        declarations[target.id] = value
+    return declarations
+
+
 def load_catalog(source_path: Path = DEFAULT_SOURCE) -> tuple[list[list[Any]], list[list[Any]], list[list[Any]]]:
     try:
         source = source_path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
         raise AnimationCatalogError(f"cannot read animation catalogue: {exc}") from exc
-    declarations = parse_rpr_declarations(source, str(source_path))
+    declarations = parse_data_only_rpr(source, str(source_path))
     groups = declarations.get("groups")
     controls = declarations.get("controls")
     menus = declarations.get("menus")
