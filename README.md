@@ -2,7 +2,7 @@
 
 **DIND — Digital Image & Narrative Director** is a Reaper-native production workspace for frame animation, anime, motion design, compositing, AI-assisted video production and delivery planning.
 
-The application and its workflow logic are written in **Reaper** (.rpr). No browser editor is shipped. The native application entry point is 'main.rpr'; the stable production API is 'dind_studio.rpr'.
+The application and its workflow logic are written in **Reaper** (.rpr). No browser editor is shipped. The native application entry point is 'main.rpr'; the stable production API is 'dind_studio.rpr'. The [Project Atlas](PROJECT_ATLAS.md) is a readable source map backed by [atlas.json](project-atlas/atlas.json).
 
 ## Start
 
