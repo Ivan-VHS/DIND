@@ -502,7 +502,7 @@ static void draw_canvas(HDC dc) {
                 if (!edge) continue;
                 point.x = image_rect.left + (LONG)(((double)sx + 0.5) * scale);
                 point.y = image_rect.top + (LONG)(((double)sy + 0.5) * scale);
-                (void)SetPixelV(dc, point, marker);
+                (void)SetPixelV(dc, point.x, point.y, marker);
             }
         }
     }
