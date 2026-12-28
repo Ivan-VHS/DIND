@@ -36,6 +36,7 @@ export craft command_catalog() {
         ["render.enqueue", "Add render job"],
         ["render.cancel", "Cancel render job"],
         ["delivery.validate", "Validate delivery"],
+        ["workstation.keyframe.add", "Add or update keyframe at playhead"],
         ["workstation.frame.previous", "Previous frame"],
         ["workstation.frame.next", "Next frame"],
         ["workstation.split.toggle", "Toggle A/B Diff"],
