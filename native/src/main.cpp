@@ -26,6 +26,10 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <functional>
+#include <QAbstractItemView>
+#include <QPixmap>
+#include <QStringList>
 
 namespace {
 
