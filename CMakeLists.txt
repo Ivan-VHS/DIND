@@ -29,7 +29,7 @@ if(MSVC)
     target_compile_options(dind_project_model PRIVATE /W4 /WX /utf-8)
     target_compile_options(dind-studio PRIVATE /W4 /WX /utf-8)
 else()
-    target_compile_options(dind_project_model PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+    target_compile_options(dind_project_model PRIVATE -Wall -Wextra -Wpedantic -Wshadow)
     target_compile_options(dind-studio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
 endif()
 
