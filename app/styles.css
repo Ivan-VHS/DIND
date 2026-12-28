@@ -1,22 +1,26 @@
 :root {
   color-scheme: dark;
-  --bg: #080808;
-  --panel: #111111;
-  --raised: #181818;
-  --raised-2: #202020;
-  --text: #f4f4f0;
-  --muted: #a7a7a1;
-  --dim: #777770;
-  --line: #343430;
-  --line-soft: #262622;
-  --yellow: #ffd600;
-  --yellow-dim: #4c4100;
-  --red: #c96f62;
+  --bg: #080C12;
+  --panel: #121923;
+  --raised: #1B2633;
+  --raised-2: #263648;
+  --text: #F2F5F8;
+  --muted: #A6B3C1;
+  --dim: #7C8C9F;
+  --line: #344354;
+  --line-soft: #283442;
+  --yellow: #FF6E8B;
+  --yellow-dim: #5A2C3D;
+  --red: #FF7D82;
+  --violet: #AB8BFF;
+  --audio-accent: #AB8BFF;
+  --success: #71D3A0;
+  --warning: #F0C56D;
   font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
   font-synthesis: none;
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 980px; min-height: 100vh; background: var(--bg); color: var(--text); }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--bg); color: var(--text); }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
@@ -139,49 +143,86 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 }
 
  
-/* Sovereign Interface System — DIND production workspace adapter. */
-:root {
-  --bg: #0A0A0A;
-  --panel: #1A1A1A;
-  --raised: #2A2A2A;
-  --raised-2: #333333;
-  --text: #FFFFFF;
-  --muted: #BDBDBD;
-  --dim: #8A8A8A;
-  --line: #3A3A3A;
-  --line-soft: #2A2A2A;
-  --yellow: #D4AF37;
-  --yellow-dim: #5A4820;
-  --red: #DC2626;
-  --success: #16A34A;
-  --audio-accent: #6B46C1;
+/* Sovereign Depth 2.2 — focused workspace refinements.
+   Shared tokens live in :root above; no second palette override block. */
+.topbar {
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),#101923;
+  box-shadow:0 9px 26px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.06);
 }
-body { min-width: 320px; background: var(--bg); color: var(--text); }
-.topbar { background: #0A0A0A; border-color: var(--line); }
-.workspace { gap: 8px; padding: 8px; }
-.panel { border-color: var(--line); border-radius: 4px; background: var(--panel); }
-.button.primary, .button.primary:hover {
-  background: var(--yellow); border-color: var(--yellow); color: #0A0A0A;
+.brand-mark {
+  border-radius:11px;
+  box-shadow:0 8px 22px rgba(255,110,139,.18),inset 0 1px rgba(255,255,255,.28);
 }
-.button.outline { border-color: var(--yellow-dim); color: var(--yellow); }
-.eyebrow { color: var(--yellow); }
-input:focus-visible, button:focus-visible, select:focus-visible,
-textarea:focus-visible, a:focus-visible {
-  outline: 2px solid var(--yellow); outline-offset: 3px;
+.workspace { gap:12px; padding:12px; }
+.panel {
+  border-color:var(--line);
+  border-radius:15px;
+  background:linear-gradient(145deg,rgba(255,255,255,.05),transparent 45%),var(--panel);
+  box-shadow:0 18px 42px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.065);
 }
-@media (max-width: 1100px) {
-  .workspace { grid-template-columns: minmax(190px, 230px) minmax(0, 1fr); }
-  .inspector-panel { grid-column: 1 / -1; min-height: 320px; }
+.panel-heading { min-height:62px; padding:12px 16px; }
+.dropzone {
+  border-radius:13px;
+  border-color:rgba(255,110,139,.28);
+  background:linear-gradient(145deg,rgba(255,110,139,.07),transparent 65%),#101923;
+  transition:background 180ms,border-color 180ms,transform 180ms;
 }
-@media (max-width: 760px) {
-  .topbar { height: auto; min-height: 70px; flex-wrap: wrap; padding: 12px 16px; }
-  .project-title { order: 2; flex: 1 1 100%; }
-  .top-actions { flex-wrap: wrap; }
-  .workspace { grid-template-columns: minmax(0, 1fr); padding: 8px; }
-  .media-panel, .inspector-panel { min-height: 300px; }
-  .center-column { grid-template-rows: minmax(240px, auto) minmax(240px, auto); }
-  .viewer-stage { min-height: 240px; }
+.dropzone.drag-over {
+  transform:scale(1.012);
+  border-color:var(--yellow);
+  box-shadow:0 0 0 4px rgba(255,110,139,.1),0 16px 32px rgba(0,0,0,.24);
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+.media-item {
+  min-height:52px;
+  border-radius:9px;
+  transition:background 140ms,border-color 140ms,transform 140ms;
+}
+.media-item:hover,.media-item.selected {
+  transform:translateX(2px);
+  border-color:rgba(255,110,139,.3);
+  background:#202B39;
+}
+.viewer-stage {
+  border:1px solid rgba(171,139,255,.25);
+  border-radius:12px;
+  background:radial-gradient(ellipse at 50% 40%,rgba(171,139,255,.08),transparent 56%),#05080D;
+  box-shadow:inset 0 0 52px rgba(0,0,0,.5),0 12px 28px rgba(0,0,0,.24);
+}
+.transport {
+  border-radius:12px;
+  background:linear-gradient(180deg,#253143,#151F2B);
+  box-shadow:0 9px 22px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.075);
+}
+.transport-button,.button,.icon-button { min-height:40px; border-radius:10px; }
+.clip-block {
+  border-radius:8px;
+  box-shadow:inset 0 1px rgba(255,255,255,.18),0 5px 12px rgba(0,0,0,.2);
+  transition:filter 140ms,box-shadow 140ms;
+}
+.clip-block:hover { filter:brightness(1.16); box-shadow:0 8px 18px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.2); }
+.clip-block.selected { outline:2px solid var(--yellow); outline-offset:2px; }
+.field { min-height:38px; border-radius:9px; }
+.statusbar { min-height:32px; background:#0B1118; }
+@media(max-width:760px) {
+  .workspace { display:flex; flex-direction:column; gap:10px; }
+  .media-panel,.inspector-panel { min-height:280px; max-height:390px; }
+  .center-column { grid-template-rows:minmax(250px,auto) minmax(230px,auto); }
+  .top-actions { max-width:100%; overflow-x:auto; flex-wrap:nowrap; padding-bottom:3px; }
+  .project-title { min-width:0; }
+  .project-title input { width:min(42vw,190px); }
+  .timeline-tools { flex-wrap:wrap; }
+  .timeline-scroll { max-width:100%; overflow:auto; }
+}
+@media(max-width:520px) {
+  .topbar { gap:8px; padding:10px; }
+  .brand { min-width:0; }
+  .brand small { display:none; }
+  .project-title { order:3; flex:1 1 100%; }
+  .top-actions { order:4; flex:1 1 100%; }
+  .viewer-meta { gap:5px; font-size:9px; }
+  .track-head { flex-basis:94px; width:94px; }
+  .statusbar { flex-wrap:wrap; padding:6px 10px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; animation-duration:.01ms!important; }
 }
