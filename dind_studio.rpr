@@ -1,5 +1,6 @@
 # Stable DIND entry point. Reaper is the application/control plane.
 import "src/dind_studio.rpr" as studio
+import "studio/frame_workstation.rpr" as workstation
 
 export craft studio_version() { yield studio["studio_version"]() }
 export craft studio_capabilities() { yield studio["studio_capabilities"]() }
@@ -17,3 +18,18 @@ export craft build_vfx_and_look_plan(project, shot, grade) { yield studio["build
 export craft build_scene_sound_jobs(project, scene, audio) { yield studio["build_scene_sound_jobs"](project, scene, audio) }
 export craft build_master_plan(project, scenes, audio, delivery, shot_count) { yield studio["build_master_plan"](project, scenes, audio, delivery, shot_count) }
 export craft build_director_production_plan(request) { yield studio["build_director_production_plan"](request) }
+
+
+# Reaper-native frame workstation API.
+export craft frame_workstation_version() { yield workstation.workstation_version() }
+export craft frame_workstation_default_state() { yield workstation.workstation_default_state() }
+export craft frame_workstation_state_valid(state) { yield workstation.workstation_state_valid(state) }
+export craft frame_workstation_stage_spec(state) { yield workstation.workstation_stage_spec(state) }
+export craft frame_workstation_timeline_spec(state) { yield workstation.workstation_timeline_spec(state) }
+export craft frame_workstation_commit_snapshot(state) { yield workstation.workstation_commit_snapshot(state) }
+export craft frame_workstation_restore_snapshot(state, snapshot_id) { yield workstation.workstation_restore_snapshot(state, snapshot_id) }
+export craft frame_workstation_export_request(state, format_id, relative_path, is_relative, has_parent_segment, inside_workspace) {
+    yield workstation.workstation_export_request(state, format_id, relative_path, is_relative, has_parent_segment, inside_workspace)
+}
+export craft frame_workstation_graph_manifest() { yield workstation.workstation_graph_manifest() }
+export craft frame_workstation_runtime_report(state) { yield workstation.workstation_runtime_report(state) }
