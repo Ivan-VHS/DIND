@@ -1,3 +1,5 @@
+import "animation_panel.rpr" as animation
+
 # Native GUI command registry. Every clickable node must resolve here.
 export craft native_action_catalog() {
     yield [
@@ -28,6 +30,7 @@ export craft native_action_catalog() {
 }
 
 export craft native_action_known(action_id) {
+    when animation.animation_action_known(action_id) { yield true }
     each action in native_action_catalog() {
         when action[0] == action_id { yield true }
     }
@@ -35,9 +38,21 @@ export craft native_action_known(action_id) {
 }
 
 export craft native_action_requires_confirmation(action_id) {
-    yield action_id == "project.open" or action_id == "project.save" or action_id == "render.enqueue" or action_id == "generation.submit"
+    yield action_id == "project.open" or action_id == "project.save" or
+          action_id == "render.enqueue" or action_id == "generation.submit" or
+          animation.animation_action_confirmation_required(action_id)
 }
 
 export craft native_action_is_host_effect(action_id) {
-    yield action_id == "native.window.close" or action_id == "project.open" or action_id == "project.save" or action_id == "render.enqueue" or action_id == "generation.submit"
+    yield action_id == "native.window.close" or action_id == "project.open" or
+          action_id == "project.save" or action_id == "render.enqueue" or
+          action_id == "generation.submit" or animation.animation_action_known(action_id)
+}
+
+export craft native_action_catalog_valid() {
+    each action in native_action_catalog() {
+        when kind(action) != "list" or size(action) != 3 { yield false }
+        when not native_action_known(action[0]) { yield false }
+    }
+    yield animation.animation_panel_valid()
 }
