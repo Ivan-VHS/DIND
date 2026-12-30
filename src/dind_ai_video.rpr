@@ -3,8 +3,8 @@
 # deterministic frame scheduling, quality gates and provider job envelopes.
 # Model inference and GPU command submission are explicit host capabilities.
 
-import "../Reaper/stdlib/ai_primitives.rpr" as ai
-import "../Reaper/stdlib/gpu_render_compute.rpr" as gpu
+import "../../Reaper/stdlib/ai_primitives.rpr" as ai
+import "../../Reaper/stdlib/gpu_render_compute.rpr" as gpu
 
 export make DIND_AI_VIDEO_SCHEMA := "dind.ai-video.v1"
 export make DIND_AI_VIDEO_REQUEST_SCHEMA := "dind.ai-video.request.v1"
