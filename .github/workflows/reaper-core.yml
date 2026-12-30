@@ -1,0 +1,57 @@
+name: DIND Reaper Core
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rpr-conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out DIND
+        uses: actions/checkout@v4
+
+      - name: Set up Python host for Reaper reference runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check out Reaper toolchain
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: f19b0b267caee97ea3704f104cefd89ba66979a9
+          path: .toolchain/Reaper
+
+      - name: Install Reaper reference runtime
+        run: python -m pip install -e .toolchain/Reaper
+
+      - name: Check Reaper application entry point
+        run: python -m reaper --check main.rpr
+
+      - name: Check Reaper modules and tests
+        run: |
+          python -m reaper --check src/dind/project.rpr
+          python -m reaper --check src/dind/timeline.rpr
+          python -m reaper --check src/dind/animation.rpr
+          python -m reaper --check src/dind/storyboard.rpr
+          python -m reaper --check src/dind/compositing.rpr
+          python -m reaper --check src/dind/production.rpr
+          python -m reaper --check src/dind/render.rpr
+          python -m reaper --check src/dind/application_shell.rpr
+          python -m reaper --check tests/domain_conformance.rpr
+          python -m reaper --check tests/shell_conformance.rpr
+          python -m reaper --check tests/production_conformance.rpr
+
+      - name: Run core conformance
+        run: |
+          python -m reaper tests/domain_conformance.rpr
+          python -m reaper tests/shell_conformance.rpr
+          python -m reaper tests/production_conformance.rpr
