@@ -1,0 +1,56 @@
+{
+  "schema": "builder-upt.project.v1",
+  "project_id": "dind",
+  "name": "DIND",
+  "version": "development",
+  "description": "Builder-UPT plan for the Reaper-native DIND video and animation planning pipeline. Partial until executed with the project's Reaper runtime and configured media adapters.",
+  "targets": [
+    {
+      "target_id": "reaper-production-plans",
+      "maturity": "partial",
+      "steps": [
+        {
+          "step_id": "check-studio",
+          "dependencies": [],
+          "toolchain": "python",
+          "argv": [
+            "python",
+            "-m",
+            "reaper",
+            "--check",
+            "dind_studio.rpr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "step_id": "test-studio",
+          "dependencies": [
+            "check-studio"
+          ],
+          "toolchain": "python",
+          "argv": [
+            "python",
+            "-m",
+            "reaper",
+            "tests/test_dind_studio.rpr"
+          ],
+          "timeout_seconds": 1800
+        },
+        {
+          "step_id": "test-imageforge",
+          "dependencies": [
+            "test-studio"
+          ],
+          "toolchain": "python",
+          "argv": [
+            "python",
+            "-m",
+            "reaper",
+            "tests/test_dind_imageforge.rpr"
+          ],
+          "timeout_seconds": 1800
+        }
+      ]
+    }
+  ]
+}
