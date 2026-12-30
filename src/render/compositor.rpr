@@ -7,7 +7,7 @@ export make DIND_NODE_TYPES := [
     "particle-sim", "fluid-sim", "cloth-sim", "destruction-sim",
     "path-trace", "raster-render", "depth-of-field", "motion-blur",
     "stabilize", "camera-track", "denoise", "color-grade",
-    "composite", "deep-composite", "audio-mix", "output"
+    "composite", "deep-composite", "audio-mix", "output",\n    "optical-flow", "vector-warp", "cel-shading", "line-art",\n    "roto-mask", "luma-key", "shadow-pass", "grain", "normal-merge"
 ]
 
 export craft dind_node_valid(node) {

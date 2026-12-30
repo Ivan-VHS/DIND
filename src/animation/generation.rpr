@@ -1,7 +1,7 @@
 # DIND temporal anime/video generation contracts.
 # This module validates Reaper-authored generation jobs and creates host dispatch plans.
 import "../core/contracts.rpr" as core
-import "prompt.rpr" as prompt
+import "../prompt.rpr" as prompt
 
 export make DIND_GENERATION_SCHEMA := "dind.generation-job.v1"
 export make DIND_GENERATION_PHASES := [
@@ -231,15 +231,6 @@ export craft dind_generation_plan(job, granted_capabilities, confirmed) {
     }
     make missing_result := dind_generation_missing_capabilities(job, granted_capabilities)
     when missing_result[0] != "OK" { yield missing_result }
-    make required := dind_generation_required_capabilities(job)
-    vary admission_status := "BLOCKED"
-    when size(missing_result[1]) == 0 {
-        when confirmed == true {
-            change admission_status := "READY_TO_SUBMIT"
-        } otherwise {
-            change admission_status := "AWAITING_CONFIRMATION"
-        }
-    }
     make plan := {
         "schema": "dind.generation-plan.v1",
         "job_id": job.id,
