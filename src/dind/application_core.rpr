@@ -1,6 +1,7 @@
 # DIND Studio application core.
 # Reaper owns project/work-order policy; native hosts and media backends own effects.
 import "application_shell.rpr" as shell
+import "project.rpr" as project
 
 export craft application_identity() {
     yield {
@@ -32,13 +33,10 @@ export craft action_decision(workspace_id, action, read_granted, write_granted, 
 }
 
 export craft project_validation_decision(project_record) {
-    when kind(project_record) != "map" or not ("project_id" in project_record) {
-        yield "deny-invalid-project-identity"
+    when not project["dind_project_valid"](project_record) {
+        yield "deny-invalid-project"
     }
-    when kind(project_record["project_id"]) != "text" or project_record["project_id"] == "" {
-        yield "deny-invalid-project-identity"
-    }
-    yield "delegate-to-dind-project-contract"
+    yield "accept-canonical-project-record"
 }
 
 export craft delivery_admission(plan_valid, provider_ready, approval_present, idempotency_key_valid) {
