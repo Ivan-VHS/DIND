@@ -1,17 +1,17 @@
 :root {
   color-scheme: dark;
-  --bg: #080808;
-  --panel: #111111;
-  --raised: #181818;
-  --raised-2: #202020;
-  --text: #f4f4f0;
-  --muted: #a7a7a1;
-  --dim: #777770;
-  --line: #343430;
-  --line-soft: #262622;
-  --yellow: #ffd600;
-  --yellow-dim: #4c4100;
-  --red: #c96f62;
+  --bg: #100D15;
+  --panel: #1B1624;
+  --raised: #221C2D;
+  --raised-2: #2A2135;
+  --text: #F6F2FA;
+  --muted: #A69BB4;
+  --dim: #80758F;
+  --line: #49415B;
+  --line-soft: #322A40;
+  --yellow: #C48CFF;
+  --yellow-dim: #432F5D;
+  --red: #E17A64;
   font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
   font-synthesis: none;
 }
@@ -23,7 +23,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .topbar { height: 70px; display: flex; align-items: center; gap: 26px; padding: 0 22px; border-bottom: 1px solid var(--line); background: #0c0c0c; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 185px; color: var(--text); text-decoration: none; }
-.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; color: #080808; background: var(--yellow); font-size: 22px; font-weight: 900; border-radius: 7px; }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; color: #20132B; background: var(--yellow); font-size: 22px; font-weight: 900; border-radius: 7px; }
 .brand strong { display: block; font-size: 16px; letter-spacing: .16em; }
 .brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; letter-spacing: .12em; }
 .project-title { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 150px; }
