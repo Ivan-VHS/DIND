@@ -1,76 +1,68 @@
-# DIND production vision — Reaper-native product document.
-# PRODUCT POSITIONING
-# DIND is a frame-first creative production system, not a generic dashboard.
-# The interface keeps the current shot visible and places tools around the work.
+# DIND product and production vision.
+# Reaper-native documentation: no second source language is introduced.
 #
-# CREATIVE DOMAINS
-# 1. Story development: brief, storyboard, sequence, shot and continuity notes.
-# 2. Animation: drawing exposure, holds, onion skin, keys, rigs and cameras.
-# 3. Editing: multi-lane frame timeline with media, image, animation and audio.
-# 4. Generation: text/image/video/reference-guided shot creation via providers.
-# 5. Compositing: layers, node graph, masks, mattes and color transforms.
-# 6. Finishing: preview/master profiles, QC, render queue and delivery package.
+# PRODUCT PROMISE
+# DIND is planned as one creative production environment for story, anime,
+# frame animation, motion design, editing, CGI, compositing, AI-assisted
+# creation, audio post, finishing and delivery.
 #
-# VISUAL PRODUCT LANGUAGE
-# CINEMATIC NOIR / Editorial Noir.
-# Large quiet viewer, anchored timeline, compact inspector, minimal chrome.
-# The black/white/yellow family remains consistent with Duck / Mora.
-# Yellow is a semantic signal. Never paint large decorative areas yellow.
-# Use Inter Display for hierarchy and IBM Plex Mono for technical readouts.
-# Prefer 4px spacing units, 1px separators, restrained corner radii and
-# micro-motion for feedback. Respect user reduced-motion settings.
-#
-# INFORMATION ARCHITECTURE
-# Overview / Edit / Animate / Generate / Composite / Deliver.
-# Tool navigation is stable; workspace changes panel composition, not app identity.
-# Inspector follows current selection. Timeline keeps frame/time coordinates.
-# Viewer exposes fit, 100%, safe areas, onion skin, difference and alpha checks.
-#
-# INTERACTION PRINCIPLES
-# - Keyboard-first operations with visible shortcut hints.
-# - Drag operations have precise targets and reversible history.
-# - Destructive and expensive operations require explicit confirmation.
-# - Unavailable capabilities are visible as disabled, with the missing dependency.
-# - Empty states teach the next useful action, not technical internals.
-# - Progress and errors include text, not color alone.
-#
-# ACCESSIBILITY
-# Visible focus, minimum readable metadata, scalable controls, screen-reader
-# labels, non-color statuses, keyboard traversal and reduced motion.
-#
-# PRODUCTION BOUNDARY
-# Reaper modules own semantic layout, product policy and project logic.
-# The host owns window/input, pixel buffers, media decode/encode, GPU execution,
-# inference, audio-device access, durable writes and recovery transactions.
-# A backend becomes "implemented" only after executable conformance and
-# integration tests. Contract presence alone is not completion evidence.
-#
-export craft product_pillars() {
+# The catalog below describes target departments. "contract" means that
+# Reaper-side data/policy contracts exist; it does not certify a native runtime.
+# "backend-required" means a host engine or provider still needs implementation
+# and qualification before a production workflow can be advertised as complete.
+
+export craft department_catalog() {
     yield [
-        ["frame-first", "The image and current frame are the primary workspace."],
-        ["shot-centric", "Story, prompt, references and continuity remain attached to shots."],
-        ["one-studio", "Editing, animation, generation and finishing share one project model."],
-        ["reversible", "Editing operations have history and safe previews."],
-        ["honest", "A missing backend is explicit and never simulated as success."]
+        ["story", "Story and pre-production", "Storyboard, sequence and shot planning", "contract"],
+        ["animation-2d", "2D and anime animation", "Drawings, cels, exposure and camera timing", "contract"],
+        ["editing", "Video editing", "Frame-accurate tracks, clips and edit operations", "contract"],
+        ["motion", "Motion design", "Keyframes, interpolation, transforms and rigs", "contract"],
+        ["cgi", "3D and CGI", "Scene assembly, camera, lighting and geometry evaluation", "backend-required"],
+        ["compositing", "Compositing and VFX", "Layer graph, masks, color and effect evaluation", "contract"],
+        ["ai-generation", "AI-assisted creation", "Prompt, model routing, references and generation jobs", "contract"],
+        ["audio-post", "Audio post-production", "Dialogue, Foley, music, ambience and mix planning", "backend-required"],
+        ["finishing", "Finishing and delivery", "Render validation, output profiles and QC", "contract"]
     ]
 }
 
-export craft workspace_order() {
-    yield ["overview", "edit", "animate", "generate", "composite", "deliver"]
-}
-
-export craft visual_acceptance_rules() {
+export craft production_stages() {
     yield [
-        ["viewer-dominance", true],
-        ["timeline-anchor", true],
-        ["signal-yellow-discipline", true],
-        ["quiet-inspector", true],
-        ["keyboard-first", true],
-        ["reduced-motion", true],
-        ["state-with-label", true]
+        ["01", "Development", "Brief / script / visual direction", "Approved story scope"],
+        ["02", "Storyboard", "Panels / shot list / camera intent", "Coverage and continuity review"],
+        ["03", "Animatic", "Timed boards / temporary audio", "Timing approval"],
+        ["04", "Asset creation", "Characters / props / locations / references", "Asset review"],
+        ["05", "Layout", "Shot staging / cameras / composition", "Composition approval"],
+        ["06", "Animation", "Drawings / rigs / exposure / motion", "Motion review"],
+        ["07", "Editorial", "Takes / audio / sequence timing", "Picture approval"],
+        ["08", "Compositing", "Plates / layers / CGI / effects", "Shot review"],
+        ["09", "Audio and color", "Mix / stems / color transforms", "Technical review"],
+        ["10", "Delivery", "Render / QC / archive / masters", "Delivery acceptance"]
     ]
 }
 
-export craft product_vision_valid() {
-    yield len(product_pillars()) == 5 and len(workspace_order()) == 6 and len(visual_acceptance_rules()) == 7
+export craft project_quality_gates() {
+    yield [
+        ["project-integrity", "Every asset has a stable identity and explicit source reference."],
+        ["frame-accuracy", "Timeline positions use integer frames on a rational timebase."],
+        ["non-destructive", "Editorial changes preserve original media."],
+        ["continuity", "Shot references, style anchors and selected takes are traceable."],
+        ["generation-provenance", "Model, revision, prompt, references, seed and output are recorded."],
+        ["render-traceability", "Output records project revision, range, profile and backend."],
+        ["delivery-qc", "Frame count, decode, audio sync and required metadata are checked."]
+    ]
+}
+
+export craft production_vision_valid() {
+    make departments := department_catalog()
+    make stages := production_stages()
+    make gates := project_quality_gates()
+
+    when len(departments) != 9 or len(stages) != 10 or len(gates) != 7 { yield false }
+    each item in departments {
+        when kind(item) != "list" or size(item) != 4 { yield false }
+    }
+    each stage in stages {
+        when kind(stage) != "list" or size(stage) != 4 { yield false }
+    }
+    yield true
 }
