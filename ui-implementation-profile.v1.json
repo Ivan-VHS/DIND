@@ -2,22 +2,23 @@
   "schema": "ivhs.ui-implementation-profile.v1",
   "version": "1.0.0",
   "repository": "Ivan-VHS/DIND",
-  "product": "DIND Animation and Video Studio",
-  "status": "native-ui-contract-only",
-  "primary_surface": "studio/*.rpr + native_gui/*.rpr (native UI policy and host capability contracts)",
+  "product": "DIND Studio",
+  "status": "existing-native-ui-partial",
+  "primary_surface": "native/src/main.cpp + native/src/animation_workspace.cpp (Qt Studio) over native/src/project.cpp and native_gui/animation_core.c",
   "renderer": {
-    "framework": "Reaper-language UI policy + RGUI native host adapter; concrete desktop renderer not yet verified",
-    "language": "Reaper DSL + Python tooling",
-    "platform": "Native desktop host; no HTML/WebView desktop renderer",
+    "framework": "Qt 6 Widgets native desktop; shared C17 animation core",
+    "language": "C++20 Studio host + C17 animation domain core; Reaper data-only control catalogue",
+    "platform": "Native desktop targets supported by Qt; existing Win32 animation host retained as a platform adapter",
     "maturity": "implemented-partial"
   },
   "supporting_stack": [
-    "Reaper language",
-    "native RGUI contracts",
-    "Python source-bundle tooling",
-    "timeline/frame contracts",
-    "ComfyUI graph adapters",
-    "versioned project manifests"
+    "CMake",
+    "Qt 6 Widgets",
+    "Qt Multimedia / MultimediaWidgets",
+    "C17 dind_animation_core",
+    "Reaper native_gui/animation_panel_data.rpr 50-action catalogue",
+    "generated animation_controls.generated.h",
+    "versioned dind.project.v1 project model"
   ],
   "shared_contracts": [
     "Ivan-VHS/Reaper:docs/UI_ECOSYSTEM_REWORK_V1.md",
@@ -48,30 +49,35 @@
     }
   ],
   "owned_surfaces": [
-    "viewer",
-    "media bin",
-    "frame-accurate timeline",
-    "animation exposure sheets",
-    "inspector",
-    "compositing graph",
-    "render queue",
-    "delivery receipt"
+    "Project and Media Bin",
+    "native video/audio preview",
+    "frame-accurate project timeline",
+    "project inspector and serialization",
+    "Animation Workspace with all 50 catalogued controls",
+    "frame/layer editor, playback and onion-skin core",
+    "native save and image-sequence export",
+    "render and delivery status"
   ],
   "guardrails": [
-    "The viewer is the dominant surface during playback; chrome stays out of its way until requested.",
-    "A planned graph is not a submitted render; a submitted render is not a verified output.",
-    "Keep rational timebase and deterministic seed contracts intact.",
-    "Edit canonical Reaper sources and regenerate assembled bundles; do not patch extracted copies."
+    "The Qt DIND Studio is the main application shell; Production and Animation are workspaces in the same window.",
+    "The 50 animation controls are generated from the canonical Reaper data-only catalogue and dispatch to the shared C17 core.",
+    "Qt UI code is a host adapter; animation semantics stay in dind_animation_core.",
+    "An action returned as host-required is handled by a real native host operation or shown as explicitly unavailable.",
+    "Video encoding in the Qt animation workspace is not yet connected; image-sequence export is the supported output path there.",
+    "Project timebase and animation-core frame model remain explicit and are not silently conflated."
   ],
   "next_steps": [
-    "Qualify the actual RGUI host adapter and render path before selecting additional UI dependencies.",
-    "Implement the viewer/timeline/inspector three-region composition in the native host.",
-    "Add transport, timeline zoom and command routing as explicit keyboard-first interactions."
+    "Build the unified Qt target on Linux and Windows; resolve any CMake/compiler integration issues found by those builds.",
+    "Connect a verified Qt video encoder path and output receipt; do not show video export as completed until the file is verified.",
+    "Unify animation project persistence with dind.project.v1 after a versioned migration contract is established.",
+    "Expose provider/generation, storyboard and compositing operations through native pages only when their domain services are qualified.",
+    "Add UI-level tests for all 50 action routes and disabled/error states."
   ],
   "validation": [
-    "Run source-bundle assembly and generated-source checks.",
-    "Run Python unit tests and DIND contract validators.",
-    "Check timeline frame accuracy, keyframe ordering and project-root path boundaries.",
-    "Verify a real rendered artifact and inspect output dimensions/frames before reporting success."
+    "Run CMake configure/build for dind-studio and dind-animation-core-tests.",
+    "Run dind.project-model and dind.animation-core CTest suites.",
+    "Check all 50 catalogue actions map exactly once to a native control and a valid C-core or explicit host operation.",
+    "Test drawing, fill, lasso, move, rotate, frame/layer edit, undo/redo, playback, persistence and sequence export.",
+    "Verify keyboard navigation, focus, high-DPI resize, missing media and unavailable video encoder states."
   ]
 }
