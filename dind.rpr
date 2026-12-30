@@ -6,6 +6,7 @@ import "dind/core.rpr" as core
 import "dind/timeline.rpr" as timeline
 import "dind/animation.rpr" as animation
 import "dind/pipeline.rpr" as pipeline
+import "dind/quality_ledger.rpr" as quality_ledger
 
 export craft dind_version() {
     yield "0.1.0"
@@ -199,4 +200,22 @@ export craft dind_workspace_manifest() {
 
 export craft dind_pipeline_order() {
     yield pipeline["dind_resolve_order"](pipeline["dind_pipeline_tasks"]())
+}
+
+# Human-style production accounting facade. Every function speaks the same
+# versioned protocol used by Noi, so evidence and work orders can cross projects.
+export craft dind_perceptual_ledger_contract() {
+    yield quality_ledger["dind_ledger_contract"]()
+}
+
+export craft dind_perceptual_target(sequence, profile_id) {
+    yield quality_ledger["dind_ledger_target_from_sequence"](sequence, profile_id)
+}
+
+export craft dind_perceptual_reconcile(target, evidence) {
+    yield quality_ledger["dind_ledger_reconcile"](target, evidence)
+}
+
+export craft dind_perceptual_auto_complete(target, evidence, host) {
+    yield quality_ledger["dind_ledger_auto_complete"](target, evidence, host)
 }
