@@ -21,18 +21,17 @@
 # animation/     drawing metadata, exposure, interpolation, rigs and cameras
 # story/         storyboard and shot planning
 # media/         asset metadata, import, proxy and audio clip contracts
-# generation/    prompt brief, scene and shot planning, model routing, continuity,
-#                character/world bibles, creative direction, storyboard supervision,
-#                temporal QC, finishing profiles, feature-film orchestration, host bridge
-#                and the Rain Over Kanda 12-second anime production preset
-# src/           DIND prompt-video registry, dependency job graph, host contract and FFI
+# generation/    video brief, shot director, model routing, prompt, AI cinema bridge and audio plan
+# reaper/dind_ai/ AI task policy, providers, prompts, storyboard, frames, jobs, timeline and QC
+# reaper/dind_ai_studio.rpr — Reaper-native multi-modal AI cinema studio entry point
+# studio/ai_readiness.rpr — AI host readiness surfaced by the main studio startup
 # compositing/   layers, node graph, masks and color contracts
 # render/        settings, queue, validation and export profiles
 # pipeline/      production stages and delivery gates
 # storage/       manifests and recovery snapshots
 # security/      workspace path and destructive action policy
 # integrations/  versioned boundaries to the Ivan-VHS project family
-# tests/         executable Reaper assertions
+# tests/         executable Reaper assertions, including AI cinema acceptance fixtures
 # examples/      native .rpr production examples
 # docs/          Reaper-native product vision, production pipeline and roadmap
 #
@@ -135,6 +134,15 @@
 #
 export craft repository_profile() {
     yield ["DIND", "Digital Image & Narrative Director", "CINEMATIC NOIR", "Reaper", ".rpr", "dind.source.v1", "source-only"]
+}
+
+export craft ai_cinema_delivery_profile() {
+    yield ["dind.ai.cinema.v1", "Reaper .rpr", "text-image-video-audio-multimodal", "provider-host-required", "explicit-remote-consent", "verified-artifact-only"]
+}
+
+export craft ai_cinema_source_is_reaper_only() {
+    make profile := ai_cinema_delivery_profile()
+    yield profile[1] == "Reaper .rpr" and profile[3] == "provider-host-required"
 }
 
 export craft repository_departments() {

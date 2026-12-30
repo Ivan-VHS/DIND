@@ -13,114 +13,15 @@ craft main() {
     make anime_summary := prompt_video.anime_short_12s_summary()
     emit "DIND — Digital Image & Narrative Director"
     emit "CINEMATIC NOIR / Reaper .rpr"
-    emit "Studio state: " ++ str(report[0])
-    emit "Workspace panels: " ++ str(report[1])
-    emit "Backend gates: " ++ str(report[2])
-    emit "Semantic screens: " ++ str(report[3])
-    emit "UX checks: " ++ str(report[4]) ++ "/" ++ str(report[5])
-    emit "Prompt-to-video stages: " ++ str(report[6])
-    emit "Video inference state: " ++ str(generation.generation_dispatch_boundary()[0])
-    emit "Host dispatch state: " ++ str(host_bridge.host_dispatch_state()[0])
-    make frame_state := workstation.workstation_default_state()
-    make frame_report := workstation.workstation_runtime_report(frame_state)
-    emit "Frame Workstation: " ++ workstation.workstation_version()
-    emit "Frame clock: " ++ str(frame_report["frame_count"]) ++ " frames @ " ++ str(frame_report["fps"][0]) ++ "/" ++ str(frame_report["fps"][1]) ++ " fps"
-    emit "Workstation graph valid: " ++ str(frame_report["graph_valid"])
-    emit "Workstation tracks/scopes: " ++ str(frame_report["timeline_tracks"]) ++ "/" ++ str(frame_report["scope_count"])
-    emit "Native pixel renderer: external host adapter required"
-    emit "Prompt video engine: " ++ prompt_video.dind_version()
-    emit "Advanced video engine: " ++ prompt_video.advanced_engine_version()
-    emit "Prompt storyboard schema: " ++ prompt_video.health_contract()["prompt_schema"]
-    emit "Video job schema: " ++ prompt_video.health_contract()["job_schema"]
-    emit "Native GUI checks: " ++ str(native_report[1]) ++ "/" ++ str(native_report[2])
-    emit "Native GUI state: " ++ str(native_report[0])
-
-    make launch_choice := lower(trim(ask("Open native DIND Studio window? [yes/no]: ")))
-    when launch_choice == "yes" or launch_choice == "y" {
-        make library_path := trim(ask("Trusted DIND Host Adapter library path (.dll/.so): "))
-        when size(library_path) == 0 {
-            emit "Native launch cancelled: no host library path supplied."
-        } otherwise {
-            make native_result := native_gui.launch_native_studio(library_path, "dind-main-session")
-            when native_result[0] == "host-opened" {
-                emit "Native window confirmed by the host: " ++ str(native_result[2][3])
-                yield ["studio-running", report, native_result]
-            } otherwise {
-                emit "Native window was not confirmed: " ++ str(native_result)
-            }
-        }
-    }
+    emit "Studio state: " ++ text(report[0])
+    emit "Workspace panels: " ++ text(report[1])
+    emit "Backend gates: " ++ text(report[2])
+    emit "Semantic screens: " ++ text(report[3])
+    emit "UX checks: " ++ text(report[4]) ++ "/" ++ text(report[5])
+    emit "AI cinema state: " ++ text(report[6])
+    emit "AI generation tasks: " ++ text(report[7])
+    emit "Unbound AI host services: " ++ text(report[8]) ++ "/" ++ text(report[9])
     yield report
 }
 
-make demo_clips := [
-    ["shot-001", "media/shot-001.exr", "image", 0, 96, 0, 0, true],
-    ["shot-002", "media/shot-002.exr", "image", 96, 144, 0, 0, true]
-]
-make timeline_result := timeline["dind_timeline_validate"](demo_clips, demo_project.duration_frames, 8)
-assert(timeline_result[0] == "OK", "demo timeline contract must validate")
-
-make demo_nodes := [
-    ["source-a", "image-source", "media/shot-001.exr", true, "final"],
-    ["grade-a", "color-grade", "grade/acescg-neutral", true, "final"],
-    ["comp-a", "composite", "scene/main", true, "final"],
-    ["master-out", "output", "master", true, "final"]
-]
-make demo_edges := [[0, 1], [1, 2], [2, 3]]
-make profile_result := render["dind_render_profile_create"](1920, 1080, 24, 1, 16, "exr_sequence", "ACEScg", false, 90)
-assert(profile_result[0] == "OK", "demo render profile must validate")
-make render_plan := render["dind_render_plan"](demo_project, demo_clips, 8, demo_nodes, demo_edges, profile_result[1], [])
-
-make animated_position := animation["dind_keyframes_evaluate"]([[0, 0, "linear"], [24, 100, "smoothstep"]], 12)
-make lens_profile := storyboard["dind_lens_note"]("helios-44-2")
-make optical_summary := optics["dind_optical_profile_summary"]("helios-44-2")
-make audio_role_count := size(audio["DIND_AUDIO_ROLES"])
-make sample_particle := particles["dind_point_particle_new"]("preview-spark", 0, 0, 2, 4, 10, 3)
-make particle_sample := particles["dind_point_particle_position"](sample_particle, 1)
-make prompt_preview := prompt["dind_prompt_compile"]({
-    "schema": "dind.prompt-blueprint.v1",
-    "version": 1,
-    "subject_silhouette": "stable anime character silhouette and proportions",
-    "keyframe_phase": "anticipation, key pose, contact and recovery",
-    "camera_framing": "stable three-quarter framing and lens",
-    "lighting_material": "readable rim light and controlled material detail",
-    "medium_palette": "clean anime line art and locked cel palette",
-    "negative": "flicker, temporal drift, anatomy deformation and frame crop shift"
-})
-assert(prompt_preview[0] == "OK", "AI prompt blueprint must compile")
-make generation_windows := ai_generation["dind_temporal_window_count"](48, 24, 6)
-make atlas_preview := sequence["dind_spritesheet_dimensions"]({
-    "schema": "dind.spritesheet-profile.v1",
-    "version": 1,
-    "frame_count": 16,
-    "columns": 4,
-    "rows": 4,
-    "cell_width": 256,
-    "cell_height": 144,
-    "padding": 4,
-    "max_texture_size": 4096,
-    "image_format": "png",
-    "alpha": true
-})
-make shell_model := shell["dind_studio_shell_model"]()
-make readiness := quality["dind_readiness_summary"]()
-
-emit "Project: " ++ demo_project.name
-emit "Timeline clips: " ++ text(size(demo_clips))
-emit "Keyframe sample at frame 12: " ++ text(animated_position[1])
-emit "Lens metadata: " ++ lens_profile[1]
-emit "Lens preset data: " ++ text(optical_summary[1])
-emit "Audio editorial roles: " ++ text(audio_role_count)
-emit "Point-particle sample: " ++ text(particle_sample[1])
-emit "Prompt blueprint compile: " ++ prompt_preview[0]
-emit "AI generation windows (48f / 24 / 6): " ++ text(generation_windows)
-emit "Sprite atlas geometry: " ++ text(atlas_preview[1])
-emit "AI workspace registered: " ++ text(shell["dind_studio_page_valid"]("ai-generation"))
-emit "Semantic shell valid: " ++ text(shell["dind_studio_shell_valid"](shell_model))
-emit "Render preflight: " ++ render_plan[0]
-when render_plan[0] == "BLOCKED" {
-    emit "Missing host capabilities:"
-    each capability in render_plan[1] { emit "  - " ++ capability }
-}
-emit "Readiness summary: " ++ text(readiness)
-emit "Production-ready: " ++ text(readiness.production_ready)
+main()
