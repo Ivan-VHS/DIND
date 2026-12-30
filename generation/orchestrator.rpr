@@ -1,3 +1,4 @@
+import "render_dispatch_governor.rpr" as runtime
 import "brief.rpr" as brief
 import "director.rpr" as director
 import "story_plan.rpr" as story
@@ -112,20 +113,20 @@ export craft generation_dispatch_boundary() {
 }
 
 
-# Neural text-direction entrypoints. Video/image rendering remains on the
-# dedicated generation providers; RVoid supplies planning and prompt reasoning.
-export craft prepare_neural_director_action(project_id, scene_brief, approval_ref) {
-    yield rvoid_bridge["prepare_director_action"](project_id, scene_brief, approval_ref)
+# Render provider balancing and retry advice are attached to the production
+# orchestrator. The selected backend still requires the normal qualification,
+# approval and host-dispatch checks above.
+export craft runtime_provider_selection(providers, failure_limit_percent) {
+    yield runtime["dind_select_provider"](providers, failure_limit_percent)
 }
 
-export craft prepare_neural_prompt_refinement_action(project_id, shot_id, prompt_text, approval_ref) {
-    yield rvoid_bridge["prepare_prompt_refinement_action"](project_id, shot_id, prompt_text, approval_ref)
+export craft runtime_dispatch_retry_advice(idempotency_key, remote_state_uncertain,
+                                           status, attempt, max_attempts) {
+    yield runtime["dind_dispatch_retry_disposition"](
+        idempotency_key, remote_state_uncertain, status, attempt, max_attempts
+    )
 }
 
-export craft validate_neural_director_result(request_value, result) {
-    yield rvoid_bridge["validate_rvoid_result"](request_value, result)
-}
-
-export craft neural_fabric_state() {
-    yield rvoid_bridge["rvoid_bridge_state"]()
+export craft runtime_queue_pulse_ms() {
+    yield runtime["dind_local_queue_pulse_ms"]()
 }
