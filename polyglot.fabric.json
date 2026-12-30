@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "DIND",
+    "model": "polyglot",
+    "description": "Language-neutral integration layer; the repository's original compilers, interpreters and build systems remain authoritative."
+  },
+  "discovery": {
+    "exclude_dirs": [],
+    "extensions": {
+      ".rpr": "reaper",
+      ".opl": "opl",
+      ".oplag": "oplag"
+    }
+  },
+  "interoperability": {
+    "contracts": [
+      "versioned-json",
+      "stdin-stdout",
+      "local-ipc",
+      "native-ffi"
+    ],
+    "artifact_root": "build/polyglot"
+  },
+  "runtimes": {
+    "reaper": {
+      "command": [
+        "python",
+        "-m",
+        "reaper",
+        "--check",
+        "{file}"
+      ]
+    }
+  },
+  "build": {
+    "targets": {
+      "default": {
+        "steps": [
+          {
+            "id": "reaper-plan-check",
+            "command": [
+              "python",
+              "-m",
+              "reaper",
+              "--check",
+              "dind_studio.rpr"
+            ]
+          },
+          {
+            "id": "acceptance-fixture",
+            "command": [
+              "python",
+              "-m",
+              "reaper",
+              "tests/test_dind_studio.rpr"
+            ],
+            "depends_on": [
+              "reaper-plan-check"
+            ]
+          },
+          {
+            "id": "python-source-compile",
+            "command": [
+              "python",
+              "-m",
+              "compileall",
+              "-q",
+              "tools",
+              "tests"
+            ]
+          },
+          {
+            "id": "python-contract-validation",
+            "command": [
+              "python",
+              "tools/validate.py"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "services": []
+}
