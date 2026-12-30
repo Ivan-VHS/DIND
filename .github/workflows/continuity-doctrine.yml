@@ -2,9 +2,8 @@ name: Continuity Doctrine Ledger
 
 on:
   push:
-    branches: [main]
+    branches: [main, "integration/**"]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -20,15 +19,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Set up the repository's existing Python toolchain
-        uses: actions/setup-python@v5
+      - name: Fetch the exact DIND event commit
+        env:
+          DIND_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          git init --quiet --object-format=sha256
+          git remote add origin "https://github.com/${DIND_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "${EXPECTED_HEAD_SHA}"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${EXPECTED_HEAD_SHA}"
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile the validator and its tests
+      - name: Compile the validator and regression tests
         run: python -m py_compile tools/validate_continuity_doctrine.py tests/test_continuity_doctrine.py
       - name: Test positive and negative ledger behavior
         run: python -m unittest discover -s tests -p "test_continuity_doctrine.py" -v
