@@ -1,20 +1,19 @@
 # DIND implementation roadmap.
-# Capability milestones advance only after their acceptance gates pass.
-# Planned backend work is never represented as completed merely because a
-# Reaper contract or a UI surface exists.
+# The roadmap distinguishes semantic contracts from executable host backends.
+# A Reaper contract or semantic UI surface is not proof of runtime capability.
 
 export craft milestone_catalog() {
     yield [
-        ["M0", "Repository and studio identity", "foundation", "brand / source policy / docs / contracts"],
-        ["M1", "Executable studio shell", "planned", "native window host / project lifecycle / recovery"],
-        ["M2", "Media foundation and viewer", "planned", "ingest / decode / proxy / playback"],
-        ["M3", "Frame-accurate editorial", "planned", "timeline editing / undo / persistence"],
-        ["M4", "2D and anime animation", "planned", "drawing / exposure / onion skin / export"],
-        ["M5", "Motion and compositing", "planned", "curve evaluation / graph runtime / frame compositor"],
-        ["M6", "AI-assisted generation", "planned", "provider execution / reproducibility / continuity review"],
-        ["M7", "CGI and VFX", "research", "scene renderer / GPU backend / effect integrations"],
-        ["M8", "Audio and finishing", "planned", "realtime audio / mix / color / delivery QC"],
-        ["M9", "Production hardening", "planned", "recovery / performance / packaging / clean-machine tests"]
+        ["M0", "Repository and studio identity", "contract-present", "source policy / brand / product vision"],
+        ["M1", "Editorial Noir studio experience", "contract-present", "screens / workspaces / shortcuts / accessibility / UX QA"],
+        ["M2", "Project and frame-accurate timeline", "contract-present", "project model / rational timebase / tracks / clips"],
+        ["M3", "2D animation and shot direction", "contract-present", "drawings / exposure / interpolation / shot planning"],
+        ["M4", "AI generation orchestration", "contract-present", "brief / prompt / model routing / provider job envelopes"],
+        ["M5", "Media ingest and playback", "backend-required", "qualified decoders / proxy host / realtime viewer"],
+        ["M6", "Compositing and final rendering", "backend-required", "GPU graph runtime / frame evaluator / encoders"],
+        ["M7", "AI provider execution", "backend-required", "credential-safe dispatch / polling / download / retry"],
+        ["M8", "Audio post-production", "backend-required", "audio device / voice / music / effects / realtime mix"],
+        ["M9", "Release and production hardening", "planned", "recovery / performance / packaging / compatibility"]
     ]
 }
 
@@ -25,16 +24,20 @@ export craft acceptance_rules() {
         "Failure paths must be explicit and recoverable.",
         "Automated tests must verify the primary behavior.",
         "Supported formats and known limitations must be documented.",
-        "Performance and quality claims require reproducible measurements."
+        "Performance and quality claims require reproducible measurements.",
+        "A backend is implemented only after integration and conformance tests pass."
     ]
 }
 
 export craft roadmap_valid() {
     make milestones := milestone_catalog()
     make rules := acceptance_rules()
-    when len(milestones) != 10 or len(rules) != 6 { yield false }
+    when len(milestones) != 10 or len(rules) != 7 { yield false }
+
     each item in milestones {
         when kind(item) != "list" or size(item) != 4 { yield false }
+        when item[2] != "contract-present" and item[2] != "backend-required" and item[2] != "planned" { yield false }
     }
+
     yield true
 }
