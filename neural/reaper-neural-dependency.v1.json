@@ -1,0 +1,172 @@
+{
+  "schema": "dind.reaper-neural-dependency.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/Reaper",
+  "pinned_commit": "51eddf5d49e48b308cafb85fbce6f746892692a8",
+  "language": "Reaper .rpr",
+  "consumed_contracts": [
+    "rvoid.request.v1",
+    "rvoid.transformer.v1",
+    "rvoid.training-policy.v1",
+    "reaper.neural-network.v1",
+    "reaper.neural-contract.v1",
+    "reaper.compute-fabric.v1"
+  ],
+  "providers": [
+    {
+      "id": "reaper.rvoid.runtime.v1",
+      "tasks": [
+        "director_reasoning",
+        "shot_prompt_refine",
+        "storyboard_analysis",
+        "continuity_notes",
+        "script_summarize",
+        "studio_chat",
+        "code_assist"
+      ],
+      "modalities": [
+        "text",
+        "code"
+      ],
+      "weights": "bound separately"
+    },
+    {
+      "id": "reaper.neural.systems.v1",
+      "tasks": [
+        "dense_predict"
+      ],
+      "modalities": [
+        "tabular"
+      ],
+      "runtime": "Reaper .rpr deterministic dense contract",
+      "state": "source_contract_reference_runtime"
+    },
+    {
+      "id": "reaper.neural.reference.v1",
+      "tasks": [
+        "tabular_classify",
+        "tabular_regress",
+        "sequence_predict",
+        "reconstruct",
+        "cluster"
+      ],
+      "modalities": [
+        "tabular",
+        "sequence"
+      ],
+      "weights": "not_shipped_operator_supplied_or_trained",
+      "runtime": "Python CPU reference package reaper.neural",
+      "model_families": [
+        {
+          "id": "balam",
+          "name": "Balam",
+          "architecture": "dense_feed_forward",
+          "tasks": [
+            "tabular_classify",
+            "tabular_regress"
+          ]
+        },
+        {
+          "id": "chinch_sopio_m",
+          "name": "Chinch Sopio-M",
+          "architecture": "fixed_window_elman_recurrent",
+          "tasks": [
+            "sequence_predict"
+          ]
+        },
+        {
+          "id": "jjuuy",
+          "name": "JJUUy",
+          "architecture": "dense_encoder_decoder",
+          "tasks": [
+            "reconstruct"
+          ]
+        },
+        {
+          "id": "bell_ami",
+          "name": "Bell AMI",
+          "architecture": "gaussian_radial_basis",
+          "tasks": [
+            "tabular_classify",
+            "tabular_regress"
+          ]
+        },
+        {
+          "id": "u_men_yart",
+          "name": "U men YART",
+          "architecture": "residual_dense",
+          "tasks": [
+            "tabular_classify",
+            "tabular_regress"
+          ]
+        },
+        {
+          "id": "soni_spros",
+          "name": "Soni Spros",
+          "architecture": "one_dimensional_self_organizing_map",
+          "tasks": [
+            "cluster"
+          ]
+        },
+        {
+          "id": "pbravanchio",
+          "name": "Pbravanchio",
+          "architecture": "gated_dense",
+          "tasks": [
+            "tabular_classify",
+            "tabular_regress"
+          ]
+        },
+        {
+          "id": "evanjelly",
+          "name": "EVANJELLY",
+          "architecture": "joint_balam_ensemble",
+          "tasks": [
+            "tabular_classify",
+            "tabular_regress"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dak.neuro.runtime.v1",
+      "tasks": [
+        "tensor_matmul",
+        "tensor_softmax",
+        "tensor_attention",
+        "tensor_layer_norm",
+        "tensor_conv1d",
+        "tensor_pool1d"
+      ],
+      "modalities": [
+        "tensor"
+      ],
+      "execution": "DAK host ABI"
+    },
+    {
+      "id": "reaper.rcf.reference.v1",
+      "tasks": [
+        "tensor_ops",
+        "graph_eval",
+        "quantization",
+        "kv_cache"
+      ],
+      "modalities": [
+        "tensor"
+      ],
+      "runtime": "Reaper Compute Fabric bounded native reference",
+      "state": "catalog_only_host_adapter_required",
+      "complete_model_runtime": false
+    }
+  ],
+  "boundaries": {
+    "rvoid_multimodal_generation": false,
+    "model_weights_included": false,
+    "tokenizer_weights_included": false,
+    "kernel_execution": false,
+    "host_adapter_required": true,
+    "local_privacy_default": true,
+    "python_neural_frameworks_cpu_only": true,
+    "native_rpr_neural_aot": false
+  }
+}
