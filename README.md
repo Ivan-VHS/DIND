@@ -1,103 +1,88 @@
-# DIND
+# DIND Studio
 
-DIND is an integrated video, animation and cinematic production workspace. Its application logic is being consolidated around Reaper .rpr modules and versioned host contracts.
+**Current release: 0.1.1 — Mora Noir / White / Signal Yellow**
 
-## AI video generation source extension
+DIND Studio is a local-first video-editing and animation-workbench foundation. This release refreshes the studio shell with a high-contrast charcoal / warm-white / signal-yellow visual system while preserving the editing workflow.
 
-This branch adds a Reaper-native AI video planning and validation module:
+## Included in v0.1.1
 
-- Versioned project-document contract with frame rate, dimensions, duration and color-space fields.
-- Frame-based timeline validation, unique clip IDs, overlap analysis and timecode conversion.
-- Scalar keyframe channels with hold, linear, ease-in, ease-out and smoothstep interpolation.
-- Anime exposure sheets with genga, douga, breakdowns, holds, cel layers and frame lookup.
-- Structured five-part positive prompt compilation with a separate negative prompt.
-- Diffusion/flow-matching job contracts, bounded sampling, ControlNet/LoRA/reference conditioning and locked anchors.
-- Ordered action phases, deterministic seed policies and overlapping temporal-window planning.
-- Configurable identity/silhouette/pose/flicker/seam quality reports and strict host-result validation.
-- Frame-sequence manifests, alpha/bit-depth checks, sprite-atlas geometry and verified export-package contracts.
-- Per-character rig constraints for bone lengths, pose geometry and frame-to-frame joint displacement checks.
-- Storyboard shot records, virtual-camera movement vocabulary and Helios/Industar lens metadata.
-- Numeric optical preset records for Helios-44-2, Helios-40, Industar-50-2 and Industar-61 L/Z.
-- Editorial audio-cue records for dialogue, foley, score, ambience and effects.
-- Deterministic 2D point-particle motion under constant acceleration.
-- Acyclic compositor graph validation with anime line-art, cel-shading, optical-flow, warp, roto/keying and finishing operators.
-- Render-profile checks for image/video formats, bit depth, color-space and HDR combinations.
-- Fail-closed render preflight that enumerates missing host capabilities.
-- Semantic studio-shell model using black, white and signal yellow.
-- Conformance suite and a sample hybrid 2D/3D anime short.
+- Local video, audio and image import.
+- Multi-track timeline with clip placement, move and split operations.
+- Playback preview and transform inspector.
+- Keyframes for position, scale, rotation and opacity, with linear and hold interpolation.
+- Local project persistence and the `.dind` project format.
+- Browser-based WebM export via Canvas and MediaRecorder.
+- Updated Mora-inspired visual system, responsive layout and design-system notes.
 
-Main entry points in src/dind_ai_video.rpr:
+## Honest capability boundary
 
-~~~text
-main.rpr
-src/
-  core/contracts.rpr
-  domain/project.rpr
-  timeline/timeline.rpr
-  animation/keyframes.rpr
-  animation/storyboard.rpr
-  animation/exposure.rpr
-  animation/rig.rpr
-  animation/prompt.rpr
-  animation/generation.rpr
-  animation/optical_profiles.rpr
-  audio/cues.rpr
-  vfx/point_particles.rpr
-  render/compositor.rpr
-  render/pipeline.rpr
-  render/sequence.rpr
-  ui/shell.rpr
-  quality/gates.rpr
-tests/conformance.rpr
-tests/ai_generation.rpr
-examples/anime_short.rpr
-examples/anime_generation.rpr
-docs/AI_GENERATION_PIPELINE.md
-~~~
+This is an early browser-first studio release, not a finished Hollywood/VFX/CGI pipeline. True ACES/DI mastering, HDR/EXR/DPX/ProRes delivery, 8K production qualification, full cel-animation exposure sheets, rigging, camera tracking, path tracing and physical simulations are not implemented in this release. The browser exporter is WebM, and output quality depends on the browser and device.
 
-## Important runtime boundary
+## Reconstruct the source archive
 
-The module prepares validated provider job envelopes. It does not bundle model weights, call a provider, execute GPU inference, render pixels or encode a movie. Jobs remain in awaiting_provider_host until an external host adapter implements the declared capabilities. This branch is not a claim of a complete production AI video backend.
+The XZ release archive is stored as ordered binary parts under `releases/`.
 
-Required external host capabilities are network.provider_inference, gpu.tensor_compute, media.frame_store and media.video_encode. Optional host services include optical flow, temporal denoising, compositing, upscale and audio synchronization.
+### Linux / macOS
 
-The source imports shared Reaper modules from a sibling Reaper checkout:
+```sh
+cat releases/DIND-Studio-0.1.1.tar.xz.part* > DIND-Studio-0.1.1.tar.xz
+sha256sum DIND-Studio-0.1.1.tar.xz
+tar -xJf DIND-Studio-0.1.1.tar.xz
+cd dind-app
+npm install
+npm run dev
+```
 
-- ../../Reaper/stdlib/ai_primitives.rpr
-- ../../Reaper/stdlib/gpu_render_compute.rpr
+Expected SHA-256 for the reconstructed `tar.xz`:
 
-Expected workspace layout: workspace/DIND and workspace/Reaper.
+```
+d0e3bd93bd28e6628980e5143d4968f4ca644d697bfe8d4634c941dc7c2e145e
+```
 
-## Validation fixture
+### Windows PowerShell
 
-The reference-runtime test is tests/dind_ai_video.rpr. Run it from an environment with Reaper installed:
+```powershell
+$parts = Get-ChildItem .\releases\DIND-Studio-0.1.1.tar.xz.part* | Sort-Object Name
+$out = [IO.File]::Create(".\DIND-Studio-0.1.1.tar.xz")
+try {
+  foreach ($part in $parts) {
+    $bytes = [IO.File]::ReadAllBytes($part.FullName)
+    $out.Write($bytes, 0, $bytes.Length)
+  }
+} finally {
+  $out.Dispose()
+}
+Get-FileHash .\DIND-Studio-0.1.1.tar.xz -Algorithm SHA256
+tar -xJf .\DIND-Studio-0.1.1.tar.xz
+Set-Location .\dind-app
+npm install
+npm run dev
+```
 
-~~~sh
-python -m reaper --check main.rpr
-python -m reaper --check tests/conformance.rpr
-python -m reaper --check tests/ai_generation.rpr
-python -m reaper --check src/animation/prompt.rpr
-python -m reaper --check src/animation/generation.rpr
-python -m reaper --check src/render/sequence.rpr
-python -m reaper tests/conformance.rpr
-python -m reaper tests/ai_generation.rpr
-python -m reaper main.rpr
-python -m reaper examples/anime_short.rpr
-python -m reaper examples/anime_generation.rpr
-~~~
+## Repository structure inside the archive
 
-The current build environment did not include the Reaper runtime, so the fixture is authored but has not been executed here. Structural checks and ZIP integrity are separate from runtime conformance.
+```text
+dind-app/
+  src/                  application and editor modules
+  tests/                timeline tests
+  docs/                 capabilities, integrations and design system
+  integrations/         versioned Reaper and VentuSample contracts
+  .architecture/        module and pipeline contracts
+  .ecosystem/            ecosystem component manifest
+  .github/workflows/     CI workflow
+  README.md
+  ARCHITECTURE.md
+  package.json
+```
 
-## Project integration
+## Integration ownership
 
-This foundation validates project, timeline, animation, storyboard, optics metadata, editorial audio cues, bounded point-particle kinematics, structured prompts, AI generation jobs, temporal quality policies, anime compositor graphs, frame-sequence manifests and export plans. It does **not** currently run diffusion/flow-matching inference, load ControlNet/LoRA weights, estimate optical flow, composite pixel buffers, write PNG/EXR/WebP files, decode media, play back in real time, open a GPU device, execute ACES transforms, encode video or render the native desktop UI.
+- **Reaper** — language/compiler and typed automation contracts; runtime integration is not claimed by this release.
+- **VentuSample** — offline audio/DSP ownership; runtime integration is not claimed by this release.
+- **Duck** — future native packaging and desktop integration.
 
-dind_render_plan, dind_generation_plan and dind_export_plan create deterministic plans and compare required services with explicit host grants. Missing services return BLOCKED; all dispatches require confirmation. READY_TO_SUBMIT is admission only: model inference, compositing, file writing and video encoding are not claimed to have executed. Completion validators require full frame counts, matching FPS/resolution, artifact references and host round-trip/integrity attestations.
+See `docs/CAPABILITIES.md`, `docs/INTEGRATIONS.md` and `docs/DESIGN_SYSTEM.md` in the archive for the implementation boundary and design details.
 
-Required host capabilities include diffusion/flow-matching inference, deterministic seed control, temporal reference caching, ControlNet pose/depth/canny, LoRA/reference-atlas loading, optical flow and interpolation, PNG/EXR/WebP and alpha writers, JSON manifest and sprite-atlas packers, pixel-buffer compositing, media demux/decode and video/audio encode, frame scheduling, audio/video sync, GPU rendering, VFX solvers, ACES/HDR, cancellation, artifact verification and crash recovery.
+## Validation
 
-## Status
-
-The import review is documented in docs/IMPORTED_ARCHIVE_REVIEW.md. The opaque 66 MiB LUT-like table and companion binary are not included as runtime assets because they have no canonical Reaper syntax or documented LUT encoding. The AI anime/video generation contracts and remaining model-host gates are documented in docs/AI_GENERATION_PIPELINE.md.
-
-**Foundation stage — not production-ready.** The Reaper source layer contains validated AI-generation and export contracts, not an operational diffusion engine or production renderer. A capability name, graph node, quality report schema or export plan does not count as a working model, codec, compositor or GUI.
+The timeline unit suite passes 7/7 tests. CSS syntax and JSON/YAML manifests were checked. A full dependency-install / production bundle build has not yet been verified in this environment.
