@@ -1,142 +1,80 @@
-# DIND AI Production Studio 5.2
+# DIND Studio 2027
 
-Reaper-native production control plane for AI anime, animation, cartoons and films.
+**DIND — Digital Image & Narrative Director** is a Reaper-native production workspace for frame animation, anime, motion design, compositing, AI-assisted video production and delivery planning.
 
-DIND Studio is a local-first video-editing and animation-workbench foundation. This release refreshes the studio shell with a high-contrast charcoal / warm-white / signal-yellow visual system while preserving the editing workflow.
+The application and its workflow logic are written in **Reaper** (.rpr). No browser editor is shipped. The native application entry point is 'main.rpr'; the stable production API is 'dind_studio.rpr'. The [Project Atlas](PROJECT_ATLAS.md) is a readable source map backed by [atlas.json](project-atlas/atlas.json).
 
-## Included in v0.1.1
+## Start
 
-## Visual intelligence v1
+Install the Reaper runtime pinned by '.github/workflows/ci.yml', then run from the repository root:
 
-DIND now exposes a director-aware Reaper module for structured art direction, character-locked keyframe prompts, deterministic frame seeds, visual quality gates, bounded repair plans and curated feedback events. See [Visual Intelligence v1](docs/VISUAL_INTELLIGENCE_V1.md). Quality reports still require a configured vision-QC provider or human review; feedback does not silently retrain model weights.
+~~~sh
+python -m reaper main.rpr
+~~~
+
+Check the application and run the workstation acceptance tests:
+
+~~~sh
+python -m reaper --check main.rpr
+python -m reaper tests/test_frame_workstation.rpr
+python -m reaper tests/native_gui_smoke.rpr
+~~~
+
+The optional convenience launcher is:
+
+~~~sh
+python tools/launch.py
+python tools/launch.py --check
+~~~
+
+## Frame Workstation
+
+'studio/frame_workstation.rpr' is the canonical editor-state module. It provides:
+
+- A 120-frame, 24/1 fps integer timeline with rational nanosecond accumulation.
+- Five named tracks: Genga keys, AI inbetween, foil rim, stem/MPC and cue markers.
+- Seven-point crown geometry, nine-step extrusion specification, A/B diff split, onion reference and wireframe state.
+- Five layer switches, four color themes, prompt anchor, bounded depth/foil/diff/coherence controls and three stem buses.
+- A 64-entry undo/redo history covering track edits, versioned in-session snapshots and snapshot restore.
+- A validated five-stage render DAG and bounded EXR / ProRes 4444 export request manifests.
+- Host-fed scope contracts for PQ luma, Rec.2020 vectorscope, RGB histogram, LUFS and frame jitter.
+- Reaper-only registered hook contracts; no embedded Lua/Python hook runtime.
+
+The 72-node native scene is declared in 'native_gui/scene.rpr'. Actions, event routing and keyboard shortcuts live in 'native_gui/actions.rpr', 'native_gui/events.rpr' and 'studio/shortcuts.rpr'.
 
 ## Production pipeline
 
-## Honest capability boundary
+The existing production planner remains in 'src/dind_studio.rpr' and includes director/storyboard planning, revision-locked character references, pose-to-pose keyframes, inbetween planning, temporal consistency, VFX, color, dialogue, Foley, music, mastering and QC work orders.
 
-This is an early browser-first studio release, not a finished Hollywood/VFX/CGI pipeline. True ACES/DI mastering, HDR/EXR/DPX/ProRes delivery, 8K production qualification, full cel-animation exposure sheets, rigging, camera tracking, path tracing and physical simulations are not implemented in this release. The browser exporter is WebM, and output quality depends on the browser and device.
+The frame workstation is exposed through 'dind_studio.rpr' without replacing the production planner.
 
-## Reconstruct the source archive
+## Native and media execution boundary
 
-The XZ release archive is stored as ordered binary parts under `releases/`.
+The Reaper sources implement editor state, validation, the native scene contract, graph plans and export requests. They do not by themselves create operating-system pixels, decode arbitrary media, run GPU nodes, call AI models or encode EXR / ProRes files.
 
-### Linux / macOS
+Those effects require an explicitly installed and qualified **DIND Host Adapter** implementing the native RGUI and media/provider capabilities. The repository currently contains the adapter protocol and qualification gates, not a compiled platform adapter. The app reports host-required states rather than presenting plans as completed work.
 
-```sh
-cat releases/DIND-Studio-0.1.1.tar.xz.part* > DIND-Studio-0.1.1.tar.xz
-sha256sum DIND-Studio-0.1.1.tar.xz
-tar -xJf DIND-Studio-0.1.1.tar.xz
-cd dind-app
-npm install
-npm run dev
-```
+Snapshots created by the workstation are versioned in-session records. Durable project storage requires the approved persistence host. Export jobs remain plan-only until a qualified encoder returns output files, checksums, media-probe results and decode evidence. Scope visualizations must be populated from host measurements; synthetic placeholder readings are rejected.
 
-Expected SHA-256 for the reconstructed `tar.xz`:
+## Source map
 
-```
-d0e3bd93bd28e6628980e5143d4968f4ca644d697bfe8d4634c941dc7c2e145e
-```
+- 'main.rpr' — application entry point and optional explicit native-window launch.
+- 'dind_studio.rpr' — stable public production and workstation API.
+- 'studio/' — semantic screens, layouts, workspaces, actions, command map and frame workstation.
+- 'native_gui/' — native window, 72-node scene, theme, event protocol, FFI and adapter requirements.
+- 'timeline/', 'animation/', 'compositing/', 'render/', 'generation/' — production-domain contracts and planning.
+- 'tests/test_frame_workstation.rpr' — frame workstation acceptance checks.
+- 'project-atlas/atlas.json' — machine-readable repository map.
 
-### Windows PowerShell
-
-```powershell
-$parts = Get-ChildItem .\releases\DIND-Studio-0.1.1.tar.xz.part* | Sort-Object Name
-$out = [IO.File]::Create(".\DIND-Studio-0.1.1.tar.xz")
-try {
-  foreach ($part in $parts) {
-    $bytes = [IO.File]::ReadAllBytes($part.FullName)
-    $out.Write($bytes, 0, $bytes.Length)
-  }
-} finally {
-  $out.Dispose()
-}
-Get-FileHash .\DIND-Studio-0.1.1.tar.xz -Algorithm SHA256
-tar -xJf .\DIND-Studio-0.1.1.tar.xz
-Set-Location .\dind-app
-npm install
-npm run dev
-```
-
-## Repository structure inside the archive
-
-```text
-dind-app/
-  src/                  application and editor modules
-  tests/                timeline tests
-  docs/                 capabilities, integrations and design system
-  integrations/         versioned Reaper and VentuSample contracts
-  .architecture/        module and pipeline contracts
-  .ecosystem/            ecosystem component manifest
-  .github/workflows/     CI workflow
-  README.md
-  ARCHITECTURE.md
-  package.json
-```
-
-## Integration ownership
-
-- **Reaper** — language/compiler and typed automation contracts; runtime integration is not claimed by this release.
-- **VentuSample** — offline audio/DSP ownership; runtime integration is not claimed by this release.
-- **Duck** — future native packaging and desktop integration.
-
-See `docs/CAPABILITIES.md`, `docs/INTEGRATIONS.md` and `docs/DESIGN_SYSTEM.md` in the archive for the implementation boundary and design details.
-
-DIND owns the creative context and review workflow; Reaper owns model loading and inference. The service does not bundle foundation-model weights. Generated stills are candidate assets, not finished animated shots. See [ImageForge integration v1](docs/IMAGEFORGE_INTEGRATION_V1.md) and [Visual Creator v1](docs/VISUAL_CREATOR_V1.md).
-
-
-Reaper-native still-image orchestration is exposed in \`src/ai_image_v1/dind_imageforge.rpr\` and from both DIND Studio APIs. Its contract fixture is \`tests/test_dind_imageforge.rpr\`:
+## Repository checks
 
 ~~~sh
-python -m reaper tests/test_dind_imageforge.rpr
+python tools/assemble_source_bundle.py --extract
+python -m compileall -q tools tests
+python -m unittest discover -s tests -v
+python tools/validate.py
+python -m reaper --check main.rpr
+python -m reaper tests/test_frame_workstation.rpr
 ~~~
 
-
-## Reaper-native Image-First Hybrid Anime Pipeline
-
-- `src/dind_hybrid_anime.rpr` is the canonical project/character/shot request.
-- `src/dind_hybrid_production.rpr` compiles the identity bible, four-layer prompts, ImageForge keyframe jobs, Wan I2V/pose-animation routes, temporal contracts, QC gates, edit plan and delivery plan. Reaper remains the application-logic source of truth.
-- `examples/hybrid_anime.rpr` emits the Reaper-compiled host request; `tests/test_dind_hybrid_production.rpr` exercises the pipeline compiler.
-- `tools/dind_hybrid_pipeline.py` is infrastructure only. It consumes the Reaper-generated prompts, seeds and shot routes, calls approved ComfyUI workflows, and performs FFmpeg media operations.
-- Run `python -m reaper --check examples/hybrid_anime.rpr`, then `python -m reaper examples/hybrid_anime.rpr > hybrid_request.json`. Use `--dry-run` first; actual inference requires a configured local GPU host and explicit `--approve`.
-
-See [Image-First Hybrid Pipeline](docs/IMAGE_FIRST_HYBRID_PIPELINE.md) for model workflow exports, local setup, QC limits and delivery instructions.
-
-## Reaper-only short-anime execution path
-
-- `src/dind_short_anime.rpr` contains the creative brief, consistent courier design, three shots, frame ranges and deterministic seeds.
-- `examples/short_anime.rpr` calls the DIND API and emits its dispatch manifest; Reaper remains the only application-logic language.
-- The infrastructure-only host adapter and its tests are distributed as `tools/source_bundle.part-00` through `part-04`. Install with `python tools/assemble_source_bundle.py --extract`.
-- ComfyUI performs GPU inference; FFmpeg assembles and muxes the MP4; VentuSample supplies the mastered WAV. Optional Pytyliki/OPlague/Potreby data is imported only as bounded evidence or conditioning metadata; Kaskad records computational observations; DAK/Mora and SAM retain their platform/release roles.
-- Start with `--dry-run`. Real rendering requires a local ComfyUI API workflow and model weights, FFmpeg/ffprobe, the VentuSample WAV and explicit `--approve`. Models and a completed MP4 are not bundled. Perceptual continuity remains a human review unless a vision-QC workflow is separately installed.
-
-See [Short Anime Host Adapter](docs/SHORT_ANIME_HOST_ADAPTER.md) for setup and commands.
-
-
-## One-click local GPU delivery (MP4 + MP3)
-
-`.github/workflows/render-short-anime.yml` provides a manually triggered self-hosted GPU workflow. Configure ComfyUI/Wan 2.2, FFmpeg/ffprobe with libmp3lame, the Reaper runtime, `/etc/dind/host.local.json`, and the VentuSample mastered WAV under `/var/lib/dind/projects/short-anime`. Register the runner with the `gpu` label. The workflow dry-runs by default; set `approve_generation` to true to generate the H.264/AAC MP4 and a 320 kbit/s MP3 sidecar. Both are uploaded as a GitHub Actions artifact. See [Short Anime Host Adapter](docs/SHORT_ANIME_HOST_ADAPTER.md).
-
-
-A Windows self-hosted GPU runner is supported by `.github/workflows/render-short-anime-windows.yml` (ComfyUI + FFmpeg + VentuSample WAV). See the setup guide for Windows paths and runner labels.
-## Repository Atlas
-
-A generated map of the product surfaces, module roots, architecture registries, entry points, tests and CI delivery paths.
-
-See [LICENSING_AND_COLLABORATION.md](LICENSING_AND_COLLABORATION.md) for the project's licensing status, distribution models, partnership options, and contribution guidance.
-
-
-## Local / Offline Inference
-
-DIND includes a local inference host with a strict offline policy. The DIND process blocks outbound socket and DNS traffic, disables common telemetry channels, uses only local model files registered by SHA-256, and accepts only explicit loopback ComfyUI endpoints. No cloud providers, API keys, captchas, model downloads or automatic weight acquisition are used by this path.
-
-Supported execution routes are conditional on installed local runtimes: ONNX Runtime, GGUF through llama.cpp, Apple MLX on macOS, and optional local ComfyUI workflows. SafeTensors metadata can be inspected locally and the weights can be consumed by an installed compatible local runtime. TensorRT, CUDA, DirectML, ROCm, Vulkan and CPU are selected only when ONNX Runtime exposes the corresponding provider. FP8 and INT4 catalog values describe already-quantized weights; DIND does not pretend to convert arbitrary models.
-
-Start with `config/offline_inference.example.json` and `models/catalog.example.json`. See [Local / Offline Inference](docs/OFFLINE_INFERENCE.md) for model registration, local commands, quantization/runtime boundaries and network policy.
-
-```sh
-python tools/assemble_offline_bundle.py --extract
-python tools/dind_offline_inference.py --config config/offline.local.json doctor
-python tools/dind_offline_inference.py --config config/offline.local.json inventory
-```
-
-Model weights and optional inference packages are not bundled. For machine-wide network isolation, run any separate ComfyUI process and custom nodes under an OS firewall or network namespace that denies outbound traffic.
+A Reaper syntax pass is not evidence of a native window opening or a completed media render. Those release gates require the platform host and verified output artifacts.

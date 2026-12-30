@@ -85,8 +85,33 @@ export craft deliver_screen() {
     ]]
 }
 
+export craft frame_workstation_screen() {
+    yield ["frame-workstation", "Frame Workstation", [
+        ["workstation-title", "heading", "DIND Frame Workstation", "", true],
+        ["workstation-description", "text", "120-frame rational timeline · Genga / Doga / Foil / MPC / Cue lanes", "", false],
+        ["workstation-viewer", "heading", "3D Crown Viewer · A/B Diff · Onion Skin", "", false],
+        ["previous-frame", "button", "Previous frame", "workstation.frame.previous", false],
+        ["next-frame", "button", "Next frame", "workstation.frame.next", false],
+        ["add-keyframe", "button", "Add or update Genga keyframe", "workstation.keyframe.add", true],
+        ["toggle-diff", "button", "A/B Diff", "workstation.split.toggle", false],
+        ["toggle-onion", "button", "Onion Skin", "workstation.onion.toggle", false],
+        ["toggle-wire", "button", "3D Cage", "workstation.wire.toggle", false],
+        ["snapshot", "button", "Commit snapshot", "workstation.snapshot.commit", true],
+        ["rollback", "button", "Rollback eight frames", "workstation.rollback.8", false],
+        ["layers-title", "heading", "Five cel layers", "", false],
+        ["genga-title", "text", "Genga keyframes · 2px cel line", "", false],
+        ["doga-title", "text", "AI inbetween pass", "", false],
+        ["scopes-title", "heading", "Five measured scopes", "", false],
+        ["scopes-note", "text", "Luma · Vectorscope · RGB histogram · LUFS · Frame jitter; host measurements only.", "", false],
+        ["timeline-title", "heading", "Five-track dopesheet · 120 frames", "", false],
+        ["inspector-title", "heading", "Theme · Depth · Foil · Diff Heat · Coherence", "", false],
+        ["export-exr", "button", "Create OpenEXR export request", "workstation.export.exr", false],
+        ["export-prores", "button", "Create ProRes 4444 export request", "workstation.export.prores", false]
+    ]]
+}
+
 export craft screen_catalog() {
-    yield [overview_screen(), edit_screen(), animate_screen(), generate_screen(), composite_screen(), deliver_screen()]
+    yield [overview_screen(), edit_screen(), animate_screen(), frame_workstation_screen(), generate_screen(), composite_screen(), deliver_screen()]
 }
 
 export craft application_descriptor() {

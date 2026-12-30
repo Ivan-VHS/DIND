@@ -9,10 +9,20 @@ export craft shortcut_catalog() {
         ["SPACE", "playback.toggle"],
         ["S", "timeline.split"],
         ["F", "timeline.zoom_fit"],
-        ["K", "animation.add_keyframe"],
+        ["K", "workstation.keyframe.add"],
         ["G", "generation.focus_prompt"],
         ["CTRL+ENTER", "generation.submit"],
-        ["CTRL+SHIFT+R", "render.enqueue"]
+        ["CTRL+SHIFT+R", "render.enqueue"],
+        ["CTRL+K", "workstation.command.open"],
+        ["LEFT", "workstation.frame.previous"],
+        ["RIGHT", "workstation.frame.next"],
+        ["A", "workstation.split.toggle"],
+        ["O", "workstation.onion.toggle"],
+        ["W", "workstation.wire.toggle"],
+        ["CTRL+SHIFT+S", "workstation.snapshot.commit"],
+        ["CTRL+ALT+Z", "workstation.rollback.8"],
+        ["CTRL+ALT+LEFT", "workstation.undo"],
+        ["CTRL+ALT+RIGHT", "workstation.redo"]
     ]
 }
 

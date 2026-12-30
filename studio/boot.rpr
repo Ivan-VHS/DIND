@@ -4,6 +4,7 @@ import "screens.rpr" as screens
 import "quality.rpr" as quality
 import "../generation/orchestrator.rpr" as generation
 import "../generation/host_bridge.rpr" as host_bridge
+import "frame_workstation.rpr" as workstation
 
 craft needs_backend(item) {
     yield item[1] == "backend-required"
@@ -21,7 +22,10 @@ export craft startup_report() {
         ux[1],
         ux[2],
         len(generation.generation_runtime_state()),
-        host_bridge.host_dispatch_state()[0]
+        host_bridge.host_dispatch_state()[0],
+        workstation.workstation_contract_valid(),
+        workstation.workstation_state_valid(workstation.workstation_default_state()),
+        workstation.workstation_runtime_report(workstation.workstation_default_state())["timeline_tracks"]
     ]
 }
 
@@ -31,5 +35,5 @@ export craft application_identity() {
 
 export craft startup_valid() {
     make report := startup_report()
-    yield size(application_identity()) == 5 and layout.workspace_valid() and screens.studio_application_valid() and report[4] == report[5] and report[6] == 11 and report[7] == "host-adapter-required"
+    yield size(application_identity()) == 5 and layout.workspace_valid() and screens.studio_application_valid() and report[4] == report[5] and report[6] == 11 and report[7] == "host-adapter-required" and report[8] and report[9] and report[10] == 5
 }

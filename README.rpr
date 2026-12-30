@@ -14,7 +14,7 @@
 #
 # REPOSITORY MAP
 # core/          results, limits and capability maturity
-# studio/        brand, design system, UI screens, layout, workspaces and UX QA
+# studio/        brand, design system, UI screens, layout, workspaces, frame workstation and UX QA
 # native_gui/    native window, Reaper RGUI scene, theme, action map, lifecycle and FFI
 # project/       project, scene, shot and sequence models
 # timeline/      rational timebase, tracks, clips, keyframes and edit operations

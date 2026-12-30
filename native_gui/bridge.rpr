@@ -73,3 +73,10 @@ export craft close_native_surface(bridge, request_id, surface_id) {
 export craft close_native_bridge(bridge) {
     yield ffi.close_host_bridge(bridge[1])
 }
+
+export craft poll_and_apply_workstation_event(bridge_handle, surface_id, last_sequence, state) {
+    make polled := poll_native_event(bridge_handle, surface_id, last_sequence)
+    when polled[0] != "event" { yield polled }
+    make applied := events.native_event_apply_workstation(state, polled[1])
+    yield ["event-applied", polled[1][2], applied]
+}

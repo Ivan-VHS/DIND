@@ -35,7 +35,21 @@ export craft command_catalog() {
         ["generation.cancel", "Cancel generation request"],
         ["render.enqueue", "Add render job"],
         ["render.cancel", "Cancel render job"],
-        ["delivery.validate", "Validate delivery"]
+        ["delivery.validate", "Validate delivery"],
+        ["workstation.keyframe.add", "Add or update keyframe at playhead"],
+        ["workstation.frame.previous", "Previous frame"],
+        ["workstation.frame.next", "Next frame"],
+        ["workstation.split.toggle", "Toggle A/B Diff"],
+        ["workstation.onion.toggle", "Toggle onion skin"],
+        ["workstation.wire.toggle", "Toggle 3D cage"],
+        ["workstation.snapshot.commit", "Commit snapshot"],
+        ["workstation.snapshot.restore", "Restore snapshot"],
+        ["workstation.rollback.8", "Rollback eight frames"],
+        ["workstation.command.open", "Open command palette"],
+        ["workstation.export.exr", "Queue OpenEXR export"],
+        ["workstation.export.prores", "Queue ProRes 4444 export"],
+        ["workstation.undo", "Undo workstation edit"],
+        ["workstation.redo", "Redo workstation edit"]
     ]
 }
 

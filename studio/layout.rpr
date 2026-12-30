@@ -15,7 +15,10 @@ export craft panel_catalog() {
         ["model-router", "inspector-mode", "Qualified provider / model capabilities / references / inference status"],
         ["audio-workbench", "timeline-mode", "Dialogue / voiceover / music / ambience / Foley / subtitles"],
         ["task-console", "footer", "Diagnostics / render / cache / resource status"],
-        ["exposure-sheet", "timeline-mode", "Drawing cells / holds / timing / onion skin"]
+        ["exposure-sheet", "timeline-mode", "Drawing cells / holds / timing / onion skin"],
+        ["frame-workstation-stage", "animate-mode", "Crown geometry / A-B diff / onion skin / wireframe"],
+        ["workstation-scopes", "animate-mode", "Luma / vectorscope / histogram / LUFS / frame jitter measurements"],
+        ["workstation-cel-stack", "animate-mode", "Five layers / foil parameters / stereo stem buses"]
     ]
 }
 

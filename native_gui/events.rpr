@@ -1,5 +1,6 @@
 import "actions.rpr" as actions
 import "../studio/shortcuts.rpr" as shortcuts
+import "../studio/frame_workstation.rpr" as workstation
 
 # Event envelope emitted by the native adapter after RGUI hit testing.
 # JSON fields: schema, surface_id, sequence, event, target_id, action_id,
@@ -64,4 +65,19 @@ export craft native_event_decision(event) {
         yield ["ignore", "unmapped-shortcut"]
     }
     yield ["deny", "unsupported-event"]
+}
+
+# Convert a validated native event into a pure workstation state transition.
+# Host calls remain outside this dispatcher; confirmation-required decisions
+# never execute as mutations here.
+export craft native_event_apply_workstation(state, event) {
+    when kind(event) != "list" or size(event) != 10 {
+        yield ["error", "DIND-NGUI-EVENT-001", "Malformed native event.", state]
+    }
+    make decision := native_event_decision(event)
+    when decision[0] != "action-request" {
+        yield [decision[0], state, decision]
+    }
+    make transition := workstation.workstation_dispatch_action(state, event[5], event[4], event[6])
+    yield ["transition", transition]
 }

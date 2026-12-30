@@ -1,71 +1,131 @@
-# Project Atlas — DIND
+# DIND — Project Atlas
 
-> A production-pipeline map connecting director intent, Reaper work orders, story/shot systems, generation, animation, post-production and host execution.
+**Brief · Storyboard · Shots · Continuity · QC · Delivery**
 
-**Mission.** DIND is a Reaper-native production control plane for AI anime, animation, cartoons and films. It creates deterministic production plans and provider-neutral work orders; actual media generation and delivery require a separately installed and permissioned Host Adapter.
+DIND converts creative intent into validated, provider-neutral production plans and auditable media work orders. The atlas distinguishes a ready plan from an actual render, which requires an approved host adapter and returned artifacts.
 
-## Start here
+## Production flow
 
-[README](README.md) · [Architecture](ARCHITECTURE.md) · [Public entry point](dind_studio.rpr) · [Studio orchestration](src/dind_studio.rpr) · [AI Video Engine 4.1](docs/AI_VIDEO_ENGINE_4_1.md) · [Project schema](contracts/dind.project.v1.schema.json) · [Tests](tests)
+1. **Creative brief** — Capture project, director, characters, scenes, delivery and style context.
+2. **Storyboard** — Build and validate the storyboard result against project and timeline contracts.
+3. **Shot planning** — Compile shots, keyframes, chunking, prompts and provider envelopes.
+4. **Continuity** — Carry identity, anatomy, camera, temporal and frame hand-off constraints.
+5. **Host execution** — An explicitly installed and approved adapter submits provider jobs and retrieves outputs.
+6. **QC and delivery** — Validate media evidence, assemble timeline, composite, encode and publish a verified master.
 
-## From director intent to a verified master
+## Modules
 
-```mermaid
-flowchart LR
-    N0["Public Reaper entry"]
-    N1["Studio orchestrator"]
-    N2["Project and story contracts"]
-    N3["AI image/video engines"]
-    N4["Production pipeline"]
-    N5["Post-production"]
-    N6["Host adapter boundary"]
-    N7["Acceptance and QC"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    X["QC evidence + media artifacts"] -. "returned by approved host" .-> N7
-```
+### Reaper production entry
 
-| Stage | Source | Responsibility |
+*Application* — Stable public DIND Studio entry and typed work-order planning.
+
+[Source: README.md](https://github.com/Ivan-VHS/DIND/blob/main/README.md)
+
+### Prompt and storyboard compiler
+
+*Pre-production* — Turn a creative brief into a validated storyboard request/result.
+
+[Source: docs/AI_VIDEO_ENGINE_4_1.md](https://github.com/Ivan-VHS/DIND/blob/main/docs/AI_VIDEO_ENGINE_4_1.md)
+
+### Shot, frame and chunk planner
+
+*Production planning* — Compile shots, keyframes, easing and long-shot chunk plans.
+
+[Source: docs/AI_VIDEO_ENGINE_4_1.md](https://github.com/Ivan-VHS/DIND/blob/main/docs/AI_VIDEO_ENGINE_4_1.md)
+
+### Temporal continuity
+
+*Consistency* — Track identity, frame hand-offs and shot-to-shot constraints.
+
+[Source: docs/AI_VIDEO_ENGINE_4_1.md](https://github.com/Ivan-VHS/DIND/blob/main/docs/AI_VIDEO_ENGINE_4_1.md)
+
+### Provider contracts
+
+*External adapters* — Local ComfyUI, Comfy API v2 and generic asynchronous HTTP contracts.
+
+[Source: docs/AI_VIDEO_ENGINE_4_1.md](https://github.com/Ivan-VHS/DIND/blob/main/docs/AI_VIDEO_ENGINE_4_1.md)
+
+### Review and quality gates
+
+*Evidence* — Keep anatomy, keying, optics, VFX and quality checks explicit.
+
+[Source: docs/AI_VIDEO_ENGINE_4_1.md](https://github.com/Ivan-VHS/DIND/blob/main/docs/AI_VIDEO_ENGINE_4_1.md)
+
+### Timeline and delivery
+
+*Post-production* — Describe NLE, compositing, encode, mux and artifact-manifest handoff.
+
+[Source: docs/AI_VIDEO_ENGINE_4_1.md](https://github.com/Ivan-VHS/DIND/blob/main/docs/AI_VIDEO_ENGINE_4_1.md)
+
+### Reaper frame workstation
+
+*editor and timeline* — 120-frame rational clock, five tracks, cel layers, crown-stage specification, A/B diff, snapshots, history and export job manifests.
+
+[Source: studio/frame_workstation.rpr](https://github.com/Ivan-VHS/DIND/blob/main/studio/frame_workstation.rpr)
+
+### Native workstation scene
+
+*native user interface* — Validated 71-node native scene with controls, event actions and Reaper keyboard bindings.
+
+[Source: native_gui/scene.rpr](https://github.com/Ivan-VHS/DIND/blob/main/native_gui/scene.rpr)
+
+### Frame workstation acceptance
+
+*quality and verification* — Reaper assertions for timeline, history, snapshots, graph validation, scope provenance and export safety.
+
+[Source: tests/test_frame_workstation.rpr](https://github.com/Ivan-VHS/DIND/blob/main/tests/test_frame_workstation.rpr)
+
+## Source inventory
+
+| Kind | Source | Note |
 |---|---|---|
-| Public Reaper entry | [`dind_studio.rpr`](dind_studio.rpr) | Stable public import surface for deterministic production plans. |
-| Studio orchestrator | [`src/dind_studio.rpr`](src/dind_studio.rpr) | Builds typed, deterministic dind.job.v1 work orders. |
-| Project and story contracts | [`contracts`](contracts) | Project, scene, shot, character, motion and delivery schemas. |
-| AI image/video engines | [`src/ai_video_v4/dind_main.rpr`](src/ai_video_v4/dind_main.rpr) | Prompt-to-video planning, storyboard validation and provider-neutral job graphs. |
-| Production pipeline | [`pipeline`](pipeline) · [`story`](story) · [`timeline`](timeline) · [`generation`](generation) · [`animation`](animation) | Coordinate scene coverage, shot sequencing, keyframes, motion and dependent chunks. |
-| Post-production | [`compositing`](compositing) · [`render`](render) · [`video pipeline`](src/dind_video_pipeline.rpr) | VFX, compositing, grade and video render/encode/mux plans. |
-| Host adapter boundary | [`src/dind_host_contract.rpr`](src/dind_host_contract.rpr) · [`integrations`](integrations) | Permissioned provider execution, media transfer, polling, cancellation and artifact retrieval. |
-| Acceptance and QC | [`tests/test_dind_studio.rpr`](tests/test_dind_studio.rpr) · [`tests/test_dind_ai_video_v4.rpr`](tests/test_dind_ai_video_v4.rpr) | Validate production plans and workflow contracts before host execution. |
+| overview | [Studio overview](https://github.com/Ivan-VHS/DIND/blob/main/README.md) | Public entry point, full production pipeline and execution boundary. |
+| architecture | [AI Video Engine 4.1](https://github.com/Ivan-VHS/DIND/blob/main/docs/AI_VIDEO_ENGINE_4_1.md) | Prompt-first workflow, included modules, providers and runtime verification. |
+| integration | [Short Anime Host Adapter](https://github.com/Ivan-VHS/DIND/blob/main/docs/SHORT_ANIME_HOST_ADAPTER.md) | Local GPU execution setup and explicit approval path. |
+| entrypoint | [Stable Reaper entry point](https://github.com/Ivan-VHS/DIND/blob/main/dind_studio.rpr) | Public .rpr module entry point. |
+| test | [Production acceptance fixture](https://github.com/Ivan-VHS/DIND/blob/main/tests/test_dind_studio.rpr) | Executable acceptance fixture for the production plan. |
+| source | [Reaper frame workstation](https://github.com/Ivan-VHS/DIND/blob/main/studio/frame_workstation.rpr) | Canonical Reaper state and editing operations |
+| source | [Native workstation scene](https://github.com/Ivan-VHS/DIND/blob/main/native_gui/scene.rpr) | 71-node native scene and interaction contract |
+| test | [Frame workstation acceptance](https://github.com/Ivan-VHS/DIND/blob/main/tests/test_frame_workstation.rpr) | Executable Reaper acceptance suite |
 
-## The completion boundary
+## Verification
 
-A successful call to `build_director_production_plan` means **PLAN_READY**. It does not mean that a film was rendered.
+- **Check the stable entry**
+  - `python -m reaper --check dind_studio.rpr`
+  - Validates the public Reaper module.
+- **Run the production fixture**
+  - `python -m reaper tests/test_dind_studio.rpr`
+  - Runs the documented production-plan acceptance fixture.
+- **Run the AI video fixture**
+  - `python -m reaper tests/test_dind_ai_video_v4.rpr`
+  - Runs the AI Video Engine acceptance suite when the Reaper runtime is installed.
+- **Check DIND application entry**
+  - `python -m reaper --check main.rpr`
+  - Compiles the application entry and imported Reaper modules.
+- **Run frame workstation acceptance**
+  - `python -m reaper tests/test_frame_workstation.rpr`
+  - Checks clock, tracks, history, snapshots, DAG, scopes and exports.
+- **Run native scene smoke test**
+  - `python -m reaper tests/native_gui_smoke.rpr`
+  - Validates all 71 native scene nodes and host protocol contracts.
 
-The Host Adapter is responsible for validating provider capabilities, requiring approvals, submitting and polling jobs, resolving dependent video chunks, retrieving media, verifying checksums and persisting artifact manifests. A production job remains host-required until real artifacts and QC evidence return.
+## Execution boundaries
 
-## Cross-module contracts
+- **A plan is not a rendered film** — PLAN_READY and HOST_ACTION_REQUIRED are planning states, not proof of completed media.
+- **Host owns real execution** — Provider submission, GPU inference, transfer, media processing, compositing, encoding and muxing require a trusted, explicitly approved host adapter.
+- **Evidence before completion** — A job remains host-required until artifacts, checksums and QC evidence are returned and validated.
+- **Audio DSP is not duplicated** — DIND owns creative audio planning; VentuSample remains the audio-production and DSP engine.
 
-- **Director intent is explicit:** project profile, fps, dimensions, color space, scenes, shots, characters, grade and delivery profiles live in typed request data.
-- **Identity is revision-locked:** character bibles, model sheets and invariants must remain attached to downstream shot and generation jobs.
-- **Generation is dependency-aware:** keyframes, inbetweens and video chunks must retain ordering and preceding-frame continuity.
-- **Post-production is planned, not presumed:** VFX, AOV, grade, encode and mux actions need host capability and approval.
-- **QC gates are mandatory:** identity, anatomy, palette, camera axis and temporal consistency require evidence; a repair pass must be followed by re-QC.
-- **Artifacts are immutable evidence:** preserve checksums, source work order, provider version and QC outcome.
+## Repository ecosystem
 
-## Verification route
+| Repository | Role |
+|---|---|---|
+| [Reaper](https://github.com/Ivan-VHS/Reaper) | Owns the language/runtime; DIND application and pipeline logic is written in .rpr. |
+| [VentuSample](https://github.com/Ivan-VHS/VentuSample) | Supplies the mastered WAV path; DSP ownership stays in the audio workstation. |
+| [Pytyliki](https://github.com/Ivan-VHS/Pytyliki) | Optional bounded evidence/conditioning metadata source. |
+| [OPlague](https://github.com/Ivan-VHS/OPlague) | Optional bounded evidence/conditioning metadata source. |
+| [Potreby](https://github.com/Ivan-VHS/Potreby) | Optional bounded game-data evidence/conditioning metadata source. |
+| [Kaskad](https://github.com/Ivan-VHS/Kaskad) | Can record computational observations; research proof status remains independent. |
+| [DAK](https://github.com/Ivan-VHS/DAK) | Retains platform and release roles; does not execute DIND provider jobs implicitly. |
+| [SAM](https://github.com/Ivan-VHS/SAM) | Retains repository delivery and merge-policy roles. |
 
-With the Reaper runtime installed:
-
-```sh
-python -m reaper --check dind_studio.rpr
-python -m reaper tests/test_dind_studio.rpr
-```
-
-Additional acceptance fixtures include [hybrid pipeline tests](tests/test_dind_hybrid_pipeline.py), [AI Video Engine tests](tests/test_dind_ai_video_v4.rpr) and [prompt-to-video tests](tests/test_prompt_to_video.rpr). These validate plans and contracts; they do not substitute for a provider-backed render receipt.
-
----
-*Atlas schema: v1 · Repository: `Ivan-VHS/DIND` · Updated: 2026-12-27*
