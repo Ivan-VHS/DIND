@@ -11,6 +11,9 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <initializer_list>
 
 namespace dind {
 namespace {
@@ -73,12 +76,120 @@ QJsonObject toJson(const Project& project)
     };
 }
 
-MediaKind mediaKindFromName(const QString& name)
+
+constexpr qint64 kMaxExactJsonInteger = INT64_C(9007199254740991);
+constexpr qint64 kMaxProjectDocumentBytes = 32 * 1024 * 1024;
+
+
+bool onlyKeys(
+    const QJsonObject& object,
+    std::initializer_list<const char*> allowed,
+    const QString& field,
+    QString* error)
 {
-    if (name == QStringLiteral("video")) return MediaKind::Video;
-    if (name == QStringLiteral("audio")) return MediaKind::Audio;
-    if (name == QStringLiteral("image")) return MediaKind::Image;
-    return MediaKind::Unknown;
+    QSet<QString> accepted;
+    for (const char* key : allowed) accepted.insert(QString::fromLatin1(key));
+    for (auto it = object.constBegin(); it != object.constEnd(); ++it) {
+        if (!accepted.contains(it.key())) {
+            setError(error, QStringLiteral("Field '%1.%2' is not supported by this schema version.")
+                .arg(field, it.key()));
+            return false;
+        }
+    }
+    return true;
+}
+
+bool requiredString(
+    const QJsonObject& object,
+    const QString& key,
+    QString* output,
+    QString* error)
+{
+    const QJsonValue value = object.value(key);
+    if (!value.isString()) {
+        setError(error, QStringLiteral("Field '%1' must be a string.").arg(key));
+        return false;
+    }
+    *output = value.toString();
+    return true;
+}
+
+bool requiredInteger(
+    const QJsonObject& object,
+    const QString& key,
+    qint64 minimum,
+    qint64 maximum,
+    qint64* output,
+    QString* error)
+{
+    const QJsonValue value = object.value(key);
+    if (!value.isDouble()) {
+        setError(error, QStringLiteral("Field '%1' must be an integer.").arg(key));
+        return false;
+    }
+    const double number = value.toDouble();
+    if (!std::isfinite(number) || std::trunc(number) != number ||
+        number < static_cast<double>(minimum) ||
+        number > static_cast<double>(maximum)) {
+        setError(error, QStringLiteral("Field '%1' is outside its integer bounds.").arg(key));
+        return false;
+    }
+    *output = static_cast<qint64>(number);
+    return true;
+}
+
+bool requiredBoolean(
+    const QJsonObject& object,
+    const QString& key,
+    bool* output,
+    QString* error)
+{
+    const QJsonValue value = object.value(key);
+    if (!value.isBool()) {
+        setError(error, QStringLiteral("Field '%1' must be a boolean.").arg(key));
+        return false;
+    }
+    *output = value.toBool();
+    return true;
+}
+
+bool requiredArray(
+    const QJsonObject& object,
+    const QString& key,
+    QJsonArray* output,
+    QString* error)
+{
+    const QJsonValue value = object.value(key);
+    if (!value.isArray()) {
+        setError(error, QStringLiteral("Field '%1' must be an array.").arg(key));
+        return false;
+    }
+    *output = value.toArray();
+    return true;
+}
+
+bool requiredObject(
+    const QJsonValue& value,
+    const QString& field,
+    QJsonObject* output,
+    QString* error)
+{
+    if (!value.isObject()) {
+        setError(error, QStringLiteral("Entry '%1' must be an object.").arg(field));
+        return false;
+    }
+    *output = value.toObject();
+    return true;
+}
+
+bool mediaKindFromNameStrict(const QString& name, MediaKind* output)
+{
+    if (name == QStringLiteral("video")) *output = MediaKind::Video;
+    else if (name == QStringLiteral("audio")) *output = MediaKind::Audio;
+    else if (name == QStringLiteral("image")) *output = MediaKind::Image;
+    else if (name == QStringLiteral("unknown")) *output = MediaKind::Unknown;
+    else return false;
+    return true;
 }
 
 } // namespace
@@ -147,8 +258,8 @@ bool ProjectDocument::validate(const Project& project, QString* error)
             setError(error, QStringLiteral("Every media asset needs a unique ID and a path."));
             return false;
         }
-        if (asset.durationMs < 0) {
-            setError(error, QStringLiteral("Media duration cannot be negative."));
+        if (asset.durationMs < 0 || asset.durationMs > kMaxExactJsonInteger) {
+            setError(error, QStringLiteral("Media duration must be a non-negative exact JSON integer."));
             return false;
         }
         assetIds.insert(asset.id);
@@ -168,7 +279,10 @@ bool ProjectDocument::validate(const Project& project, QString* error)
     for (const Clip& clip : project.clips) {
         if (clip.id.isEmpty() || clipIds.contains(clip.id) ||
             !assetIds.contains(clip.assetId) || !trackIds.contains(clip.trackId) ||
-            clip.positionMs < 0 || clip.durationMs <= 0) {
+            clip.positionMs < 0 || clip.durationMs <= 0 ||
+            clip.positionMs > kMaxExactJsonInteger ||
+            clip.durationMs > kMaxExactJsonInteger ||
+            clip.positionMs > kMaxExactJsonInteger - clip.durationMs) {
             setError(error, QStringLiteral("A clip has an invalid ID, reference or time range."));
             return false;
         }
@@ -222,9 +336,18 @@ bool ProjectDocument::load(const QString& path, Project* project, QString* error
         setError(error, file.errorString());
         return false;
     }
+    if (file.size() < 0 || file.size() > kMaxProjectDocumentBytes) {
+        setError(error, QStringLiteral("Project document exceeds the 32 MiB input limit."));
+        return false;
+    }
 
     QJsonParseError parseError{};
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    const QByteArray bytes = file.readAll();
+    if (bytes.size() > kMaxProjectDocumentBytes) {
+        setError(error, QStringLiteral("Project document exceeds the 32 MiB input limit."));
+        return false;
+    }
+    const QJsonDocument document = QJsonDocument::fromJson(bytes, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
         setError(error, parseError.errorString().isEmpty()
             ? QStringLiteral("Project document must contain a JSON object.")
@@ -233,53 +356,118 @@ bool ProjectDocument::load(const QString& path, Project* project, QString* error
     }
 
     const QJsonObject root = document.object();
-    if (root.value(QStringLiteral("schemaVersion")).toInt(-1) != SchemaVersion) {
-        setError(error, QStringLiteral("Unsupported DIND project schema version."));
+    if (!onlyKeys(root,
+            {"schemaVersion", "name", "width", "height", "frameRate",
+             "assets", "tracks", "clips"},
+            QStringLiteral("project"), error)) {
+        return false;
+    }
+    qint64 schemaVersion = 0;
+    if (!requiredInteger(root, QStringLiteral("schemaVersion"),
+                         SchemaVersion, SchemaVersion, &schemaVersion, error) ||
+        schemaVersion != SchemaVersion) {
         return false;
     }
 
     Project candidate;
-    candidate.name = root.value(QStringLiteral("name")).toString();
-    candidate.width = root.value(QStringLiteral("width")).toInt(1920);
-    candidate.height = root.value(QStringLiteral("height")).toInt(1080);
-    candidate.frameRate = root.value(QStringLiteral("frameRate")).toInt(24);
-
-    for (const QJsonValue& value : root.value(QStringLiteral("assets")).toArray()) {
-        const QJsonObject object = value.toObject();
-        candidate.assets.append(MediaAsset{
-            object.value(QStringLiteral("id")).toString(),
-            object.value(QStringLiteral("path")).toString(),
-            mediaKindFromName(object.value(QStringLiteral("kind")).toString()),
-            static_cast<qint64>(object.value(QStringLiteral("durationMs")).toDouble())
-        });
+    qint64 width = 0;
+    qint64 height = 0;
+    qint64 frameRate = 0;
+    if (!requiredString(root, QStringLiteral("name"), &candidate.name, error) ||
+        !requiredInteger(root, QStringLiteral("width"), 1, 16384, &width, error) ||
+        !requiredInteger(root, QStringLiteral("height"), 1, 16384, &height, error) ||
+        !requiredInteger(root, QStringLiteral("frameRate"), 1, 240, &frameRate, error)) {
+        return false;
     }
+    candidate.width = static_cast<int>(width);
+    candidate.height = static_cast<int>(height);
+    candidate.frameRate = static_cast<int>(frameRate);
 
-    for (const QJsonValue& value : root.value(QStringLiteral("tracks")).toArray()) {
-        const QJsonObject object = value.toObject();
-        candidate.tracks.append(Track{
-            object.value(QStringLiteral("id")).toString(),
-            object.value(QStringLiteral("name")).toString(),
-            object.value(QStringLiteral("kind")).toString(),
-            object.value(QStringLiteral("muted")).toBool(false),
-            object.value(QStringLiteral("locked")).toBool(false)
-        });
-    }
-
-    for (const QJsonValue& value : root.value(QStringLiteral("clips")).toArray()) {
-        const QJsonObject object = value.toObject();
-        candidate.clips.append(Clip{
-            object.value(QStringLiteral("id")).toString(),
-            object.value(QStringLiteral("assetId")).toString(),
-            object.value(QStringLiteral("trackId")).toString(),
-            static_cast<qint64>(object.value(QStringLiteral("positionMs")).toDouble()),
-            static_cast<qint64>(object.value(QStringLiteral("durationMs")).toDouble())
-        });
-    }
-
-    if (!validate(candidate, error)) {
+    QJsonArray assetValues;
+    QJsonArray trackValues;
+    QJsonArray clipValues;
+    if (!requiredArray(root, QStringLiteral("assets"), &assetValues, error) ||
+        !requiredArray(root, QStringLiteral("tracks"), &trackValues, error) ||
+        !requiredArray(root, QStringLiteral("clips"), &clipValues, error)) {
         return false;
     }
 
+    for (qsizetype index = 0; index < assetValues.size(); ++index) {
+        QJsonObject object;
+        const QString field = QStringLiteral("assets[%1]").arg(index);
+        if (!requiredObject(assetValues.at(index), field, &object, error) ||
+            !onlyKeys(object, {"id", "path", "kind", "durationMs"}, field, error)) return false;
+
+        QString id;
+        QString mediaPath;
+        QString kindName;
+        qint64 durationMs = 0;
+        MediaKind kind = MediaKind::Unknown;
+        if (!requiredString(object, QStringLiteral("id"), &id, error) ||
+            !requiredString(object, QStringLiteral("path"), &mediaPath, error) ||
+            !requiredString(object, QStringLiteral("kind"), &kindName, error) ||
+            !requiredInteger(object, QStringLiteral("durationMs"), 0,
+                             kMaxExactJsonInteger, &durationMs, error)) {
+            return false;
+        }
+        if (!mediaKindFromNameStrict(kindName, &kind)) {
+            setError(error, QStringLiteral("Field '%1.kind' has an unsupported media kind.").arg(field));
+            return false;
+        }
+        candidate.assets.append(MediaAsset{id, mediaPath, kind, durationMs});
+    }
+
+    for (qsizetype index = 0; index < trackValues.size(); ++index) {
+        QJsonObject object;
+        const QString field = QStringLiteral("tracks[%1]").arg(index);
+        if (!requiredObject(trackValues.at(index), field, &object, error) ||
+            !onlyKeys(object, {"id", "name", "kind", "muted", "locked"}, field, error)) return false;
+
+        QString id;
+        QString name;
+        QString kind;
+        bool muted = false;
+        bool locked = false;
+        if (!requiredString(object, QStringLiteral("id"), &id, error) ||
+            !requiredString(object, QStringLiteral("name"), &name, error) ||
+            !requiredString(object, QStringLiteral("kind"), &kind, error) ||
+            !requiredBoolean(object, QStringLiteral("muted"), &muted, error) ||
+            !requiredBoolean(object, QStringLiteral("locked"), &locked, error)) {
+            return false;
+        }
+        candidate.tracks.append(Track{id, name, kind, muted, locked});
+    }
+
+    for (qsizetype index = 0; index < clipValues.size(); ++index) {
+        QJsonObject object;
+        const QString field = QStringLiteral("clips[%1]").arg(index);
+        if (!requiredObject(clipValues.at(index), field, &object, error) ||
+            !onlyKeys(object, {"id", "assetId", "trackId", "positionMs", "durationMs"}, field, error)) return false;
+
+        QString id;
+        QString assetId;
+        QString trackId;
+        qint64 positionMs = 0;
+        qint64 durationMs = 0;
+        if (!requiredString(object, QStringLiteral("id"), &id, error) ||
+            !requiredString(object, QStringLiteral("assetId"), &assetId, error) ||
+            !requiredString(object, QStringLiteral("trackId"), &trackId, error) ||
+            !requiredInteger(object, QStringLiteral("positionMs"), 0,
+                             kMaxExactJsonInteger, &positionMs, error) ||
+            !requiredInteger(object, QStringLiteral("durationMs"), 1,
+                             kMaxExactJsonInteger, &durationMs, error)) {
+            return false;
+        }
+        if (positionMs > kMaxExactJsonInteger - durationMs) {
+            setError(error, QStringLiteral("Clip time range exceeds the exact JSON integer limit."));
+            return false;
+        }
+        candidate.clips.append(Clip{id, assetId, trackId, positionMs, durationMs});
+    }
+
+    if (!validate(candidate, error)) return false;
+
+    /* Commit only after the complete document has passed structural and semantic validation. */
     *project = candidate;
     setError(error, QString());
     return true;
