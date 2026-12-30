@@ -11,6 +11,7 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -129,6 +130,62 @@ def validate_manifest(manifest: dict[str, Any]) -> None:
     audio = manifest.get("audio", {})
     if not isinstance(audio, dict):
         raise PipelineError("audio must be an object")
+
+    plan = manifest.get("production_plan")
+    if not isinstance(plan, dict) or plan.get("schema") != "dind.hybrid_production_plan.v1":
+        raise PipelineError("A Reaper-compiled dind.hybrid_production_plan.v1 is required")
+    if plan.get("source_language") != "Reaper" or plan.get("execution_status") != "PLAN_READY_HOST_APPROVAL_REQUIRED":
+        raise PipelineError("Production plan must be Reaper-authored and remain behind host approval")
+    if plan.get("approval", {}).get("required") is not True or plan.get("approval", {}).get("state") != "PENDING":
+        raise PipelineError("Generation approval must remain pending until the operator approves the GPU run")
+    expected_stages = [
+        "identity_bible", "image_first_keyframes", "hybrid_motion",
+        "temporal_stabilization", "compositing", "sound", "master_delivery_and_qc",
+    ]
+    if plan.get("stage_order") != expected_stages:
+        raise PipelineError("Reaper production plan is missing or reorders required production stages")
+
+    identity_jobs = plan.get("identity_stage", {}).get("jobs", [])
+    identity_ids = {job.get("character_id") for job in identity_jobs}
+    if identity_ids != character_ids:
+        raise PipelineError("Reaper identity stage does not cover every canonical character")
+    for job in identity_jobs:
+        require_text(job.get("provider_prompt"), "identity_stage.jobs[].provider_prompt")
+        require_text(job.get("provider_negative_prompt"), "identity_stage.jobs[].provider_negative_prompt")
+        if int(job.get("provider_seed", -1)) < 0:
+            raise PipelineError("Reaper identity job must contain a deterministic non-negative seed")
+
+    shot_cards = plan.get("shot_cards", [])
+    cards_by_id = {card.get("shot_id"): card for card in shot_cards}
+    if set(cards_by_id) != seen_shots:
+        raise PipelineError("Reaper shot cards must correspond one-to-one with the source shot list")
+    for shot in shots:
+        card = cards_by_id[shot["id"]]
+        route = card.get("motion_route", {})
+        if route.get("mode") != shot.get("render_mode") or route.get("frame_count") != shot.get("duration_frames"):
+            raise PipelineError(f"{shot['id']}: Reaper motion route does not match the source shot contract")
+        if route.get("provider_operation") not in {"video_i2v", "animation"}:
+            raise PipelineError(f"{shot['id']}: unsupported Reaper provider operation")
+        if (shot["render_mode"] == "cinema_video") != (route.get("provider_operation") == "video_i2v"):
+            raise PipelineError(f"{shot['id']}: motion mode and provider operation disagree")
+        require_text(route.get("positive_prompt"), f"{shot['id']}.motion_route.positive_prompt")
+        require_text(route.get("negative_prompt"), f"{shot['id']}.motion_route.negative_prompt")
+        keyframe_jobs = card.get("keyframe_jobs", [])
+        jobs_by_id = {item.get("keyframe_id"): item for item in keyframe_jobs}
+        source_ids = {item.get("id") for item in shot["keyframes"]}
+        if set(jobs_by_id) != source_ids or len(jobs_by_id) != len(shot["keyframes"]):
+            raise PipelineError(f"{shot['id']}: Reaper keyframe jobs do not cover the complete keyframe schedule")
+        for item in jobs_by_id.values():
+            require_text(item.get("provider_prompt"), f"{shot['id']}.keyframe_jobs[].provider_prompt")
+            require_text(item.get("provider_negative_prompt"), f"{shot['id']}.keyframe_jobs[].provider_negative_prompt")
+            if int(item.get("provider_seed", -1)) < 0:
+                raise PipelineError(f"{shot['id']}: Reaper keyframe job must contain a deterministic seed")
+
+    audio_plan = plan.get("audio_plan", {})
+    if audio_plan.get("owner") != "VentuSample" or not isinstance(audio_plan.get("tracks"), list):
+        raise PipelineError("Reaper audio plan must keep VentuSample as the audio owner")
+    if audio_plan.get("tracks") != audio.get("tracks"):
+        raise PipelineError("Reaper audio plan and host audio inputs disagree")
 
 
 def _host_url(config: dict[str, Any]) -> str:
@@ -368,19 +425,18 @@ def prepare_character_anchors(
     project_look: str, size: tuple[int, int], fps: int,
 ) -> dict[str, Path]:
     anchors: dict[str, Path] = {}
+    identity_jobs = {
+        job["character_id"]: job
+        for job in manifest["production_plan"]["identity_stage"]["jobs"]
+    }
     for character in manifest["characters"]:
         cid = character["id"]
         target_dir = run_root / "identity" / cid
-        prompt = (
-            "Create one clean production character model sheet, not a collage of unrelated people. "
-            "Show consistent front, side and back turnaround views plus a neutral face close-up. "
-            "Preserve identical anatomy, face, hair, outfit, silhouette and palette in all views. "
-            + character["identity_prompt"] + " VISUAL BIBLE: " + project_look
-        )
+        reaper_job = identity_jobs[cid]
         context = {
-            "prompt": prompt,
-            "negative_prompt": character.get("negative_prompt", manifest.get("negative_prompt", "")),
-            "seed": int(character.get("seed", manifest["project"].get("seed", 1))),
+            "prompt": reaper_job["provider_prompt"],
+            "negative_prompt": reaper_job["provider_negative_prompt"],
+            "seed": int(reaper_job["provider_seed"]),
             "width": size[0],
             "height": size[1],
             "fps": fps,
@@ -401,31 +457,19 @@ def prepare_character_anchors(
 
 
 def prepare_shot_keyframes(
-    shot: dict[str, Any], character_anchors: dict[str, Path], client: ComfyClient,
+    shot: dict[str, Any], shot_card: dict[str, Any], character_anchors: dict[str, Path], client: ComfyClient,
     manifest: dict[str, Any], run_root: Path, size: tuple[int, int], fps: int,
 ) -> dict[str, Path]:
     shot_dir = run_root / "shots" / shot["id"]
     anchor = character_anchors[shot["character_ids"][0]]
-    anchors_text = " ".join(
-        next(character["identity_prompt"] for character in manifest["characters"] if character["id"] == cid)
-        for cid in shot["character_ids"]
-    )
-    positive_base = "PROJECT LOOK: " + manifest["project"].get("visual_bible", "") + ". CHARACTER LOCK: " + anchors_text
-    negative = shot.get("negative_prompt", manifest.get("negative_prompt", ""))
+    jobs_by_id = {job["keyframe_id"]: job for job in shot_card["keyframe_jobs"]}
     result: dict[str, Path] = {}
     for index, keyframe in enumerate(shot["keyframes"]):
-        prompt = (
-            positive_base + ". SCENE: " + shot.get("scene_prompt", "") +
-            ". SHOT: " + shot.get("prompt", "") +
-            ". KEYFRAME PHASE: " + keyframe["id"] + " / " + keyframe["prompt"] +
-            ". CAMERA: " + shot.get("camera_prompt", "") +
-            ". LIGHT: " + shot.get("lighting_prompt", "") +
-            ". Preserve exact character identity, costume and screen direction."
-        )
+        reaper_job = jobs_by_id[keyframe["id"]]
         context = {
-            "prompt": prompt,
-            "negative_prompt": negative,
-            "seed": int(shot.get("seed", manifest["project"].get("seed", 1))) + index,
+            "prompt": reaper_job["provider_prompt"],
+            "negative_prompt": reaper_job["provider_negative_prompt"],
+            "seed": int(reaper_job["provider_seed"]),
             "width": size[0],
             "height": size[1],
             "fps": fps,
@@ -446,25 +490,21 @@ def prepare_shot_keyframes(
 
 
 def generate_shot_media(
-    shot: dict[str, Any], keyframes: dict[str, Path], character_anchors: dict[str, Path],
+    shot: dict[str, Any], shot_card: dict[str, Any], keyframes: dict[str, Path], character_anchors: dict[str, Path],
     client: ComfyClient, manifest: dict[str, Any], run_root: Path, size: tuple[int, int], fps: int,
     ffmpeg: str,
 ) -> Path:
     shot_dir = run_root / "shots" / shot["id"]
     anchor = character_anchors[shot["character_ids"][0]]
-    operation = "animation" if shot["render_mode"] == "handdrawn_keyframes" else "video_i2v"
+    operation = shot_card["motion_route"]["provider_operation"]
     context = {
-        "prompt": (
-            manifest["project"].get("visual_bible", "") + ". " +
-            shot.get("prompt", "") + ". Maintain the attached character identity and exact first/last poses. " +
-            shot.get("motion_prompt", "")
-        ),
-        "negative_prompt": shot.get("negative_prompt", manifest.get("negative_prompt", "")),
+        "prompt": shot_card["motion_route"]["positive_prompt"],
+        "negative_prompt": shot_card["motion_route"]["negative_prompt"],
         "seed": int(shot.get("seed", manifest["project"].get("seed", 1))),
         "width": size[0],
         "height": size[1],
         "fps": 12 if shot["render_mode"] == "handdrawn_keyframes" else fps,
-        "frame_count": max(2, round(int(shot["duration_frames"]) * (12 / fps))) if shot["render_mode"] == "handdrawn_keyframes" else int(shot["duration_frames"]),
+        "frame_count": max(2, math.ceil(int(shot["duration_frames"]) * (12 / fps))) if shot["render_mode"] == "handdrawn_keyframes" else int(shot["duration_frames"]),
         "reference_image": str(anchor),
         "first_frame": str(keyframes["first"]),
         "last_frame": str(keyframes["last"]),
@@ -700,8 +740,10 @@ def execute(manifest: dict[str, Any], config: dict[str, Any], project_root: Path
     finished_clips: list[Path] = []
     expected_frames = 0
     for shot in manifest["shots"]:
-        keyframes = prepare_shot_keyframes(shot, anchors, client, manifest, run_root, (width, height), fps)
-        raw = generate_shot_media(shot, keyframes, anchors, client, manifest, run_root, (width, height), fps, ffmpeg)
+        shot_cards = {card["shot_id"]: card for card in manifest["production_plan"]["shot_cards"]}
+        shot_card = shot_cards[shot["id"]]
+        keyframes = prepare_shot_keyframes(shot, shot_card, anchors, client, manifest, run_root, (width, height), fps)
+        raw = generate_shot_media(shot, shot_card, keyframes, anchors, client, manifest, run_root, (width, height), fps, ffmpeg)
         finished = run_root / "shots" / shot["id"] / "finished.mp4"
         composite_and_normalize_shot(ffmpeg, raw, finished, shot, config, project_root, fps, width, height, lut_path)
         finished_clips.append(finished)
@@ -749,6 +791,9 @@ def execute(manifest: dict[str, Any], config: dict[str, Any], project_root: Path
         "project_title": project["title"],
         "status": "TECHNICAL_QC_PASSED_PERCEPTUAL_REVIEW_REQUIRED",
         "pipeline": "image_first_hybrid_anime_v1",
+        "reaper_plan_schema": manifest["production_plan"]["schema"],
+        "reaper_source_language": manifest["production_plan"]["source_language"],
+        "reaper_stage_order": manifest["production_plan"]["stage_order"],
         "model_revision": config.get("model_revision", "operator-configured"),
         "workflow_graphs": workflow_provenance,
         "fps": fps,

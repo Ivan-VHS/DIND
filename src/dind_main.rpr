@@ -4,7 +4,7 @@ import "dind_video_pipeline.rpr" as pipeline
 import "dind_host_contract.rpr" as host
 import "dind_host_ffi.rpr" as host_ffi
 import "ai_video_v4/dind_main.rpr" as advanced
-import "../neural/dind_neural.rpr" as neural
+import "dind_hybrid_production.rpr" as hybrid
 
 export craft dind_version() { yield "DIND AI Video Studio 4.2.0" }
 export craft request_template() { yield registry["request_template"]() }
@@ -68,24 +68,20 @@ export craft advanced_engine_version() {
     yield advanced["studio_version"]()
 }
 
-export craft anime_short_12s_plan() {
-    yield anime_short["anime_short_generation_plan"]()
+export craft hybrid_engine_capabilities() {
+    yield hybrid["hybrid_pipeline_capabilities"]()
 }
 
-export craft anime_short_12s_pipeline_manifest() {
-    yield anime_short["anime_short_pipeline_manifest"]()
+export craft validate_hybrid_anime_request(request) {
+    yield hybrid["validate_hybrid_request"](request)
 }
 
-export craft anime_short_12s_summary() {
-    yield anime_short["anime_short_summary"]()
+export craft compile_hybrid_anime_production(request, image_model_id) {
+    yield hybrid["compile_hybrid_production"](request, image_model_id)
 }
 
-export craft anime_short_12s_audio_handoff() {
-    yield anime_short["anime_short_audio_handoff"]()
-}
-
-export craft anime_short_12s_production_mesh() {
-    yield anime_short["anime_short_production_mesh"]()
+export craft build_hybrid_character_identity_lock(character) {
+    yield hybrid["build_character_lock"](character)
 }
 
 export craft advanced_capabilities() {
@@ -135,8 +131,10 @@ export craft health_contract() {
         "advanced_plan_schema": "dind.video_generation_plan.v1",
         "prompt_to_video": "host_storyboard_then_provider_generation",
         "generic_provider": "generic.async.http.v1",
-        "anime_short_preset": "generation/anime_short_12s.rpr",
-        "anime_short_delivery": "12s; 24fps; 1920x1080; H.264 MP4; host-and-workflow-required"
+        "hybrid_pipeline_schema": "dind.hybrid_production_plan.v1",
+        "hybrid_pipeline_source": "src/dind_hybrid_production.rpr",
+        "hybrid_application_logic": "Reaper",
+        "hybrid_host_role": "approved_provider_and_media_execution_only"
     }
 }
 

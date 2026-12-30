@@ -93,6 +93,16 @@ python -m reaper tests/test_dind_imageforge.rpr
 ~~~
 
 
+## Reaper-native Image-First Hybrid Anime Pipeline
+
+- `src/dind_hybrid_anime.rpr` is the canonical project/character/shot request.
+- `src/dind_hybrid_production.rpr` compiles the identity bible, four-layer prompts, ImageForge keyframe jobs, Wan I2V/pose-animation routes, temporal contracts, QC gates, edit plan and delivery plan. Reaper remains the application-logic source of truth.
+- `examples/hybrid_anime.rpr` emits the Reaper-compiled host request; `tests/test_dind_hybrid_production.rpr` exercises the pipeline compiler.
+- `tools/dind_hybrid_pipeline.py` is infrastructure only. It consumes the Reaper-generated prompts, seeds and shot routes, calls approved ComfyUI workflows, and performs FFmpeg media operations.
+- Run `python -m reaper --check examples/hybrid_anime.rpr`, then `python -m reaper examples/hybrid_anime.rpr > hybrid_request.json`. Use `--dry-run` first; actual inference requires a configured local GPU host and explicit `--approve`.
+
+See [Image-First Hybrid Pipeline](docs/IMAGE_FIRST_HYBRID_PIPELINE.md) for model workflow exports, local setup, QC limits and delivery instructions.
+
 ## Reaper-only short-anime execution path
 
 - `src/dind_short_anime.rpr` contains the creative brief, consistent courier design, three shots, frame ranges and deterministic seeds.
@@ -111,64 +121,7 @@ See [Short Anime Host Adapter](docs/SHORT_ANIME_HOST_ADAPTER.md) for setup and c
 
 A Windows self-hosted GPU runner is supported by `.github/workflows/render-short-anime-windows.yml` (ComfyUI + FFmpeg + VentuSample WAV). See the setup guide for Windows paths and runner labels.
 
-## Reaper-only federated MP4 production (5.1)
 
-The stable DIND entry point remains Reaper .rpr. Reaper owns all DIND application logic, production policy, work-order construction and evidence validation. The connected repositories remain independently owned production subsystems behind explicit adapters; repository names or source presence do not grant runtime capabilities.
+## Real hybrid anime model and GPU setup
 
-### New Reaper modules
-
-- src/dind_federation.rpr — ownership-, maturity- and boundary-aware registry for Reaper, DAK, Pytyliki, Potreby, Kungen, Kaskad, VentuSample, OPlague and SAM.
-- src/dind_execution.rpr — MP4 delivery profile, complete dind.job.v1 collection, provider/capability/approval gates, idempotency keys, host receipts and final master release gate.
-- examples/short_anime_mp4.rpr — an original two-scene anime production request (“The Paper Lantern”) with a locked character, shot direction, keyframes, controlled motion, VFX, grade, sound prompts and MP4 delivery.
-- tests/test_dind_federation.rpr and extended tests/test_dind_studio.rpr — registry, dispatch, approval, receipt and release-gate fixtures.
-- The stable dind_studio.rpr facade also exposes the existing Reaper AI Video Engine 4.1 prompt-to-video, provider upload/poll/fetch/cancel, NLE edit-plan, delivery-plan and rendered-clip validation APIs.
-
-### Subsystem roles and maturity
-
-| Repository | Production responsibility | Verified boundary |
-|---|---|---|
-| Reaper | Sole DIND application/control language, ImageForge and workflow orchestration | General network/async effects still require explicit host adapters |
-| DAK | Duck OS host boundary, read-only inventory and future process/artifact integration | Existing Reaper bridge is a read-only hardware snapshot audit, not a GPU job executor |
-| Pytyliki | Bounded processor/resource diagnostics and checked native math | CPU measurements are not GPU inference capability |
-| Potreby | Optional fighter sprite, atlas and combat-pose references | Not a general-purpose video renderer; authored clip coverage is incomplete |
-| Kungen | Optional authored movement/choreography references | Reference material only; no motion-capture claim |
-| Kaskad | Exact finite calculations and reproducible evidence | Computation is not a mathematical proof |
-| VentuSample | Offline audio generation, DSP, mixing and PCM export | Requires a qualified Reaper-facing host adapter for DIND use |
-| OPlague | Read-only inspection of installed tools/packages and provenance | No package/device installation or mutation |
-| SAM | CI/PR admission and auditable release policy | Not a frame scheduler or media renderer |
-
-The registry reports capability maturity explicitly. Proposed std.* names remain contract identifiers until actual Reaper resolver/runtime adapters are implemented and tested.
-
-### Delivery and dispatch
-
-The default master profile is MP4 with H.264 High, yuv420p, CRF 18/slow, AAC stereo at 48 kHz/320 kbps, and fast-start metadata. The requested profile is passed to the host; the actual encoded stream must be independently inspected.
-
-The short-anime example routes still-image model sheets/keyframes through Reaper ImageForge (reaper.imageforge.local.v1), motion/video chunks through local ComfyUI (comfyui.local.server.v1), audio asset/mix jobs through the VentuSample adapter contract, and timeline assembly/encode/mux through the DIND media host. The existing AI Video Engine 4.1 NLE planner supplies ordered clip placements and the H.264 delivery-plan metadata to the assembly/encode work orders.
-
-
-The Reaper execution manifest requires:
-- a dind.host_adapter_manifest.v1 adapter using protocol dind.host.v1;
-- explicit provider IDs and exact capabilities for every work order;
-- matching human approval keys for every job marked as requiring approval;
-- deterministic idempotency keys and explicit chunk/inbetween dependencies.
-
-A successful dind.job_receipt.v1 must identify the exact job/capability, adapter and executor versions, evidence URI, artifact URI/media type, positive size and SHA-256 digest. Final dind.master_evidence.v1 must prove the actual MP4 metadata, exact storyboard frame count, QC report, encoder provenance, decode/audio-sync/continuity, temporal identity, watermark, loudness and true-peak checks, with zero missing or black frames. Publication remains manual.
-
-### Run the Reaper acceptance fixtures
-
-From the DIND repository root, with the Reaper runtime installed:
-
-~~~sh
-python -m reaper --check dind_studio.rpr
-python -m reaper --check src/dind_federation.rpr
-python -m reaper --check src/dind_execution.rpr
-python -m reaper tests/test_dind_studio.rpr
-python -m reaper tests/test_dind_federation.rpr
-python -m reaper examples/short_anime_mp4.rpr
-~~~
-
-The short-anime example intentionally has no approved job keys and therefore stays blocked before submission. It creates a production plan, not a fake MP4.
-
-### Required deployment components
-
-This source release does not include foundation-model weights, a production ComfyUI workflow graph, GPU drivers, a running inference service, a DAK GPU/process executor or a qualified VentuSample host adapter. The Reaper modules do not perform network calls, GPU inference, filesystem writes, compositing, audio DSP or MP4 encoding. Those real mechanisms must be installed, configured, permissioned and pinned by the DIND Host Adapter. Until it returns byte-verified media and passing QC evidence, the project is not a completed film.
+See [Real Models & GPU Setup](docs/REAL_MODELS_GPU_SETUP.md) and the machine-readable [hybrid model registry](config/hybrid_model_registry.v1.json). The GPU preflight checks model files, SHA-256 fingerprints, NVIDIA visibility, ComfyUI API health, API workflow bindings and the VentuSample master before rendering.

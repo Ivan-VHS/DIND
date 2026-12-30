@@ -3,7 +3,7 @@
 export craft package_manifest() {
     yield {
         "name": "DIND AI Video Engine",
-        "version": "4.1.0",
+        "version": "4.2.0",
         "language": "Reaper .rpr",
         "entrypoint": "dind_main.rpr",
         "source_modules": [
@@ -24,6 +24,8 @@ export craft package_manifest() {
             "dind_generation.rpr",
             "dind_nle.rpr",
             "dind_main.rpr",
+            "../dind_hybrid_anime.rpr",
+            "../dind_hybrid_production.rpr",
             "dind_video_nle.rpr",
             "dind_vfx_cgi.rpr",
             "optics_profiles.rpr"
@@ -32,6 +34,6 @@ export craft package_manifest() {
         "generic_provider_adapters": true,
         "prompt_to_storyboard": "host_action_contract",
         "verified_runtime_execution": false,
-        "audio_generation": "not_included"
+        "audio_generation": "VentuSample_owned_audio_plan"
     }
 }
