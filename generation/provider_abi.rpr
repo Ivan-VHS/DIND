@@ -38,47 +38,95 @@ export craft provider_is_qualified(providers, provider_id) {
 }
 
 
+# Capability names are data, not separate code paths.
+export craft capability_registry() {
+    yield [
+        ["video.text_to_video", ["text-to-video", "script-to-video"]],
+        ["video.image_to_video", ["image-to-video", "reference-guided"]],
+        ["video.video_to_video", ["video-to-video"]],
+        ["animation.frame_generation", ["frame-animation"]],
+        ["animation.keyframe_generation", ["keyframe-animation"]],
+        ["audio.generation", ["audio-generation"]]
+    ]
+}
+
+# Stage 1: resolve aliases to one canonical capability identifier.
+export craft resolve_capability(requested) {
+    when kind(requested) != "text" { yield ["error", "capability-must-be-text"] }
+    make registry := capability_registry()
+    each descriptor in registry {
+        when descriptor[0] == requested or contains(descriptor[1], requested) {
+            yield ["resolved", descriptor[0]]
+        }
+    }
+    yield ["resolved", requested]
+}
+
+# Stage 2: construct a side-effect-free capability evaluation plan.
+export craft plan_capability(providers, provider_id, requested) {
+    when kind(providers) != "list" or kind(requested) != "text" or kind(provider_id) != "text" {
+        yield ["error", "invalid-capability-query"]
+    }
+    make capability := resolve_capability(requested)
+    when capability[0] != "resolved" { yield capability }
+    yield ["plan", providers, provider_id, requested, capability[1]]
+}
+
+# Stage 3: evaluate the plan against qualified provider manifests.
+export craft execute_capability(execution_plan) {
+    when kind(execution_plan) != "list" or size(execution_plan) != 5 or execution_plan[0] != "plan" {
+        yield false
+    }
+    make providers := execution_plan[1]
+    make provider_id := execution_plan[2]
+    make requested := execution_plan[3]
+    make canonical := execution_plan[4]
+    vary supported := false
+    each provider in providers {
+        when not provider_manifest_valid(provider) { yield false }
+        when provider[6] == "qualified" and (provider_id == "" or provider[1] == provider_id) {
+            each capability in provider[7] {
+                when capability == requested or capability == canonical { change supported := true }
+            }
+        }
+    }
+    yield supported
+}
+
+# Stage 4: publish the pure capability decision.
+export craft commit_capability(result) { yield result }
+
+# Compatibility facades retained for generation/orchestrator.rpr callers.
 export craft provider_capability_alias(requested) {
-    when requested == "text-to-video" or requested == "script-to-video" { yield "video.text_to_video" }
-    when requested == "image-to-video" or requested == "reference-guided" { yield "video.image_to_video" }
-    when requested == "video-to-video" { yield "video.video_to_video" }
-    when requested == "frame-animation" { yield "animation.frame_generation" }
-    when requested == "keyframe-animation" { yield "animation.keyframe_generation" }
-    when requested == "audio-generation" { yield "audio.generation" }
+    make resolved := resolve_capability(requested)
+    when resolved[0] == "resolved" { yield resolved[1] }
     yield requested
 }
 
-export craft provider_supports(providers, provider_id, capability_name) {
-    when kind(providers) != "list" or kind(provider_id) != "text" or kind(capability_name) != "text" { yield false }
-    vary supported := false
-    make equivalent := provider_capability_alias(capability_name)
+export craft provider_is_qualified(providers, provider_id) {
+    when kind(providers) != "list" or kind(provider_id) != "text" { yield false }
+    vary qualified := false
     each provider in providers {
         when not provider_manifest_valid(provider) { yield false }
-        when provider[1] == provider_id and provider[6] == "qualified" {
-            each capability in provider[7] {
-                when capability == capability_name or capability == equivalent { change supported := true }
-            }
-        }
+        when provider[1] == provider_id and provider[6] == "qualified" { change qualified := true }
     }
-    yield supported
+    yield qualified
 }
 
+export craft provider_supports(providers, provider_id, capability_name) {
+    make planned := plan_capability(providers, provider_id, capability_name)
+    when planned[0] != "plan" { yield false }
+    yield commit_capability(execute_capability(planned))
+}
 
 export craft provider_any_supports(providers, capability_name) {
-    when kind(providers) != "list" or kind(capability_name) != "text" { yield false }
-    make equivalent := provider_capability_alias(capability_name)
-    vary supported := false
-    each provider in providers {
-        when not provider_manifest_valid(provider) { yield false }
-        when provider[6] == "qualified" {
-            each capability in provider[7] {
-                when capability == capability_name or capability == equivalent { change supported := true }
-            }
-        }
-    }
-    yield supported
+    make planned := plan_capability(providers, "", capability_name)
+    when planned[0] != "plan" { yield false }
+    yield commit_capability(execute_capability(planned))
 }
 
 export craft provider_dispatch_gate() {
     yield ["backend-required", "A credential-safe local or HTTPS host adapter must implement dispatch, polling, cancellation, retries and output transfer."]
 }
+
+emit "DIND_PROVIDER_CAPABILITY_REGISTRY_READY"

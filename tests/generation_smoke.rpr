@@ -109,6 +109,11 @@ export craft run_generation_smoke() {
     assert(provider.provider_manifest_valid(audio_provider), "credential-reference audio provider manifest must pass")
     assert(provider.provider_is_qualified(providers, "provider-test"), "qualified video provider must be recognized")
     assert(provider.provider_any_supports(providers, "audio-generation"), "audio capability may be supplied by a separate provider")
+    assert(provider.provider_capability_alias("script-to-video") == "video.text_to_video", "script alias resolves to canonical capability")
+    assert(provider.provider_capability_alias("reference-guided") == "video.image_to_video", "reference alias resolves to canonical capability")
+    assert(provider.provider_supports(providers, "provider-test", "script-to-video"), "provider registry matches declared capability alias")
+    assert(not provider.provider_supports(providers, "provider-audio", "script-to-video"), "capability mismatch remains denied")
+    assert(not provider.provider_any_supports([], "audio-generation"), "empty provider registry fails closed")
 
     make preflight := orchestrator.generation_preflight(video_brief, story_plan, shots, models, providers, audio_plan, "")
     assert(preflight[0] == "ok", "complete prompt-to-video preflight must pass")

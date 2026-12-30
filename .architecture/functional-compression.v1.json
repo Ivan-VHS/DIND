@@ -1,0 +1,115 @@
+{
+  "schema": "ivhs.functional-compression.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/DIND",
+  "status": "target-contract-added; source-refactor-pending-callgraph-and-parity-audit",
+  "goal": "Expose exactly four orchestration mechanisms while preserving specialized leaf handlers and all current behavior.",
+  "api_contract": {
+    "resolve": "resolve(input, context) -> ResolvedInput | Diagnostic",
+    "plan": "plan(resolved, operation, budget) -> ExecutionPlan | Diagnostic",
+    "execute": "execute(plan, backend) -> ExecutionResult | Diagnostic",
+    "commit": "commit(result, target, telemetry) -> CommitReceipt | Diagnostic"
+  },
+  "mechanisms": [
+    {
+      "id": "resolve",
+      "api": "resolve(input, context)",
+      "responsibility": "Нормализовать creative brief, story/shot plan, assets, media metadata, models/providers, audio and render settings.",
+      "absorbs": [
+        "brief validation",
+        "prompt normalization",
+        "asset/media ingest",
+        "provider capability lookup",
+        "profile resolution"
+      ],
+      "owner_paths": [
+        "generation/",
+        "media/",
+        "project/",
+        "render/settings.rpr",
+        "core/"
+      ]
+    },
+    {
+      "id": "plan",
+      "api": "plan(input, context)",
+      "responsibility": "Построить shot/storyboard timeline, temporal plan, provider route, compositing/animation graph and render queue within budgets.",
+      "absorbs": [
+        "story/shot planning",
+        "model routing",
+        "audio/subtitle planning",
+        "scene graph",
+        "render scheduling",
+        "quality gates"
+      ],
+      "owner_paths": [
+        "generation/",
+        "animation/",
+        "compositing/",
+        "pipeline/",
+        "render/",
+        "src/ai_video_v4/"
+      ]
+    },
+    {
+      "id": "execute",
+      "api": "execute(input, context)",
+      "responsibility": "Выполнить provider calls and host adapter work, animation/compositing, frame/render passes and media transforms through explicit backends.",
+      "absorbs": [
+        "video/image generation",
+        "drawing/rig/interpolation",
+        "layer/mask/color compositing",
+        "temporal QC",
+        "render passes"
+      ],
+      "owner_paths": [
+        "generation/providers.rpr",
+        "generation/host_bridge.rpr",
+        "animation/",
+        "compositing/",
+        "render/",
+        "src/ai_video_v4/"
+      ]
+    },
+    {
+      "id": "commit",
+      "api": "commit(input, context)",
+      "responsibility": "Собрать export/package, manifests, timecodes, audio/subtitle outputs, validation receipt and reproducibility evidence.",
+      "absorbs": [
+        "render/export",
+        "package assembly",
+        "delivery",
+        "metadata/timecode write",
+        "QC receipt",
+        "telemetry"
+      ],
+      "owner_paths": [
+        "pipeline/delivery.rpr",
+        "generation/output.rpr",
+        "render/export.rpr",
+        "docs/",
+        "tests/"
+      ]
+    }
+  ],
+  "guards": [
+    "Generation provider selection and actual provider execution are separate stages.",
+    "Render queue planning is bounded and does not start jobs before commit/dispatch.",
+    "Media paths and archives obey security/path policy; no unsafe extraction.",
+    "Temporal QC, output validation and delivery receipt must remain observable separately."
+  ],
+  "migration_sequence": [
+    "Inventory exported functions and actual callers; classify wrappers, configuration data and leaf algorithms.",
+    "Move repeated formats, presets, thresholds, units and profiles into typed declarative registries.",
+    "Route public operations through the four orchestration mechanisms; retain domain-specific handlers behind them.",
+    "Add old/new parity tests for success, boundary, failure, determinism and compatibility cases.",
+    "Remove duplicate public implementations only after zero-caller proof and passing CI."
+  ],
+  "acceptance": [
+    "There are four public orchestration entry points; internal leaf handlers may be numerous and specialized.",
+    "No mode-flag mega-function, 300-line branch or generic untyped argument bag is introduced.",
+    "Existing API/ABI, serialized forms, identifiers and user-visible behavior are preserved.",
+    "Planning is deterministic and side-effect-free unless the domain explicitly defines a later commit stage.",
+    "Tests and CI validate each stage independently."
+  ]
+}
