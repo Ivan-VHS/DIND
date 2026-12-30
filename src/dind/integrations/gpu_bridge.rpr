@@ -25,7 +25,7 @@ export craft gpu_device_admission(device, mode) {
 export craft oplague_snapshot_valid(snapshot, trusted_digest_verified) {
     when kind(snapshot) != "list" or size(snapshot) != 10 or trusted_digest_verified != true { yield false }
     when snapshot[0] != DIND_OPLAGE_SCHEMA or kind(snapshot[1]) != "text" or size(snapshot[1]) == 0 { yield false }
-    when kind(snapshot[2]) != "text" or snapshot[3] != "nvidia-smi" or snapshot[4] != "read_only" { yield false }
+    when kind(snapshot[2]) != "text" or not contains(["nvidia-smi", "amd-smi"], snapshot[3]) or snapshot[4] != "read_only" { yield false }
     when kind(snapshot[5]) != "boolean" or kind(snapshot[6]) != "text" or snapshot[7] != false or snapshot[8] != true { yield false }
     when kind(snapshot[9]) != "list" or size(snapshot[9]) > 16 { yield false }
     when snapshot[5] == true and (snapshot[6] != "" or size(snapshot[9]) == 0) { yield false }

@@ -35,7 +35,7 @@ proof film допустим для некоммерческого использ
 
 ## GPU и диски
 
-Для первого production-профиля используй NVIDIA GPU с CUDA и локальной ComfyUI.
+Для первого production-профиля предпочтительна NVIDIA GPU с CUDA и локальной ComfyUI. AMD GPU с ROCm/HIP также допустимы, когда используемые версии ComfyUI, PyTorch и custom nodes явно поддерживают выбранную AMD GPU; проверь доступную VRAM через `amd-smi` и выполни отдельный короткий smoke render. CUDA и HIP не считаются взаимозаменяемыми runtime.
 Registry рекомендует около 48 GiB VRAM как инженерную цель, а не как гарантированный
 vendor minimum. Перед длинным рендером сделай smoke render на одном коротком shot;
 зафиксируй реальное пиковое использование VRAM и время на кадр. Храни модели на быстром
