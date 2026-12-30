@@ -1,8 +1,22 @@
-# DIND AI Video Studio v4.2.
-# Reaper owns every application-level plan, validation rule and production job.
-# Provider inference and native media execution remain explicit host capabilities.
-
-import "../../integrations/peer_fabric.rpr" as peer_fabric
+# DIND — application-facing Reaper API.
+import "dind_contracts.rpr" as contracts
+import "dind_styles.rpr" as styles
+import "dind_prompts.rpr" as prompts
+import "dind_storyboard.rpr" as storyboard
+import "dind_animation.rpr" as animation
+import "dind_provider.rpr" as providers
+import "dind_generation.rpr" as generation
+import "dind_nle.rpr" as nle
+import "dind_quality.rpr" as quality
+import "dind_optics.rpr" as optics
+import "dind_manifest.rpr" as manifest
+import "dind_temporal.rpr" as temporal
+import "dind_anime_keying.rpr" as anime_keying
+import "dind_compositing.rpr" as compositing
+import "dind_anatomy.rpr" as anatomy
+import "dind_director.rpr" as director
+import "../ai_image_v1/dind_imageforge.rpr" as imageforge
+import "../ai_image_v1/dind_visual_intelligence.rpr" as visual
 
 export craft studio_version() {
     yield "DIND AI Video Studio 4.2.0 — Reaper Production"
@@ -483,4 +497,30 @@ export craft validate_rendered_clip(expected, result) {
 
 export craft advanced_dispatch_state() {
     yield ["qualified-host-required", "DIND uses Reaper for application logic. A real video inference provider, qualified DAK backend, VentuSample adapter, sandboxed media host and verified credentials are prerequisites for dispatch."]
+}
+
+
+# Director-aware Visual Intelligence API shared with DIND Studio.
+export craft visual_intelligence_contract() {
+    yield visual["visual_intelligence_contract"]()
+}
+
+export craft compose_visual_prompt(shot, character_lock, profile) {
+    yield visual["compose_visual_prompt"](shot, character_lock, profile)
+}
+
+export craft build_visual_keyframe_job(project_id, project, shot, keyframe, character_lock, profile, model_id, approval_id) {
+    yield visual["build_visual_keyframe_job"](project_id, project, shot, keyframe, character_lock, profile, model_id, approval_id)
+}
+
+export craft evaluate_visual_quality(report) {
+    yield visual["evaluate_visual_quality"](report)
+}
+
+export craft build_visual_repair_plan(project_id, shot_id, report, approval_id) {
+    yield visual["build_visual_repair_plan"](project_id, shot_id, report, approval_id)
+}
+
+export craft build_visual_feedback_event(project_id, asset_id, model_id, seed, prompt, disposition, score, tags) {
+    yield visual["build_visual_feedback_event"](project_id, asset_id, model_id, seed, prompt, disposition, score, tags)
 }

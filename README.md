@@ -6,13 +6,11 @@ DIND Studio is a local-first video-editing and animation-workbench foundation. T
 
 ## Included in v0.1.1
 
-- Local video, audio and image import.
-- Multi-track timeline with clip placement, move and split operations.
-- Playback preview and transform inspector.
-- Keyframes for position, scale, rotation and opacity, with linear and hold interpolation.
-- Local project persistence and the `.dind` project format.
-- Browser-based WebM export via Canvas and MediaRecorder.
-- Updated Mora-inspired visual system, responsive layout and design-system notes.
+## Visual intelligence v1
+
+DIND now exposes a director-aware Reaper module for structured art direction, character-locked keyframe prompts, deterministic frame seeds, visual quality gates, bounded repair plans and curated feedback events. See [Visual Intelligence v1](docs/VISUAL_INTELLIGENCE_V1.md). Quality reports still require a configured vision-QC provider or human review; feedback does not silently retrain model weights.
+
+## Production pipeline
 
 ## Honest capability boundary
 
