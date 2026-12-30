@@ -1,0 +1,52 @@
+name: DIND Reaper validation
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out DIND
+        uses: actions/checkout@v4
+
+      - name: Check out Reaper toolchain
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: Reaper
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: Reaper/pyproject.toml
+
+      - name: Install Reaper reference runtime
+        run: python -m pip install --upgrade pip && python -m pip install -e ./Reaper
+
+      - name: Check every DIND Reaper source module
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r source; do
+            echo "::group::Reaper check: ${source}"
+            python -m reaper --check "${source}"
+            echo "::endgroup::"
+          done < <(find src tests ui -type f -name '*.rpr' -print | sort)
+          python -m reaper --check main.rpr
+
+      - name: Run DIND Reaper conformance suite
+        run: python -m reaper tests/dind_conformance.rpr
