@@ -12,7 +12,8 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
+#include <cstdint>
+#include <initializer_list>
 
 namespace dind {
 namespace {
@@ -78,6 +79,25 @@ QJsonObject toJson(const Project& project)
 
 constexpr qint64 kMaxExactJsonInteger = INT64_C(9007199254740991);
 constexpr qint64 kMaxProjectDocumentBytes = 32 * 1024 * 1024;
+
+
+bool onlyKeys(
+    const QJsonObject& object,
+    std::initializer_list<const char*> allowed,
+    const QString& field,
+    QString* error)
+{
+    QSet<QString> accepted;
+    for (const char* key : allowed) accepted.insert(QString::fromLatin1(key));
+    for (auto it = object.constBegin(); it != object.constEnd(); ++it) {
+        if (!accepted.contains(it.key())) {
+            setError(error, QStringLiteral("Field '%1.%2' is not supported by this schema version.")
+                .arg(field, it.key()));
+            return false;
+        }
+    }
+    return true;
+}
 
 bool requiredString(
     const QJsonObject& object,
@@ -344,9 +364,16 @@ bool ProjectDocument::load(const QString& path, Project* project, QString* error
     }
 
     const QJsonObject root = document.object();
+    if (!onlyKeys(root,
+            {"schemaVersion", "name", "width", "height", "frameRate",
+             "assets", "tracks", "clips"},
+            QStringLiteral("project"), error)) {
+        return false;
+    }
     qint64 schemaVersion = 0;
     if (!requiredInteger(root, QStringLiteral("schemaVersion"),
-                         SchemaVersion, SchemaVersion, &schemaVersion, error)) {
+                         SchemaVersion, SchemaVersion, &schemaVersion, error) ||
+        schemaVersion != SchemaVersion) {
         return false;
     }
 
@@ -376,7 +403,8 @@ bool ProjectDocument::load(const QString& path, Project* project, QString* error
     for (qsizetype index = 0; index < assetValues.size(); ++index) {
         QJsonObject object;
         const QString field = QStringLiteral("assets[%1]").arg(index);
-        if (!requiredObject(assetValues.at(index), field, &object, error)) return false;
+        if (!requiredObject(assetValues.at(index), field, &object, error) ||
+            !onlyKeys(object, {"id", "path", "kind", "durationMs"}, field, error)) return false;
 
         QString id;
         QString mediaPath;
@@ -400,7 +428,8 @@ bool ProjectDocument::load(const QString& path, Project* project, QString* error
     for (qsizetype index = 0; index < trackValues.size(); ++index) {
         QJsonObject object;
         const QString field = QStringLiteral("tracks[%1]").arg(index);
-        if (!requiredObject(trackValues.at(index), field, &object, error)) return false;
+        if (!requiredObject(trackValues.at(index), field, &object, error) ||
+            !onlyKeys(object, {"id", "name", "kind", "muted", "locked"}, field, error)) return false;
 
         QString id;
         QString name;
@@ -420,7 +449,8 @@ bool ProjectDocument::load(const QString& path, Project* project, QString* error
     for (qsizetype index = 0; index < clipValues.size(); ++index) {
         QJsonObject object;
         const QString field = QStringLiteral("clips[%1]").arg(index);
-        if (!requiredObject(clipValues.at(index), field, &object, error)) return false;
+        if (!requiredObject(clipValues.at(index), field, &object, error) ||
+            !onlyKeys(object, {"id", "assetId", "trackId", "positionMs", "durationMs"}, field, error)) return false;
 
         QString id;
         QString assetId;
