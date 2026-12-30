@@ -1,70 +1,37 @@
-# Production gates
+# DIND production gates
 
-DIND is not production-ready yet. A checkbox is completed only after implementation, positive/negative/boundary tests, integration evidence and reproducible target results exist.
+## Current source-level delivery
 
-## Gate 1 — authoring data and edit model
+The .rpr implementation establishes the application's data and policy core: project contracts, exact frame-time calculations, media references, timeline integrity, animation exposure/keyframe validation, acyclic compositing dependencies, export-profile checks, task lifecycle and delivery preflight.
 
-- [x] Versioned project v2, track, asset and shot records
-- [x] Rational frame-rate contract
-- [x] Frame-based clip ranges, visibility, move and trim operations
-- [x] Scalar keyframes and hold/linear/smooth interpolation
-- [x] Anime exposure sheets with genga/douga/cleanup/paint roles
-- [x] Virtual camera records and deterministic path sampling
-- [x] Helios/Industar optical-profile metadata
-- [x] Numeric joint-range and rig guardrails
-- [x] Compositing-layer descriptor validation
-- [x] Deterministic 2D constant-gravity point-particle evaluation
-- [x] Editorial audio-track and cue metadata
-- [x] Render-profile metadata validation only
-- [ ] Persistent project save/load with atomic replacement
-- [ ] Schema migrations, undo/redo and recovery journal
+A successful source check means that the Reaper program and its modeled data pass the implemented rules. It does not mean that source media has been decoded, a frame has been drawn, a GPU kernel has run, audio has been mixed, or a master file has been written.
 
-## Gate 2 — media ingest and playback
+## Required host capabilities
 
-- [ ] File chooser and capability-gated filesystem access
-- [ ] Container/codec probing with explicit unsupported-format diagnostics
-- [ ] Real audio/video demux and decode
-- [ ] Proxy generation and relinking
-- [ ] Frame cache, scrubbing and dropped-frame telemetry
-- [ ] Audio waveform, synchronized playback and preview output
+| Area | Host capability still required | Evidence required before marking complete |
+|---|---|---|
+| Interactive studio | Window/event/input/render backend | Launchable application, keyboard/focus/accessibility tests and real screenshots |
+| Media ingest | Filesystem permission, demuxer and decoders | Real media fixtures, metadata probing and decode tests |
+| Timeline playback | Clock, audio/video scheduling and frame cache | Measured playback stability, seek accuracy and A/V sync |
+| 2D animation | Drawing surface, tablet input, cels and exposure storage | Pencil test, onion skin, frame stepping and saved project round-trip |
+| 3D/CGI | Scene representation, geometry, materials, renderer and asset IO | Known-scene reference renders and numerical comparisons |
+| Compositing/VFX | Pixel buffers, masks, tracking, keying and node evaluator | Image-difference tests for each operator and graph execution |
+| Color/DI | Color transforms, LUT parser, HDR display path and scopes | ACES/Rec.709 reference charts and calibrated-display review |
+| Audio | Decode, DSP, mixer, loudness and sample-accurate export | EBU R128/true-peak and sync fixtures |
+| Mastering | ProRes/DNxHR/H.264/H.265/EXR encoders | Reopenable masters, metadata validation and playback on independent decoders |
+| Render farm | Worker transport, persistent queue and artifact storage | Retry, resume, checksum, failure-isolation and throughput tests |
 
-## Gate 3 — editing workspace
+## Release acceptance
 
-- [ ] Interactive desktop shell, viewer, timeline, media bin and inspectors
-- [ ] Multitrack ripple/roll/slip/slide operations
-- [ ] Graph editor, onion skin and exposure-sheet UI
-- [ ] Storyboard, shot list and sequence/scene management UI
-- [ ] Accessibility, keyboard maps, autosave and crash recovery
+A production release must not be declared until all of the following are evidenced:
 
-## Gate 4 — picture, color and sound
+1. Reaper source checks and the DIND .rpr conformance fixture pass on the supported Reaper runtime.
+2. Project, clip, exposure, keyframe and graph fixtures include positive, negative, boundary and malformed cases.
+3. A real host renderer executes a render job and writes a verifiable output artifact.
+4. Exported video/audio masters reopen successfully in at least two independent readers.
+5. 4K and 8K workloads have recorded memory, frame-time, thermal and crash-recovery measurements.
+6. Color and audio outputs pass independent reference checks.
+7. The interactive application passes accessibility, DPI, keyboard, recovery and long-session tests.
+8. The exact release commit and its CI evidence are recorded.
 
-- [ ] Pixel compositor with alpha/premultiplication and linear-light semantics
-- [ ] Masks, chroma/luma keying, tracking, stabilization and optical flow
-- [ ] Color-managed processing with ACES conformance tests
-- [ ] HDR metadata, output transforms and display validation
-- [ ] 10/16-bit processing without unintended quantization
-- [ ] PCM audio playback, mixing, automation, meters and loudness analysis
-
-## Gate 5 — animation, simulation and CGI
-
-- [ ] Character asset and rig import/export
-- [ ] Image-based anatomy/pose validation and consistent character review
-- [ ] 2D/3D hybrid render graph, cel/NPR shaders and line rendering
-- [ ] Particle, fluid, cloth, hair and rigid-body solvers
-- [ ] 3D scene graph, materials, lighting, virtual camera and path tracing
-- [ ] AOV generation and multilayer compositing
-- [ ] Genga/douga production tools and frame review
-
-## Gate 6 — render and delivery
-
-- [ ] Real render scheduler, cancellation and resumable jobs
-- [ ] Rendered-frame output, checksums and deterministic manifests
-- [ ] Image-sequence and video encoders
-- [ ] Color/HDR and audio/video sync validation
-- [ ] 4K/8K performance and memory benchmarks on named hardware
-- [ ] Crash, corruption, long-project and malformed-media tests
-- [ ] Reproducible installers, signing, release notes and support policy
-
-## Release rule
-
-A metadata field, preset catalog, capability row, parser acceptance or green documentation check is not evidence that a decoder, compositor, simulator, CGI renderer, color transform, audio engine or encoder works.
+Until those gates pass, capabilities that depend on absent host services remain planned/integration-required, not implemented.

@@ -1,46 +1,84 @@
-# Production pipeline contract and capability ledger.
-export craft dind_pipeline_stages() {
-    yield [
-        ["project-and-timeline", "implemented", "DIND/Reaper", "project, clip and frame contracts"],
-        ["anime-exposure-sheet", "implemented", "DIND/Reaper", "genga, douga and exposure timing records"],
-        ["keyframe-curves", "implemented", "DIND/Reaper", "scalar curves and camera-path sampling"],
-        ["optics-catalog", "implemented", "DIND/Reaper", "lens metadata presets only"],
-        ["rig-guardrails", "implemented", "DIND/Reaper", "numeric joint-limit validation only"],
-        ["composite-stack", "implemented", "DIND/Reaper", "layer and blend metadata validation"],
-        ["point-particle-kinematics", "implemented", "DIND/Reaper", "deterministic 2D constant-gravity point motion"],
-        ["audio-cue-model", "implemented", "DIND/Reaper", "track and clip metadata only"],
-        ["media-probe-decode", "planned", "host-media-service", "container probing and media decoding"],
-        ["desktop-editor", "planned", "DIND/Reaper plus UI host", "viewer, bin, timeline and panels"],
-        ["pixel-compositor", "planned", "GPU host-service", "real image compositing and masks"],
-        ["color-management", "planned", "color host-service", "ACES transforms, HDR and display output"],
-        ["advanced-simulation", "planned", "simulation host-service", "cloth, fluids, rigid bodies and hair"],
-        ["cgi-renderer", "planned", "GPU renderer", "3D scene, materials, path tracing and AOV output"],
-        ["audio-engine", "planned", "audio host-service", "PCM playback, mixing, sync and DSP"],
-        ["video-encoder", "planned", "codec host-service", "video and image-sequence encoding"]
-    ]
-}
-export craft dind_pipeline_validate() {
-    make stages := dind_pipeline_stages()
-    vary identifiers := []
-    each stage in stages {
-        when kind(stage) != "list" or size(stage) != 4 { yield false }
-        when not contains(["implemented", "planned"], stage[1]) { yield false }
-        change identifiers := push(identifiers, stage[0])
+# DIND Production Pipeline v1 — explicit task and delivery gates.
+import "core.rpr" as core
+
+export craft dind_task_transition_allowed(current_state, next_state) {
+    when not core["dind_nonempty_text"](current_state, 32) or
+         not core["dind_nonempty_text"](next_state, 32) {
+        yield false
     }
-    yield size(unique(identifiers)) == size(identifiers)
+    when current_state == "backlog" {
+        yield next_state == "ready" or next_state == "blocked"
+    }
+    when current_state == "ready" {
+        yield next_state == "in_progress" or next_state == "blocked"
+    }
+    when current_state == "in_progress" {
+        yield next_state == "review" or next_state == "blocked" or next_state == "ready"
+    }
+    when current_state == "review" {
+        yield next_state == "in_progress" or next_state == "approved" or next_state == "blocked"
+    }
+    when current_state == "approved" {
+        yield next_state == "done" or next_state == "review"
+    }
+    when current_state == "blocked" {
+        yield next_state == "ready" or next_state == "in_progress"
+    }
+    yield false
 }
-export craft dind_pipeline_all_production_ready() {
-    when not dind_pipeline_validate() { yield false }
-    each stage in dind_pipeline_stages() { when stage[1] != "implemented" { yield false } }
-    yield true
+
+export craft dind_task_transition(task, next_state) {
+    when not core["dind_has_fields"](task, ["id", "title", "state", "revision"]) {
+        yield {accepted: false, code: "DIND_TASK_INVALID"}
+    }
+    when not core["dind_identifier_valid"](task.id) or
+         not core["dind_nonempty_text"](task.title, 200) {
+        yield {accepted: false, code: "DIND_TASK_INVALID"}
+    }
+    when not core["dind_integer_between"](task.revision, 0, 1000000000) {
+        yield {accepted: false, code: "DIND_TASK_REVISION_INVALID"}
+    }
+    when not dind_task_transition_allowed(task.state, next_state) {
+        yield {
+            accepted: false,
+            code: "DIND_TASK_TRANSITION_DENIED",
+            current_state: task.state,
+            requested_state: next_state
+        }
+    }
+    yield {
+        accepted: true,
+        code: "DIND_TASK_TRANSITION_VALID",
+        task_id: task.id,
+        previous_state: task.state,
+        next_state: next_state,
+        next_revision: task.revision + 1,
+        persisted: false
+    }
 }
-export craft dind_pipeline_implemented_count() {
-    vary count := 0
-    each stage in dind_pipeline_stages() { when stage[1] == "implemented" { change count := count + 1 } }
-    yield count
-}
-export craft dind_pipeline_planned_count() {
-    vary count := 0
-    each stage in dind_pipeline_stages() { when stage[1] == "planned" { change count := count + 1 } }
-    yield count
+
+export craft dind_delivery_preflight(checks) {
+    when kind(checks) != "map" {
+        yield {ready: false, code: "DIND_DELIVERY_CHECKS_INVALID", missing: []}
+    }
+    make required := [
+        "picture_locked", "animation_qc", "compositing_qc", "color_qc",
+        "audio_qc", "subtitles_qc", "media_online", "producer_approval"
+    ]
+    vary missing := []
+    each key in required {
+        when not has_key(checks, key) {
+            change missing := push(missing, key)
+        } otherwise {
+            when kind(get(checks, key, nothing)) != "boolean" or get(checks, key, false) != true {
+                change missing := push(missing, key)
+            }
+        }
+    }
+    yield {
+        ready: size(missing) == 0,
+        code: "DIND_DELIVERY_PREFLIGHT",
+        missing: missing,
+        dispatch: false
+    }
 }
