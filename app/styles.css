@@ -142,87 +142,62 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .timeline-tools .button { padding: 0 6px; }
 }
 
- 
-/* Sovereign Depth 2.2 — focused workspace refinements.
-   Shared tokens live in :root above; no second palette override block. */
-.topbar {
-  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),#101923;
-  box-shadow:0 9px 26px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.06);
-}
-.brand-mark {
-  border-radius:11px;
-  box-shadow:0 8px 22px rgba(255,110,139,.18),inset 0 1px rgba(255,255,255,.28);
-}
-.workspace { gap:12px; padding:12px; }
+
+/* Responsive workstation surfaces: preserve every panel without forcing horizontal scrolling. */
 .panel {
-  border-color:var(--line);
-  border-radius:15px;
-  background:linear-gradient(145deg,rgba(255,255,255,.05),transparent 45%),var(--panel);
-  box-shadow:0 18px 42px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.065);
+  border-radius: 12px;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .22), inset 0 1px rgba(255, 255, 255, .035);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
-.panel-heading { min-height:62px; padding:12px 16px; }
+.panel:hover {
+  border-color: #55554a;
+  box-shadow: 0 20px 46px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .045);
+}
+.panel-heading {
+  background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0));
+}
+.button, .icon-button, .text-button {
+  transition: transform 150ms ease, color 150ms ease, background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.button:not(:disabled):hover, .icon-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 7px 18px rgba(0, 0, 0, .24);
+}
+.button:not(:disabled):active, .icon-button:active {
+  transform: translateY(0) scale(.985);
+}
 .dropzone {
-  border-radius:13px;
-  border-color:rgba(255,110,139,.28);
-  background:linear-gradient(145deg,rgba(255,110,139,.07),transparent 65%),#101923;
-  transition:background 180ms,border-color 180ms,transform 180ms;
+  border-radius: 11px;
+  box-shadow: inset 0 1px rgba(255,255,255,.025), 0 8px 22px rgba(0,0,0,.16);
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
 }
-.dropzone.drag-over {
-  transform:scale(1.012);
-  border-color:var(--yellow);
-  box-shadow:0 0 0 4px rgba(255,110,139,.1),0 16px 32px rgba(0,0,0,.24);
+.media-item { border-radius: 8px; transition: background 140ms ease, border-color 140ms ease; }
+.field { min-height: 38px; border-radius: 7px; }
+
+@media (max-width: 1120px) {
+  .topbar { height: auto; min-height: 70px; flex-wrap: wrap; padding-block: 12px; gap: 12px; }
+  .top-actions { flex-wrap: wrap; }
+  .workspace { grid-template-columns: minmax(190px, .85fr) minmax(0, 1.15fr); }
+  .media-panel { grid-column: 1 / -1; min-height: 260px; max-height: 380px; }
+  .center-column { grid-column: 1; min-height: 0; }
+  .inspector-panel { grid-column: 2; min-height: 0; }
 }
-.media-item {
-  min-height:52px;
-  border-radius:9px;
-  transition:background 140ms,border-color 140ms,transform 140ms;
+@media (max-width: 760px) {
+  .topbar { align-items: flex-start; padding: 12px; }
+  .brand { min-width: 0; }
+  .project-title { order: 3; flex: 1 1 100%; min-width: 0; }
+  .project-title input { width: min(100%, 260px); min-width: 0; }
+  .top-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .top-actions .button { min-width: 0; padding-inline: 8px; }
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px; }
+  .media-panel, .center-column, .inspector-panel { grid-column: 1; min-height: 0; }
+  .media-panel { max-height: 360px; }
+  .media-list { max-height: 150px; }
+  .center-column { grid-template-rows: minmax(250px, 48vh) minmax(220px, auto); }
+  .viewer-panel { min-height: 250px; }
+  .inspector-panel { min-height: 340px; }
+  .statusbar { flex-wrap: wrap; justify-content: flex-start; padding: 8px 12px; gap: 7px 14px; }
 }
-.media-item:hover,.media-item.selected {
-  transform:translateX(2px);
-  border-color:rgba(255,110,139,.3);
-  background:#202B39;
-}
-.viewer-stage {
-  border:1px solid rgba(171,139,255,.25);
-  border-radius:12px;
-  background:radial-gradient(ellipse at 50% 40%,rgba(171,139,255,.08),transparent 56%),#05080D;
-  box-shadow:inset 0 0 52px rgba(0,0,0,.5),0 12px 28px rgba(0,0,0,.24);
-}
-.transport {
-  border-radius:12px;
-  background:linear-gradient(180deg,#253143,#151F2B);
-  box-shadow:0 9px 22px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.075);
-}
-.transport-button,.button,.icon-button { min-height:40px; border-radius:10px; }
-.clip-block {
-  border-radius:8px;
-  box-shadow:inset 0 1px rgba(255,255,255,.18),0 5px 12px rgba(0,0,0,.2);
-  transition:filter 140ms,box-shadow 140ms;
-}
-.clip-block:hover { filter:brightness(1.16); box-shadow:0 8px 18px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.2); }
-.clip-block.selected { outline:2px solid var(--yellow); outline-offset:2px; }
-.field { min-height:38px; border-radius:9px; }
-.statusbar { min-height:32px; background:#0B1118; }
-@media(max-width:760px) {
-  .workspace { display:flex; flex-direction:column; gap:10px; }
-  .media-panel,.inspector-panel { min-height:280px; max-height:390px; }
-  .center-column { grid-template-rows:minmax(250px,auto) minmax(230px,auto); }
-  .top-actions { max-width:100%; overflow-x:auto; flex-wrap:nowrap; padding-bottom:3px; }
-  .project-title { min-width:0; }
-  .project-title input { width:min(42vw,190px); }
-  .timeline-tools { flex-wrap:wrap; }
-  .timeline-scroll { max-width:100%; overflow:auto; }
-}
-@media(max-width:520px) {
-  .topbar { gap:8px; padding:10px; }
-  .brand { min-width:0; }
-  .brand small { display:none; }
-  .project-title { order:3; flex:1 1 100%; }
-  .top-actions { order:4; flex:1 1 100%; }
-  .viewer-meta { gap:5px; font-size:9px; }
-  .track-head { flex-basis:94px; width:94px; }
-  .statusbar { flex-wrap:wrap; padding:6px 10px; }
-}
-@media(prefers-reduced-motion:reduce) {
-  *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; animation-duration:.01ms!important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
