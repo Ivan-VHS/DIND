@@ -1,5 +1,8 @@
 # DIND: Reaper-Native AI Video and Animation Studio
 
+> **Shared style canon:** [Ivan-VHS / Infernal Systems](IVAN_VHS_STYLE_MANIFESTO.md) · [AI context](SYSTEM_CONTEXT.prompt)
+
+
 > A local-first production control plane that turns creative briefs into structured, reviewable work plans for video, animation and cinematic production.
 
 **English** · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
