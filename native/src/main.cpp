@@ -1,4 +1,5 @@
 #include "dind/project.hpp"
+#include "dind/animation_workspace.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -19,6 +20,7 @@
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QTableWidget>
+#include <QTabWidget>
 #include <QToolBar>
 #include <QUrl>
 #include <QUuid>
@@ -128,7 +130,11 @@ private:
         root->setStretchFactor(1, 6);
         root->setStretchFactor(2, 2);
         root->setSizes({270, 850, 300});
-        setCentralWidget(root);
+        auto* workspaces = new QTabWidget(this);
+        workspaces->setDocumentMode(true);
+        workspaces->addTab(root, QStringLiteral("Production"));
+        workspaces->addTab(new AnimationWorkspace(workspaces), QStringLiteral("Animation"));
+        setCentralWidget(workspaces);
 
         auto* status = new QStatusBar(this);
         status->showMessage(QStringLiteral("LOCAL SESSION · source media stays in its original folders"));
