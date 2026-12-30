@@ -10,6 +10,8 @@ DIND Studio is a Reaper-native production workspace. The application and workflo
 
 No committed application screenshot was found in the repository's top-level visual assets during this pass. The diagram below documents the workflow without pretending to be a screenshot.
 
+![DIND production pipeline diagram](DIND_PRODUCTION_FLOW.svg)
+
 ```mermaid
 flowchart LR
   A[Brief and references] --> B[Frame Workstation]
