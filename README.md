@@ -172,3 +172,7 @@ Checks timeline handoffs and host artifact receipts; audio DSP remains delegated
 ## Studio experience
 
 [Focused Viewer & Production Workbench v1](docs/FOCUSED_VIEWER_EXPERIENCE_V1.md) — viewer-first layout, contextual timeline/inspector behavior, truthful render/QC states and concrete interface copy.
+
+## Visual help and quick reference
+
+Open the [Visual Help Atlas](VISUAL_HELP_ATLAS.md) for a compact project overview, the relevant visual reference or screenshot, a workflow diagram, first steps, and troubleshooting links.
