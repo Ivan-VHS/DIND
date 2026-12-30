@@ -27,3 +27,7 @@ Run Reaper source and delivery-profile checks using the same pinned runtime and 
 
 ## Pull requests
 Describe the production workflow affected, contract changes, backward-compatibility impact, and exact validation performed. Remove credentials and private production material from fixtures and logs.
+
+## Shared Ivan-VHS style contract
+
+Apply the shared [Ivan-VHS / Infernal Systems Manifesto](IVAN_VHS_STYLE_MANIFESTO.md) and repository [AI context](SYSTEM_CONTEXT.prompt). This shared layer supplements, and never weakens, this repository's local architecture, safety, security, licensing, API/ABI, source-of-truth and verification requirements. Reuse existing capabilities before introducing new subsystems; keep side effects, resource limits and maturity evidence explicit; update tests and documentation with affected contracts.
