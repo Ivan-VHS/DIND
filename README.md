@@ -34,7 +34,22 @@ DIND owns the project format, Motion Studio UI, validation, keyframe evaluation,
 
 These are versioned integration contracts. A contract is not a claim that a bidirectional live adapter already exists. See [Motion Studio integration](docs/MOTION_STUDIO_INTEGRATION.md).
 
-## Existing DIND direction
+## Neural, audio and visual integration foundation
+
+The ecosystem inventory and initial routing layer are maintained in:
+
+- `integrations/neural/registry.v1.json` — neural runtimes, model interfaces, contracts and readiness boundaries.
+- `integrations/audio/capability-map.v1.json` — VentuSample, audio-domain adapters and system audio ownership.
+- `integrations/visual/capability-map.v1.json` — procedural graphics, sprite animation, vision utilities and frame contracts.
+- `integrations/video/pipeline-map.v1.json` — DIND timeline/render boundaries and missing native video backends.
+- `integrations/dind_media_hub.rpr` — Reaper-language admission and routing policy.
+- `tests/dind_media_hub.rpr` — executable policy fixtures.
+
+These files catalog peer capabilities; they do not imply that external engines, model weights, device drivers or codecs have been copied into DIND or are already executable inside the studio. Neural execution is local/offline by default, and unverified or contract-only backends are rejected.
+
+See [the ecosystem integration matrix](docs/INTEGRATION_MATRIX.md) for source ownership, status and remaining work.
+
+## Repository
 
 The subsystem extends DIND's goal of an integrated editor, animation timeline, versioned interchange and explicit repository adapters. It does not replace the wider video-editing roadmap or claim a full VFX compositor, neural video model, path tracer or ACES pipeline.
 
