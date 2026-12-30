@@ -1,22 +1,23 @@
 # DIND architecture
 
-## Integration boundary
+## Product boundary
 
-DIND is the orchestration and production workspace. Peer repositories remain owners of their specialist engines:
+DIND is one video and animation studio product. Its timeline, project model, editorial state, frame evaluation, visual compositing and delivery coordination belong to DIND. The application is composed as a modular monolith with explicit subsystem interfaces; external repositories remain separate domain owners.
 
-- Reaper owns Reaper-language contracts, the bounded dense MLP runtime, RVoid local Transformer runtime and procedural generative modules.
-- Pytyliki owns the native C11 Neuro Suite.
-- SAM owns the cross-repository neuro bundle and Kontexa cognitive/provider adapter; its upstream manifest records mirrored Pytyliki and Reaper components.
-- VentuSample owns creative audio generation, sample analysis, DSP and audio workstation functions.
-- Potreby owns its sprite/animation domain and animation bridge.
-- DAK owns operating-system/system graphics and audio boundaries, bounded neural math primitives and Kavun visual-search policy.
-- OPlague owns device-inspection/security policy; it is not a generative neural model.
-- Kaskad contributes mathematical/audio research references, not a neural inference engine.
-- Kungen contributes editorial and visual assets, not a video codec or AI image model.
+## Studio flow
 
-DIND consumes versioned manifests, public ABIs and adapter contracts. It does not vendor private peer implementation sources or claim the peer runtime is installed merely because the source repository is accessible.
+~~~text
+Local ingest → media index → project/timeline graph → frame evaluator
+                                             ├── 2D / motion tracks
+                                             ├── camera / scene tracks
+                                             ├── effect / composite graph
+                                             └── audio references → VentuSample
+         frame evaluator → compositor → colour/display transform → render queue
+                                                        ↓
+                                             delivery manifest + evidence
+~~~
 
-## Runtime admission
+## Subsystem ownership
 
 | DIND subsystem | Responsibility |
 |---|---|
@@ -28,27 +29,21 @@ DIND consumes versioned manifests, public ABIs and adapter contracts. It does no
 | Render Coordinator | Render jobs, cancellation, progress, cache keys, checkpoints and result receipts |
 | Color Management | Declared color spaces, transforms, HDR metadata and display validation |
 | Delivery | Codec selection, mux, master presets, hashes and package validation |
-| Integration Host | Versioned adapters to the ten peer repositories |
+| Integration Host | Versioned adapters to the nine peer repositories |
 
-1. the modality is known;
-2. the backend is explicitly marked runtime-available;
-3. a host adapter is bound;
-4. required model artifacts have been verified;
-5. a local-only request does not export data;
-6. neural work is not dispatched from a real-time audio callback.
+## Cross-repository contract rules
 
 1. DIND never imports private source files from a peer repository.
 2. Every exchange is versioned, size-bounded and validated before use.
-3. Peer ownership is preserved: Reaper owns its language; Noi owns media playback and look-development; VentuSample owns audio/DSP; Pytyliki owns CPU/benchmark discovery; OPlague owns device/driver inventory and lifecycle; DAK owns kernel and OS services; SAM owns merge policy and GitHub actuation.
+3. Peer ownership is preserved: Reaper owns its language; VentuSample owns audio/DSP; Pytyliki owns CPU/benchmark discovery; OPlague owns device/driver inventory and lifecycle; Duck owns kernel and OS services; SAM owns merge policy and GitHub actuation.
 4. Read-only evidence is not permission to mutate the host.
 5. Missing, stale, malformed or ambiguous external evidence fails closed and produces a reason-coded diagnostic.
 6. Integration state is explicit: specified, implemented, tested, integrated or release-verified.
 
-## Media flow
+## Portfolio application
 
 - Duck / Mora: integrations/mora-app.json follows the discovered Mora application manifest shape. The local launcher is the current entrypoint; a native Mora launch adapter remains future work.
 - Reaper: scripts target the single canonical .rpr language. DIND does not ship another parser or claim that the example is already executed by a connected Reaper runtime.
-- Noi: the registered integration references Noi's existing Reaper bridge for media-review planning, optional scale requests and temporal-quality checks. DIND does not claim that playback, AI inference or media rendering is connected or executed.
 - Pytyliki: optional hardware facts are imported from pytyliki.report.v1. DIND does not silently tune CPU affinity or alter host settings.
 - VentuSample: DIND references WAV outputs and manifest provenance. Audio synthesis, DSP, multitrack routing and audio export remain in VentuSample.
 - OPlague: device snapshots are read-only evidence. DIND never stages or installs drivers.
@@ -57,19 +52,8 @@ DIND consumes versioned manifests, public ABIs and adapter contracts. It does no
 - SAM: release eligibility follows a fail-closed evidence model. SAM remains the only external merge actuator; DIND does not bypass protections.
 - Kungen: DIND Studio Academy uses curriculum progression, observable learning outcomes and handbook publishing patterns. No unrelated karate content is imported.
 
-Audio and neural processing use worker jobs; real-time playback callbacks must not run model inference. Media sources remain non-destructive and export targets must be explicit.
+## Delivered foundation versus target architecture
 
-## Capability states
+The current code provides a local browser editor slice, basic clip/timeline management, project JSON interchange, rational-timebase primitives, a project validator and a video-only canvas preview exporter. The native render engine, production codec path, ACES/DI, advanced VFX, simulation, 3D rendering, camera solving, audio mux and 8K mastering remain target capabilities.
 
-- `implemented`: the source repository documents a bounded working implementation.
-- `runtime_available_optional_dependency`: executable runtime source exists, but optional packages and a local checkpoint/backend are required.
-- `contract_only`: schema or policy exists without an executable model/runtime.
-- `catalog_only`: source is inventoried but no DIND host adapter is linked.
-- `concept_reference_only`: assets are useful references but lack production frame/layout metadata.
-- `not_found`: no implementation was found in the inspected repositories.
-
-Capability states describe repository evidence, not successful execution inside DIND. Before a status is promoted to DIND-ready, add an adapter, verify licenses and provenance, run offline fixtures, and record hardware/resource requirements.
-
-## Explicit non-claims
-
-This integration foundation does not provide pretrained image/video diffusion weights, a production neural audio model, an integrated 8K/ACES renderer, a complete VFX compositor, or a native video codec implementation. The GitHub scan found one ONNX file used as a DAK test fixture; it is not a production generative model. RVoid has a local Transformer runtime but no pretrained checkpoint is bundled.
+See docs/INTEGRATION_MATRIX.md and docs/PRODUCTION_ACCEPTANCE.md.

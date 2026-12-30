@@ -2,7 +2,7 @@
   "schema": "dind.repository-mesh.v1",
   "version": "1.0.0",
   "policy": "consume-versioned-public-contracts; do-not-import-peer-private-source",
-  "integration_count": 10,
+  "integration_count": 9,
   "integrations": [
     {
       "repository": "DAK",
@@ -49,32 +49,6 @@
         "implicit filesystem/device/network effects"
       ],
       "maturity": "script_example_only",
-      "runtime_connected": false
-    },
-    {
-      "repository": "Noi",
-      "url": "https://github.com/Ivan-VHS/Noi",
-      "role": "media playback, frame review, look-development and motion review",
-      "mode": "versioned media-review contract plus optional Reaper-authored DIND bridge",
-      "contract": "integrations/noi/noi-review-bridge.v1.json",
-      "upstream_contracts": [
-        "Noi/noi_pipeline_contract.v1.json",
-        "Noi/reaper/noi_dind_bridge.rpr",
-        "Noi/integrations/studio_fabric_contract.v1.json"
-      ],
-      "uses": [
-        "offline playback and frame-accurate review",
-        "look-development, optical and lens-profile metadata",
-        "temporal-quality gate inputs for review and delivery",
-        "optional scale/VFX planning through noi.ai-scale.v1 when an approved host capability is declared"
-      ],
-      "excludes": [
-        "claiming an AI model is installed or inference has executed",
-        "duplicating Noi playback, LUT, lens or image-look engines inside DIND",
-        "executing provider jobs without a separately approved host adapter",
-        "importing private source files from Noi"
-      ],
-      "maturity": "source_bridge_registered; runtime_not_connected",
       "runtime_connected": false
     },
     {

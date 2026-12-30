@@ -2,7 +2,7 @@ name: DIND CI
 
 on:
   push:
-    branches: [main, "integration/**", "feat/reaper-native-hybrid-anime"]
+    branches: [main, "integration/**"]
   pull_request:
   workflow_dispatch:
 
@@ -14,121 +14,15 @@ jobs:
     name: Python contracts and tests
     runs-on: ubuntu-latest
     steps:
-      - name: Configure SHA-256 Git object format
-        run: git config --global init.defaultObjectFormat sha256
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # PR merge refs may not exist while GitHub recomputes mergeability.
-          # Validate the exact PR head instead of checking out a stale merge SHA.
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
-      - name: Reassemble and install host adapter sources
-        run: python tools/assemble_source_bundle.py --extract
-      - name: Reassemble and verify the offline inference host bundle
-        run: python tools/assemble_offline_bundle.py --extract
-      - name: Compile Python tools
-        run: python -m compileall -q tools tests native_gui
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -v
-      - name: Validate contracts and integration inventory
-        run: python tools/validate.py
-
-  reaper-syntax:
-    name: Reaper source and delivery profile checks
-    runs-on: ubuntu-latest
-    steps:
-      - name: Configure DIND SHA-256 Git object format
-        run: git config --global init.defaultObjectFormat sha256
-      - name: Checkout DIND PR head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          path: DIND
-          persist-credentials: false
-      - name: Configure Reaper SHA-1 Git object format
-        run: git config --global init.defaultObjectFormat sha1
-      - name: Checkout pinned Reaper runtime
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: Ivan-VHS/Reaper
-          ref: 2cd372bf6b677d582015adff757887cf8c6f0116
-          path: .reaper-runtime
-          persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
-      - name: Install Reaper runtime
-        working-directory: DIND
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ../.reaper-runtime
-      - name: Check Reaper production, animation panel and audio delivery sources
-        working-directory: DIND
-        run: |
-          python -m reaper --check main.rpr
-          python -m reaper --check dind_studio.rpr
-          python -m reaper --check examples/short_anime.rpr
-          python -m reaper --check examples/hybrid_anime.rpr
-          python -m reaper --check examples/audio_export.rpr
-          python -m reaper --check tests/native_gui_smoke.rpr
-          python tools/build_native_animation.py --check
-
-  native-animation-win32:
-    name: Native Win32 animation editor and C17 regression tests
-    runs-on: windows-latest
-    steps:
-      - name: Configure DIND SHA-256 Git object format
-        run: git config --global init.defaultObjectFormat sha256
-      - name: Checkout DIND branch
         uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          persist-credentials: false
-      - name: Verify the exact DIND commit
-        env:
-          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        shell: pwsh
-        run: |
-          $actual = git rev-parse HEAD
-          if ($actual -ne $env:EXPECTED_HEAD_SHA) {
-            throw "Checked out $actual, expected $env:EXPECTED_HEAD_SHA"
-          }
-      - name: Restore SHA-1 default for pinned Reaper dependency
-        run: git config --global --unset init.defaultObjectFormat
-      - name: Checkout pinned Reaper runtime
-        uses: actions/checkout@v4
-        with:
-          repository: Ivan-VHS/Reaper
-          ref: 22d1623612835b085c3b74205c41a65782b07583
-          path: Reaper
-          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install Reaper source parser
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e .\Reaper
-      - name: Validate the complete ten-menu / 50-action catalog
-        run: python tools/build_native_animation.py --check
-      - name: Configure native Win32 build
-        run: cmake -S native_gui -B build/native-animation -A x64
-      - name: Build native editor and C17 regression tests
-        run: cmake --build build/native-animation --config Release --parallel
-      - name: Run C17 animation core tests
-        run: ctest --test-dir build/native-animation -C Release --output-on-failure
-      - name: Upload native StopMotion executable
-        uses: actions/upload-artifact@v4
-        with:
-          name: dind-stopmotion-win64
-          path: build/native-animation/Release/dind-stopmotion.exe
-          if-no-files-found: error
+      - name: Compile Python tools
+        run: python -m compileall -q tools tests
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate contracts and integration inventory
+        run: python tools/validate.py

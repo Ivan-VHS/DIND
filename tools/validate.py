@@ -32,9 +32,8 @@ def main() -> int:
     try:
         project_schema = load_json(ROOT / "contracts" / "dind.project.v1.schema.json")
         motion_schema = load_json(ROOT / "contracts" / "dind.motion-clip.v1.schema.json")
-        offline_schema = load_json(ROOT / "contracts" / "dind.offline_inference_request.v1.schema.json")
         integrations = load_json(ROOT / "integrations" / "repository-mesh.v1.json")
-        if project_schema.get("$id") != "dind.project.v1" or motion_schema.get("$id") != "dind.motion-clip.v1" or offline_schema.get("$id") != "dind.offline_inference_request.v1":
+        if project_schema.get("$id") != "dind.project.v1" or motion_schema.get("$id") != "dind.motion-clip.v1":
             raise ValueError("DIND contract identifiers do not match the expected versions.")
         peers = integrations.get("integrations", [])
         expected = {"DAK", "Reaper", "Pytyliki", "VentuSample", "OPlague", "Kaskad", "Potreby", "SAM", "Kungen"}

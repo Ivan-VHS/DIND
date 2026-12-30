@@ -1,32 +1,17 @@
 # Production acceptance gates
 
-This document separates Reaper-side editor and production contracts from native platform execution. A capability moves to implemented only after code exists, to tested only after independent tests pass, and to release-verified only after repeatable target evidence exists.
+This document prevents the editor preview from being confused with a finished film-production engine. A capability moves to implemented only after code exists, to tested only after independent tests pass, and to release-verified only after repeatable target evidence exists.
 
-## Current Reaper-native delivered slice
+## Current delivered slice
 
-- Canonical Reaper frame workstation state in 'studio/frame_workstation.rpr'.
-- Rational 24/1 fps clock with a bounded 120-frame timeline and five named tracks.
-- Crown stage geometry, extrusion/material specification, A/B diff, onion reference, wireframe state, layer controls, themes, prompt anchor and bounded inspector parameters.
-- Five-track editing metadata, 64-entry undo/redo, versioned in-session snapshots and restore.
-- Five-stage dependency-validated render graph and explicit OpenEXR / ProRes 4444 export request manifests.
-- Native GUI semantic scene with 71 validated nodes, action registry, event routing and keyboard shortcuts.
-- Host-measurement contracts for scopes; synthetic measurements are not accepted as media evidence.
-- Reaper acceptance tests and CI checks for the workstation module and native scene.
-- Browser application files have been removed. The Reaper entry point is 'main.rpr'.
+- Local-only browser launch with Python 3.10+.
+- Local video, image and audio file selection.
+- Project manifest import/export with DIND-owned project schema.
+- Multiple timeline lanes, clips, frame-based positioning and basic clip transforms.
+- Rational project frame-rate representation in the Python core.
+- Browser canvas preview and real-time video-only WebM preview export when supported by the browser.
 
-## Explicit host boundary
-
-The DIND repository contains Reaper application logic, scene declarations, event/action contracts and the host protocol. It does **not** currently contain a qualified compiled OS-window renderer or a complete media engine. The following remain host-required until independently installed and qualified:
-
-- Native desktop surface creation, drawing, input, focus, accessibility and DPI handling.
-- Media demux/decode, accurate seeking, waveform and scope measurements.
-- GPU compositor, optical flow and actual Genga/Doga inference.
-- ACES/OCIO transforms, HDR display output and calibrated monitor verification.
-- EXR sequence writing, ProRes 4444 encoding, muxing and output verification.
-- Realtime audio devices, audio playback and measured loudness.
-- Durable project storage, crash recovery and atomic snapshot persistence.
-
-A Reaper scene passing validation is not evidence that a visible OS window opened. An export request is not an encoded file. An AI work order is not generated media.
+Known limits: imported media is not embedded into the project file; source media must be relinked after moving a project. The preview exporter records the canvas only and does not mux sound. The editor does not yet provide a native codec, render queue, GPU compositor, ACES/OCIO transform, or 8K master output.
 
 ## Required production gates
 
