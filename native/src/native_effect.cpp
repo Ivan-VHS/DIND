@@ -74,9 +74,6 @@ NativeEffectModule::~NativeEffectModule()
     (void)close();
 }
 
-NativeEffectModule::NativeEffectModule(NativeEffectModule&& other) noexcept = default;
-NativeEffectModule& NativeEffectModule::operator=(NativeEffectModule&& other) noexcept = default;
-
 bool NativeEffectModule::load(
     const std::filesystem::path& modulePath,
     const QByteArray& expectedSha256,
@@ -148,8 +145,7 @@ bool NativeEffectModule::processFrame(
     }
     if (frame.pixels == nullptr
         || frame.width == 0u || frame.height == 0u
-        || frame.width > MaximumDimension || frame.height > MaximumDimension
-        ) {
+        || frame.width > MaximumDimension || frame.height > MaximumDimension) {
         setError(error, QStringLiteral("frame dimensions or pixel buffer are invalid"));
         return false;
     }
