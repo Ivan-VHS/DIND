@@ -192,14 +192,6 @@ bool mediaKindFromNameStrict(const QString& name, MediaKind* output)
     return true;
 }
 
-MediaKind mediaKindFromName(const QString& name)
-{
-    if (name == QStringLiteral("video")) return MediaKind::Video;
-    if (name == QStringLiteral("audio")) return MediaKind::Audio;
-    if (name == QStringLiteral("image")) return MediaKind::Image;
-    return MediaKind::Unknown;
-}
-
 } // namespace
 
 Project ProjectDocument::createDefault()
