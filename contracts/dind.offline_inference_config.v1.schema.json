@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dind.offline_inference_config.v1",
+  "title": "DIND Offline Inference Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "policy", "paths", "model_catalog", "runtime", "comfyui"],
+  "properties": {
+    "schema": {"const": "dind.offline_inference_config.v1"},
+    "policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["network", "telemetry", "cloud_providers", "api_keys", "captcha", "automatic_model_downloads"],
+      "properties": {
+        "network": {"const": "disabled"}, "telemetry": {"const": false},
+        "cloud_providers": {"const": false}, "api_keys": {"const": false},
+        "captcha": {"const": false}, "automatic_model_downloads": {"const": false}
+      }
+    },
+    "paths": {
+      "type": "object", "additionalProperties": false,
+      "required": ["project_root", "model_root", "cache_root"],
+      "properties": {"project_root": {"type": "string", "minLength": 1}, "model_root": {"type": "string", "minLength": 1}, "cache_root": {"type": "string", "minLength": 1}}
+    },
+    "model_catalog": {"type": "string", "minLength": 1},
+    "runtime": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "backend": {"enum": ["auto", "cpu", "cuda", "tensorrt", "directml", "rocm", "vulkan", "mlx"]},
+        "allow_cpu_fallback": {"type": "boolean"}, "intra_op_threads": {"type": "integer", "minimum": 1, "maximum": 256},
+        "max_cached_sessions": {"type": "integer", "minimum": 1, "maximum": 64}, "session_memory_budget_mb": {"type": "integer", "minimum": 0}, "disk_cache_mb": {"type": "integer", "minimum": 0}
+      }
+    },
+    "comfyui": {
+      "type": "object", "additionalProperties": false,
+      "required": ["enabled", "base_url", "models_root"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "base_url": {"type": "string", "pattern": "^http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]+)?/?$"},
+        "models_root": {"type": "string", "minLength": 1}, "request_timeout_seconds": {"type": "integer", "minimum": 1},
+        "poll_interval_seconds": {"type": "number", "exclusiveMinimum": 0}, "job_timeout_seconds": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

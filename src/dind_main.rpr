@@ -3,6 +3,8 @@ import "dind_video_registry.rpr" as registry
 import "dind_video_pipeline.rpr" as pipeline
 import "dind_host_contract.rpr" as host
 import "dind_host_ffi.rpr" as host_ffi
+import "dind_offline.rpr" as offline
+import "../generation/feature_pipeline.rpr" as feature
 import "ai_video_v4/dind_main.rpr" as advanced
 import "dind_hybrid_production.rpr" as hybrid
 
@@ -61,6 +63,18 @@ export craft poll_plan(bridge, plan_id) {
 
 export craft close_host_bridge(bridge) {
     yield host_ffi["close_host_bridge"](bridge)
+}
+
+export craft offline_inference_policy() {
+    yield offline["offline_inference_policy"]()
+}
+
+export craft validate_offline_model_record(model) {
+    yield offline["local_model_record_valid"](model)
+}
+
+export craft build_offline_inference_job(operation, model_id, input_assets, seed, options) {
+    yield offline["build_offline_inference_job"](operation, model_id, input_assets, seed, options)
 }
 
 
@@ -131,10 +145,13 @@ export craft health_contract() {
         "advanced_plan_schema": "dind.video_generation_plan.v1",
         "prompt_to_video": "host_storyboard_then_provider_generation",
         "generic_provider": "generic.async.http.v1",
-        "hybrid_pipeline_schema": "dind.hybrid_production_plan.v1",
-        "hybrid_pipeline_source": "src/dind_hybrid_production.rpr",
-        "hybrid_application_logic": "Reaper",
-        "hybrid_host_role": "approved_provider_and_media_execution_only"
+        "offline_inference_entry_point": "src/dind_offline.rpr",
+        "offline_host_executor": "tools/dind_offline_inference.py",
+        "offline_network": "blocked_except_explicit_loopback_comfyui",
+        "offline_telemetry": false,
+        "offline_cloud_providers": false,
+        "offline_api_keys": false,
+        "offline_model_catalog": "models/catalog.json"
     }
 }
 

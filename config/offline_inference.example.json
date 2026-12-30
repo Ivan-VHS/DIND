@@ -1,0 +1,33 @@
+{
+  "schema": "dind.offline_inference_config.v1",
+  "policy": {
+    "network": "disabled",
+    "telemetry": false,
+    "cloud_providers": false,
+    "api_keys": false,
+    "captcha": false,
+    "automatic_model_downloads": false
+  },
+  "paths": {
+    "project_root": "../projects/offline",
+    "model_root": "../models",
+    "cache_root": "../cache/dind-offline"
+  },
+  "model_catalog": "catalog.json",
+  "runtime": {
+    "backend": "auto",
+    "allow_cpu_fallback": false,
+    "intra_op_threads": 1,
+    "max_cached_sessions": 2,
+    "session_memory_budget_mb": 0,
+    "disk_cache_mb": 4096
+  },
+  "comfyui": {
+    "enabled": false,
+    "base_url": "http://127.0.0.1:8188",
+    "models_root": "../ComfyUI/models",
+    "request_timeout_seconds": 60,
+    "poll_interval_seconds": 1,
+    "job_timeout_seconds": 10800
+  }
+}

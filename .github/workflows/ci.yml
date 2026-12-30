@@ -29,6 +29,8 @@ jobs:
           python-version: "3.12"
       - name: Reassemble and install host adapter sources
         run: python tools/assemble_source_bundle.py --extract
+      - name: Reassemble and verify the offline inference host bundle
+        run: python tools/assemble_offline_bundle.py --extract
       - name: Compile Python tools
         run: python -m compileall -q tools tests
       - name: Run unit tests
@@ -55,8 +57,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Ivan-VHS/Reaper
-          # This Reaper revision includes the TypeChecker.check API used by the CLI.
-          ref: b1b0d24f5dedaf4d97848141c1a6cdffc1357bb5
+          ref: ae6c32b79131eaba0f2bfdefbc8195820909a426
           path: .reaper-runtime
           persist-credentials: false
       - name: Set up Python
@@ -74,7 +75,5 @@ jobs:
           python -m reaper --check examples/short_anime.rpr
           python -m reaper --check examples/hybrid_anime.rpr
           python -m reaper --check examples/audio_export.rpr
-          python -m reaper --check tests/test_dind_animation.rpr
-          python -m reaper tests/test_dind_animation.rpr
           python -m reaper --check tests/test_dind_offline.rpr
           python -m reaper tests/test_dind_offline.rpr

@@ -125,38 +125,18 @@ A generated map of the product surfaces, module roots, architecture registries, 
 See [LICENSING_AND_COLLABORATION.md](LICENSING_AND_COLLABORATION.md) for the project's licensing status, distribution models, partnership options, and contribution guidance.
 
 
-## Reaper Animation Core 5.1
+## Local / Offline Inference
 
-The public `dind_studio.rpr` API now exposes deterministic, executable frame-domain operations:
+DIND includes a local inference host with a strict offline policy. The DIND process blocks outbound socket and DNS traffic, disables common telemetry channels, uses only local model files registered by SHA-256, and accepts only explicit loopback ComfyUI endpoints. No cloud providers, API keys, captchas, model downloads or automatic weight acquisition are used by this path.
 
-- Rational frame-rate aware exposure sheets with exclusive end frames, exposure cadence (including 2s/3s), per-frame layer lookup and overlap/order validation.
-- Numeric keyframe sampling, linear/hold/ease/smoothstep/smootherstep/cubic curves and generated in-between samples.
-- Onion-skin frame/exposure references with deterministic neighbor selection and opacity weights.
-- 2D camera pan, zoom and rotation sampled from independent keyframe tracks.
-- Supplied phoneme-timecode to viseme exposure conversion for lip-sync sheets.
-- Storyboard shot records to an animatic edit timeline, including dissolve/flash/whip-pan overlap windows and J/L-cut audio ranges.
-- Layer-stack validation, reordering, visibility and opacity changes.
-- Straight-alpha RGBA pixel compositing for normal, add, multiply, screen, overlay and difference blending.
+Supported execution routes are conditional on installed local runtimes: ONNX Runtime, GGUF through llama.cpp, Apple MLX on macOS, and optional local ComfyUI workflows. SafeTensors metadata can be inspected locally and the weights can be consumed by an installed compatible local runtime. TensorRT, CUDA, DirectML, ROCm, Vulkan and CPU are selected only when ONNX Runtime exposes the corresponding provider. FP8 and INT4 catalog values describe already-quantized weights; DIND does not pretend to convert arbitrary models.
 
-Run the executable Reaper acceptance fixture with:
+Start with `config/offline_inference.example.json` and `models/catalog.example.json`. See [Local / Offline Inference](docs/OFFLINE_INFERENCE.md) for model registration, local commands, quantization/runtime boundaries and network policy.
 
 ```sh
-python -m reaper tests/test_dind_animation.rpr
+python tools/assemble_offline_bundle.py --extract
+python tools/dind_offline_inference.py --config config/offline.local.json doctor
+python tools/dind_offline_inference.py --config config/offline.local.json inventory
 ```
 
-These Reaper functions perform the listed numeric, frame, timeline and single-pixel operations locally. They do not claim to provide a tablet brush engine, full-frame raster canvas, optical-flow drawing generation, neural inference, GPU renderer, PSD/ORA/EXR serializer or finished video encoder. Those are separate executable subsystems and are not marked as implemented by this change.
-
-
-## Strict offline frame inference
-
-DIND has a direct, no-HTTP execution path through the installed Reaper ImageForge runtime. It accepts local Diffusers/Safetensors models only, requires a SHA-256 model lock, validates every frame and source path, derives a deterministic unsigned 64-bit seed per frame, blocks TCP and DNS during execution, and writes a reviewable PNG sequence with per-frame SHA-256 provenance.
-
-The Reaper API is `compile_offline_inference`; the local host executor is `tools/dind_offline_inference.py`. Start with:
-
-```sh
-python tools/dind_offline_inference.py lock-models --models-dir /path/to/models/image
-python tools/dind_offline_inference.py run --manifest offline_request.json --dry-run
-python tools/dind_offline_inference.py run --manifest offline_request.json --approve
-```
-
-See [Strict Offline Inference](docs/OFFLINE_INFERENCE.md) for the installed runtime requirement and exact execution boundary.
+Model weights and optional inference packages are not bundled. For machine-wide network isolation, run any separate ComfyUI process and custom nodes under an OS firewall or network namespace that denies outbound traffic.
