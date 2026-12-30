@@ -58,3 +58,38 @@ Run `python growth/search_visibility_audit.py` from the repository root; `--stri
 5. Review first-export activation, render failures, retention and support costs monthly.
 
 **Primary conversion:** A technical artist follows the native quick start, opens a project, completes a documented frame/render workflow and submits a reproducible issue when blocked.
+
+
+## 2027 market positioning, enterprise offer and competitive plan
+
+### Market position
+Position DIND as a **production-orchestration layer for AI-assisted video and animation work**. It turns a creative brief into structured projects, scenes, storyboards, shot plans, typed jobs and reviewable production evidence. It is not itself a universal video-generation model or a finished nonlinear editor.
+
+**Primary buyers:** small creative studios, animation teams, video agencies, in-house content operations and technical producers coordinating multiple AI/media providers. **Daily users:** producers, storyboard artists, editors, pipeline TDs and workflow engineers.
+
+### Competitive frame
+The market now includes Runway's generation and workflow products, collaborative production/review tools such as Frame.io, and production tracking systems such as Autodesk Flow Production Tracking. DIND should not claim the image/video quality or model breadth of generation platforms, nor the full asset-review depth of established production-management suites. Its wedge is the structured, provider-neutral production plan: a brief becomes typed scenes, shots, jobs, dependencies and quality gates, while actual rendering remains an explicit adapter/provider responsibility. References: [Runway Workflows](https://runway.com/workflows), [Runway Dev](https://runway.com/news/company-news/introducing-runway-dev), [Frame.io](https://frame.io/), [Autodesk Flow Production Tracking](https://www.autodesk.com/products/flow-production-tracking/overview).
+
+### Enterprise packaging
+- **Creator / Local Studio:** local project planning, scene/shot structures, manifests, workflow checks and exportable production plans.
+- **Studio Team (future):** shared project templates, roles, approvals, shot status, provider configuration and QC evidence.
+- **Enterprise (gated):** self-hosted orchestration, SSO/RBAC, audit history, data-residency controls, approved provider allowlists, cost governance, retention policy, private storage integration and support SLA.
+
+A plan is not a rendered video. A provider adapter is not a security certification. Do not claim model availability, render SLAs, IP indemnity, zero-data retention or finished media delivery unless the provider contract and actual integration support it.
+
+### SaaS fit and revenue model
+DIND has a plausible SaaS path as a **creative workflow control plane**, but it must be validated before building a hosted dependency. Keep local project plans and provider execution adapters explicit. A future hosted service can offer team coordination, workflow templates, approval/audit history and usage visibility; media generation should be BYO-provider or pass-through with transparent cost controls. Offer private/self-hosted deployment for studios that cannot move scripts, references or media metadata to a public cloud. Start with paid studio pilots, implementation support and reusable workflow packs.
+
+### SEO and conversion architecture
+Create a pillar page for AI video production workflows, supported by pages for prompt-to-storyboard planning, AI animation production pipelines, shot-list generation, production dependency graphs, media QC evidence and provider routing. Target phrases: AI video production workflow, AI animation pipeline, storyboard production planner, video shot list automation, creative production orchestration, provider-neutral AI media workflow. Publish complete example projects with explicit labels distinguishing generated plans from rendered assets. Conversion action: import a brief → create a scene/shot plan → validate a job manifest → connect an authorized adapter → complete a reviewed production job.
+
+### Market activity: first 90 days
+1. **Days 1–30:** publish a real brief-to-shot-plan demo and one complete sample project with scene, shot, job and QC artifacts.
+2. **Days 31–60:** interview producers at small studios; publish workflow templates for product video, short-form social and animation pre-production; document provider setup boundaries.
+3. **Days 61–90:** run a studio pilot with one narrowly scoped production flow, publish a measured workflow case study with permission and prioritize the highest-friction handoff.
+
+### Growth scorecard
+Track brief-to-approved-plan completion, time to first valid shot plan, plan validation failures, job dispatch success, asset receipt completeness, QC pass/rework ratio, workflow reuse, provider cost visibility and qualified studio evaluations. Do not count a compiled plan as a generated deliverable.
+
+### Proof gates
+Track plan creation, provider dispatch, media receipt and QC approval as separate states. Enterprise claims require verified tenant isolation, access control, provider contracts, media-retention policy and an incident process.
