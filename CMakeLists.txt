@@ -11,6 +11,41 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Widgets Multimedia MultimediaWidgets)
 
+option(DIND_ENABLE_NATIVE_EFFECTS "Enable trusted, hash-pinned native effect DLL/SO/dylib modules" OFF)
+set(DIND_REAPER_SOURCE_DIR "" CACHE PATH
+    "Optional local Reaper checkout providing the shared native-module loader")
+if(DIND_ENABLE_NATIVE_EFFECTS)
+    if(DIND_REAPER_SOURCE_DIR)
+        get_filename_component(_dind_reaper_source "${DIND_REAPER_SOURCE_DIR}" REALPATH)
+        if(NOT EXISTS "${_dind_reaper_source}/CMakeLists.txt")
+            message(FATAL_ERROR "DIND_REAPER_SOURCE_DIR must point to a Reaper source checkout")
+        endif()
+        if(NOT TARGET reaper_native_module)
+            set(_dind_reaper_tests_were_defined FALSE)
+            if(DEFINED REAPER_BUILD_TESTS)
+                set(_dind_reaper_tests_were_defined TRUE)
+                set(_dind_reaper_tests_previous "${REAPER_BUILD_TESTS}")
+            endif()
+            set(REAPER_BUILD_TESTS OFF)
+            add_subdirectory(
+                "${_dind_reaper_source}"
+                "${CMAKE_CURRENT_BINARY_DIR}/_deps/reaper"
+                EXCLUDE_FROM_ALL
+            )
+            if(_dind_reaper_tests_were_defined)
+                set(REAPER_BUILD_TESTS "${_dind_reaper_tests_previous}")
+            else()
+                unset(REAPER_BUILD_TESTS)
+            endif()
+        endif()
+    endif()
+    if(NOT TARGET reaper_native_module)
+        message(FATAL_ERROR
+            "DIND_ENABLE_NATIVE_EFFECTS requires a Reaper checkout exporting reaper_native_module; "
+            "set DIND_REAPER_SOURCE_DIR to that checkout")
+    endif()
+endif()
+
 # The Reaper-owned data catalogue is the single source for all 50 animation
 # commands shown by the Win32 host and the Qt DIND Studio workbench.
 set(DIND_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -55,6 +90,30 @@ target_include_directories(dind_project_model PUBLIC native/include)
 target_link_libraries(dind_project_model PUBLIC Qt6::Core)
 target_compile_features(dind_project_model PUBLIC cxx_std_20)
 
+if(DIND_ENABLE_NATIVE_EFFECTS)
+    add_library(dind_native_effects
+        native/src/native_effect.cpp
+        native/include/dind/native_effect.hpp
+        native/include/dind/native_effect_api.h
+    )
+    target_include_directories(dind_native_effects PUBLIC native/include)
+    target_link_libraries(dind_native_effects PUBLIC Qt6::Core reaper_native_module)
+    target_compile_features(dind_native_effects PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(dind_native_effects PRIVATE /W4 /WX /utf-8)
+    else()
+        target_compile_options(dind_native_effects PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+        )
+    endif()
+    install(TARGETS dind_native_effects ARCHIVE DESTINATION lib)
+    install(FILES
+        native/include/dind/native_effect.hpp
+        native/include/dind/native_effect_api.h
+        DESTINATION include/dind
+    )
+endif()
+
 add_executable(dind-studio
     native/src/main.cpp
     native/src/animation_workspace.cpp
@@ -83,6 +142,27 @@ else()
 endif()
 
 include(CTest)
+if(BUILD_TESTING AND DIND_ENABLE_NATIVE_EFFECTS)
+    add_library(dind-test-native-effect SHARED native/tests/native_effect_fixture.cpp)
+    target_include_directories(dind-test-native-effect PRIVATE native/include)
+    target_compile_features(dind-test-native-effect PRIVATE cxx_std_20)
+
+    add_executable(dind-native-effect-tests native/tests/native_effect_tests.cpp)
+    target_link_libraries(dind-native-effect-tests PRIVATE dind_native_effects reaper_sha256)
+    add_dependencies(dind-native-effect-tests dind-test-native-effect)
+    if(MSVC)
+        target_compile_options(dind-native-effect-tests PRIVATE /W4 /WX /utf-8)
+    else()
+        target_compile_options(dind-native-effect-tests PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+        )
+    endif()
+    add_test(
+        NAME dind.native-effect-dll-abi-v1
+        COMMAND dind-native-effect-tests "$<TARGET_FILE:dind-test-native-effect>"
+    )
+endif()
+
 if(BUILD_TESTING)
     add_executable(dind-project-tests native/tests/project_tests.cpp)
     target_link_libraries(dind-project-tests PRIVATE dind_project_model Qt6::Core)
