@@ -1,0 +1,75 @@
+{
+  "schema": "ivan-vhs.repo-lang-symbiosis.profile.v1",
+  "version": "1.0.0",
+  "repository": {
+    "id": "dind",
+    "full_name": "Ivan-VHS/DIND",
+    "project_name": "DIND"
+  },
+  "role": "Reaper-native AI video, animation and cinematic production workflow studio",
+  "language_surfaces": [
+    {
+      "name": "Reaper (.rpr)",
+      "kind": "canonical-application-language",
+      "maturity": "implemented",
+      "role": "Project, scene, shot, timeline, job-plan and acceptance-program source"
+    },
+    {
+      "name": "Media provider adapters",
+      "kind": "external-host-adapter",
+      "maturity": "partial",
+      "role": "Authorized host execution and artifact delivery boundary"
+    }
+  ],
+  "domain": {
+    "id": "ai-video-production-workflow",
+    "summary": "Reviewable production plans for video, animation and cinematic media with explicit provider dispatch and quality-control evidence."
+  },
+  "language_to_repository": {
+    "status": "implemented",
+    "contracts": [
+      {
+        "id": "dind.reaper-production-plan.v1",
+        "summary": "Represent bounded project, scene, shot and production-stage plans in canonical Reaper source; plan validation does not claim rendered media.",
+        "binding": "Reaper-native-source",
+        "maturity": "implemented",
+        "evidence": [
+          "DIND.rpr",
+          "dind_studio.rpr",
+          "tests/test_dind_studio.rpr"
+        ]
+      }
+    ]
+  },
+  "repository_to_language": {
+    "status": "partial",
+    "target_surfaces": [
+      "Reaper media and animation modules",
+      "typed job manifests and quality-control evidence"
+    ],
+    "exports": [
+      {
+        "id": "repo.dind.production-evidence",
+        "summary": "Normalize job state, provider receipts and artifact/QC evidence while keeping actual rendering behind explicit host adapters.",
+        "binding": "versioned-job-and-evidence-records",
+        "maturity": "partial",
+        "evidence": [
+          "README.md",
+          "src/",
+          "tests/"
+        ]
+      }
+    ]
+  },
+  "task_evolution": {
+    "mode": "proposal-first",
+    "live_grammar_mutation": false,
+    "apply_stage": "reviewed-build-time",
+    "required_evidence": [
+      "base_revision",
+      "patch_sha256",
+      "conformance_test_ids",
+      "review_evidence_id"
+    ]
+  }
+}
