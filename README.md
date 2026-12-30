@@ -1,6 +1,9 @@
 # DIND AI Production Studio 5.1
 
-**Current release: 0.1.1 — Mora Noir / White / Signal Yellow**
+> **Project Atlas:** [Interactive module explorer](PROJECT_ATLAS.html) · [Architecture map](PROJECT_ATLAS.md)
+
+
+Reaper-native production control plane for AI anime, animation, cartoons and films.
 
 DIND Studio is a local-first video-editing and animation-workbench foundation. This release refreshes the studio shell with a high-contrast charcoal / warm-white / signal-yellow visual system while preserving the editing workflow.
 
