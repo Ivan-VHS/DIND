@@ -1,6 +1,6 @@
 # DIND: Reaper-Native AI Video and Animation Studio
 
-> **Product core:** [Signature feature and unified architecture contract](PRODUCT_CORE_V1.md)
+> **Signature feature:** [Brief-to-Production Graph — brief → scenes/shots → typed jobs → media evidence → QC → delivery](PRODUCT_CORE_V1.md)
 
 > **Shared style canon:** [Ivan-VHS / Infernal Systems](IVAN_VHS_STYLE_MANIFESTO.md) · [AI context](SYSTEM_CONTEXT.prompt)
 
