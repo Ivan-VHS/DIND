@@ -2,13 +2,16 @@
 export craft integration_catalog() {
     yield [
         ["Reaper", "language-and-application-logic", "Canonical .rpr source, prompt orchestration and versioned module contracts"],
-        ["Duck", "desktop-and-session-host", "Window, input, keychain, storage, GPU and presentation adapter"],
-        ["Pytyliki", "native-compute", "Qualified CPU/GPU primitives, model execution and diagnostics through public ABI"],
-        ["VentuSample", "audio-assets", "Audio asset generation, voice/music/effects artifacts and import contracts"],
-        ["AI Provider Host", "video-inference-adapter", "Local or HTTPS model adapters, job lifecycle, credentials and media transfer"],
-        ["OPlague", "device-diagnostics", "Read-only device and driver evidence"],
-        ["Kaskad", "numeric-validation", "Independent deterministic numeric oracles"],
-        ["SAM", "delivery-policy", "Pull-request and release policy contracts"]
+        ["DAK", "desktop-and-session-host", "Mora application discovery, platform capabilities and launch boundary"],
+        ["Noi", "media-review-and-look-development", "Offline playback, frame review, optics, looks and bounded scale/temporal-quality planning"],
+        ["Pytyliki", "native-compute", "Read-only processor profile, bounded performance evidence and diagnostics through public ABI"],
+        ["VentuSample", "audio-assets", "Audio asset generation, WAV stems and deterministic export provenance; audio DSP remains here"],
+        ["OPlague", "device-diagnostics", "Read-only device inventory and driver-package evidence"],
+        ["Kaskad", "numeric-validation", "Independent exact-computation and reproducible evidence"],
+        ["Potreby", "motion-assets", "Source-attributed motion clips, pose metadata and sprite validation patterns; game rules stay in Potreby"],
+        ["Kungen", "learning-content", "Curriculum progression and handbook publishing patterns; curriculum authority stays in Kungen"],
+        ["SAM", "delivery-policy", "Fail-closed pull-request and release eligibility policy"],
+        ["AI Provider Host", "external-media-execution", "Separately approved local or remote provider execution; no provider is assumed to be installed"]
     ]
 }
 
