@@ -5,6 +5,7 @@ import "model_router.rpr" as router
 import "audio_plan.rpr" as audio
 import "provider_abi.rpr" as provider
 import "host_bridge.rpr" as host_bridge
+import "rvoid_bridge.rpr" as rvoid_bridge
 
 export craft generation_preflight(video_brief, story_plan_value, shots, models, providers, audio_plan, preferred_model_id) {
     when not brief.video_brief_valid(video_brief) {
@@ -108,4 +109,23 @@ export craft generation_runtime_state() {
 
 export craft generation_dispatch_boundary() {
     yield ["backend-required", "This Reaper package prepares validated generation work. A semantic prompt planner, qualified local or remote inference adapters, credentials, worker lifecycle and media transfer host are still required for actual generation."]
+}
+
+
+# Neural text-direction entrypoints. Video/image rendering remains on the
+# dedicated generation providers; RVoid supplies planning and prompt reasoning.
+export craft prepare_neural_director_action(project_id, scene_brief, approval_ref) {
+    yield rvoid_bridge["prepare_director_action"](project_id, scene_brief, approval_ref)
+}
+
+export craft prepare_neural_prompt_refinement_action(project_id, shot_id, prompt_text, approval_ref) {
+    yield rvoid_bridge["prepare_prompt_refinement_action"](project_id, shot_id, prompt_text, approval_ref)
+}
+
+export craft validate_neural_director_result(request_value, result) {
+    yield rvoid_bridge["validate_rvoid_result"](request_value, result)
+}
+
+export craft neural_fabric_state() {
+    yield rvoid_bridge["rvoid_bridge_state"]()
 }
