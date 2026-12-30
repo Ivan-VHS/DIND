@@ -122,6 +122,10 @@
 # docs/production_vision.rpr — product vision, visual direction and pipeline.
 # docs/roadmap.rpr — implementation milestones and acceptance gates.
 #
+# DOCUMENTATION
+# docs/production_vision.rpr — product vision, visual direction and pipeline.
+# docs/roadmap.rpr — milestones and acceptance gates.
+#
 # ENTRY
 # Reaper source entry point: main.rpr
 # Studio identity: studio/brand.rpr
