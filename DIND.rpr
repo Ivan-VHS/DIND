@@ -4,14 +4,18 @@
 #   python -m reaper DIND.rpr
 
 import "src/dind_main.rpr" as dind
+import "dind/quality_ledger.rpr" as ledger
 
 make request := dind["request_template"]()
 make compiled := dind["compile_prompt_to_video"](request)
 assert(compiled[0], "the built-in prompt request must compile")
 
 make plan := compiled[2]
+make ledger_contract := ledger["dind_ledger_contract"]()
 emit dind["dind_version"]()
 emit "DIND plan: " ++ plan["plan_id"]
 emit "Queued work orders: " ++ text(plan["job_count"])
 emit "Host adapter required: " ++ text(plan["requires_host_adapter"])
+emit "Perceptual Ledger: " ++ ledger_contract["schema"]
+emit "Ledger dimensions: " ++ text(size(ledger_contract["quantity_dimensions"])) ++ " quantity / " ++ text(size(ledger_contract["quality_dimensions"])) ++ " quality"
 emit "This entry point compiles a plan; it does not claim that a video has already been generated."
