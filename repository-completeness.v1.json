@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "repository": "Ivan-VHS/DIND",
+  "purpose": "Manifest-driven animation and video-production orchestration with source-bundle assembly, graph bindings, Reaper contracts and render evidence.",
+  "profile_document": "docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md",
+  "verifier": "tools/verify_repository_completeness.py",
+  "validation_workflow": ".github/workflows/repository-completeness.yml",
+  "entry_points": [
+    "README.md",
+    "AGENTS.md",
+    ".github/workflows/ci.yml",
+    "docs/CONTINUITY_DOCTRINE_V1.md",
+    "docs/CONTINUITY_EVIDENCE_LEDGER_V1.json",
+    "tools/validate_continuity_doctrine.py",
+    "tests/test_continuity_doctrine.py"
+  ],
+  "required_directories": [
+    ".github/workflows",
+    "docs",
+    "tools",
+    "tests",
+    "contracts",
+    "pipeline",
+    "native",
+    "examples"
+  ],
+  "workflow_contracts": {
+    "verification": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/continuity-doctrine.yml",
+      ".github/workflows/ivan-vhs-style-contract.yml",
+      ".github/workflows/repository-completeness.yml"
+    ],
+    "documentation": [],
+    "publication": [],
+    "governance": []
+  }
+}
