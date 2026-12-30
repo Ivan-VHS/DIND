@@ -2,7 +2,7 @@
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
 import "ai_image_v1/dind_imageforge.rpr" as imageforge
-import "ai_image_v2/dind_visual_forge.rpr" as visualforge
+import "ai_image_v1/dind_visual_creator.rpr" as visual_creator
 
 export craft studio_version() {
     yield "5.1.0"
@@ -29,11 +29,10 @@ export craft studio_capabilities() {
         "local_imageforge_text_to_image_and_image_editing",
         "local_imageforge_character_sheets_and_shot_keyframes",
         "local_imageforge_artifact_provenance_and_review",
-        "visual_catalog_v2_and_semantic_prompt_composition",
-        "diffusion_sampler_and_latent_render_pipeline_planning",
-        "multimodal_pose_depth_edge_and_identity_conditioning",
-        "pbr_material_camera_and_color_management_profiles",
-        "restoration_super_resolution_and_visual_qc_gates"
+        "structured_visual_brief_and_prompt_composition",
+        "visual_art_direction_taxonomy",
+        "approval_bound_visual_generation_jobs",
+        "visual_asset_provenance_and_human_art_review"
     ]
 }
 
@@ -725,26 +724,27 @@ export craft validate_imageforge_result(request, result) {
 }
 
 
-export craft visual_forge_contract() {
-    yield visualforge["visual_forge_contract"]()
+# Structured visual art direction and generation work orders.
+export craft visual_creator_version() {
+    yield visual_creator["visual_creator_version"]()
 }
 
-export craft visual_catalog_reference() {
-    yield visualforge["visual_catalog_reference"]()
+export craft visual_creator_capabilities() {
+    yield visual_creator["visual_creator_capabilities"]()
 }
 
 export craft validate_visual_brief(brief) {
-    yield visualforge["validate_visual_brief"](brief)
+    yield visual_creator["validate_visual_brief"](brief)
 }
 
-export craft validate_visual_pipeline_profile(profile) {
-    yield visualforge["validate_visual_pipeline_profile"](profile)
+export craft compose_visual_prompt(brief) {
+    yield visual_creator["compose_visual_prompt"](brief)
 }
 
-export craft build_visual_generation_plan(project_id, target_id, target_role, request, brief, profile, approval_id) {
-    yield visualforge["compile_visual_generation_plan"](project_id, target_id, target_role, request, brief, profile, approval_id)
+export craft build_visual_generation_job(brief) {
+    yield visual_creator["build_visual_generation_job"](brief)
 }
 
-export craft validate_visual_generation_candidate(expected, job_response) {
-    yield visualforge["validate_visual_generation_candidate"](expected, job_response)
+export craft build_visual_asset_review(asset, expected) {
+    yield visual_creator["build_visual_asset_review"](asset, expected)
 }
