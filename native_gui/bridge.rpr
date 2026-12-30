@@ -4,6 +4,7 @@ import "theme.rpr" as theme
 import "scene.rpr" as scene
 import "events.rpr" as events
 import "host_contract.rpr" as host_contract
+import "animation_commands.rpr" as animation_commands
 
 export craft native_open_request(request_id) {
     make request := [
@@ -54,6 +55,22 @@ export craft poll_native_event(bridge, surface_id, last_sequence) {
     make event := events.native_event_record(raw, surface_id, last_sequence)
     when len(event) == 0 { yield ["idle-or-invalid", raw] }
     yield ["event", event, events.native_event_decision(event)]
+}
+
+# Called by the host event loop after an action-request or an approved
+# confirmation-required decision. The native adapter must echo request_id and
+# action_id; a malformed or stale reply is never reported as a success.
+export craft dispatch_native_animation_action(bridge, request_id, action_id, project_id, frame_index, selection_id) {
+    make request := animation_commands.animation_command_request(action_id, request_id, project_id, frame_index, selection_id)
+    when request[0] != "ok" { yield request }
+    when not animation_commands.animation_command_valid(request[1]) {
+        yield ["error", "DIND-NGUI-0009", "Animation command failed local contract validation.", []]
+    }
+    make reply := ffi.submit_serialized_manifest(bridge[1], request[1])
+    when animation_commands.animation_host_reply_valid(reply, request_id, action_id) {
+        yield ["host-acknowledged", animation_commands.animation_host_reply_status(reply, request_id, action_id), reply]
+    }
+    yield ["unconfirmed", reply]
 }
 
 export craft close_native_surface(bridge, request_id, surface_id) {
