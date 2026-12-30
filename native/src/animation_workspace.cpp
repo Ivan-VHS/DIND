@@ -12,6 +12,11 @@
 #include <QImage>
 #include <QLabel>
 #include <QMessageBox>
+#include <QMouseEvent>
+#include <QPaintEvent>
+#include <QSignalBlocker>
+#include <QSizePolicy>
+#include <QSplitter>
 #include <QPainter>
 #include <QPushButton>
 #include <QScrollArea>
@@ -22,6 +27,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 
 namespace {
 
