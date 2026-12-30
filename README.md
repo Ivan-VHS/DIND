@@ -67,3 +67,11 @@ The root README.rpr file is a Reaper-native source/documentation artifact and is
 ## Contributing and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE).
+
+ 
+## Repository engineering map
+
+- [Engineering completeness profile](repository-completeness.v1.json)
+- [Repository engineering guide](docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md)
+- [Continuity Doctrine](docs/CONTINUITY_DOCTRINE_V1.md)
+- [Continuity Evidence Ledger](docs/CONTINUITY_EVIDENCE_LEDGER_V1.json)
