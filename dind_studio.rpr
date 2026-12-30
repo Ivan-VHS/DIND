@@ -27,32 +27,14 @@ export craft build_scene_sound_jobs(project, scene, audio) { yield studio["build
 export craft build_master_plan(project, scenes, audio, delivery, shot_count) { yield studio["build_master_plan"](project, scenes, audio, delivery, shot_count) }
 export craft build_director_production_plan(request) { yield studio["build_director_production_plan"](request) }
 
+export craft neural_integration_contract() { yield studio["neural_integration_contract"]() }
+export craft neural_provider_catalog() { yield studio["neural_provider_catalog"]() }
+export craft route_neural_task(task, modality) { yield studio["route_neural_task"](task, modality) }
+export craft validate_neural_request(request) { yield studio["validate_neural_request"](request) }
+export craft prepare_neural_inference(request, model) { yield studio["prepare_neural_inference"](request, model) }
+export craft validate_neural_result(expected, result) { yield studio["validate_neural_result"](expected, result) }
+export craft prepare_neural_training(model, dataset, policy, approval) { yield studio["prepare_neural_training"](model, dataset, policy, approval) }
 
-# Reaper-native frame workstation API.
-export craft frame_workstation_version() { yield workstation.workstation_version() }
-export craft frame_workstation_default_state() { yield workstation.workstation_default_state() }
-export craft frame_workstation_state_valid(state) { yield workstation.workstation_state_valid(state) }
-export craft frame_workstation_stage_spec(state) { yield workstation.workstation_stage_spec(state) }
-export craft frame_workstation_timeline_spec(state) { yield workstation.workstation_timeline_spec(state) }
-export craft frame_workstation_commit_snapshot(state) { yield workstation.workstation_commit_snapshot(state) }
-export craft frame_workstation_restore_snapshot(state, snapshot_id) { yield workstation.workstation_restore_snapshot(state, snapshot_id) }
-export craft frame_workstation_export_request(state, format_id, relative_path, is_relative, has_parent_segment, inside_workspace) {
-    yield workstation.workstation_export_request(state, format_id, relative_path, is_relative, has_parent_segment, inside_workspace)
-}
-export craft frame_workstation_graph_manifest() { yield workstation.workstation_graph_manifest() }
-export craft frame_workstation_runtime_report(state) { yield workstation.workstation_runtime_report(state) }
+export craft prepare_neural_tensor_action(request, operation, operand_refs, output_ref, output_shape) { yield studio["prepare_neural_tensor_action"](request, operation, operand_refs, output_ref, output_shape) }
 
-export craft frame_workstation_add_keyframe(state, pose_payload) { yield workstation.workstation_add_keyframe(state, pose_payload) }
-export craft frame_workstation_add_track_event(state, track_id, frame, payload) {
-    yield workstation.workstation_add_track_event(state, track_id, frame, payload)
-}
-export craft frame_workstation_upsert_track_event(state, track_id, frame, payload) {
-    yield workstation.workstation_upsert_track_event(state, track_id, frame, payload)
-}
-export craft frame_workstation_remove_track_event(state, track_id, frame) {
-    yield workstation.workstation_remove_track_event(state, track_id, frame)
-}
-
-export craft frame_workstation_dispatch_action(state, action_id, target_id, message) {
-    yield workstation.workstation_dispatch_action(state, action_id, target_id, message)
-}
+export craft validate_neural_tensor_result(expected, result) { yield studio["validate_neural_tensor_result"](expected, result) }

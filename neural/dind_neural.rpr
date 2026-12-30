@@ -22,36 +22,14 @@ export craft provider_catalog() {
             "contract": "rvoid.request.v1"
         },
         {
-            "provider_id": "reaper.neural.systems.v1",
-            "family": "dense_feed_forward",
-            "modalities": ["tabular"],
-            "tasks": ["dense_predict"],
-            "runtime_state": "reaper_source_contract_present",
-            "model_state": "model_record_or_bound_checkpoint_required",
-            "execution": "local_only",
-            "contract": "reaper.neural-network.v1"
-        },
-        {
             "provider_id": "reaper.neural.reference.v1",
             "family": "classical_neural_models",
             "modalities": ["tabular", "sequence"],
-            "tasks": ["tabular_classify", "tabular_regress", "sequence_predict", "reconstruct", "cluster"],
-            "runtime_state": "python_cpu_reference_present",
-            "runtime_api": "reaper.neural",
-            "runtime_framework": "shared_rank2_tensor_and_autodiff_core",
+            "tasks": ["classification", "regression", "reconstruction", "embedding"],
+            "runtime_state": "cpu_reference_present",
             "model_state": "operator_supplied_or_trained",
-            "model_families": [
-                {"model_id": "balam", "name": "Balam", "architecture": "dense_feed_forward", "tasks": ["tabular_classify", "tabular_regress"]},
-                {"model_id": "chinch_sopio_m", "name": "Chinch Sopio-M", "architecture": "fixed_window_elman_recurrent", "tasks": ["sequence_predict"]},
-                {"model_id": "jjuuy", "name": "JJUUy", "architecture": "dense_encoder_decoder", "tasks": ["reconstruct"]},
-                {"model_id": "bell_ami", "name": "Bell AMI", "architecture": "gaussian_radial_basis", "tasks": ["tabular_classify", "tabular_regress"]},
-                {"model_id": "u_men_yart", "name": "U men YART", "architecture": "residual_dense", "tasks": ["tabular_classify", "tabular_regress"]},
-                {"model_id": "soni_spros", "name": "Soni Spros", "architecture": "one_dimensional_self_organizing_map", "tasks": ["cluster"]},
-                {"model_id": "pbravanchio", "name": "Pbravanchio", "architecture": "gated_dense", "tasks": ["tabular_classify", "tabular_regress"]},
-                {"model_id": "evanjelly", "name": "EVANJELLY", "architecture": "joint_balam_ensemble", "tasks": ["tabular_classify", "tabular_regress"]}
-            ],
             "execution": "local_only",
-            "contract": "reaper.neural-frameworks.v1"
+            "contract": "reaper.neural-network.v1"
         },
         {
             "provider_id": "reaper.rcf.reference.v1",
@@ -59,7 +37,6 @@ export craft provider_catalog() {
             "modalities": ["tensor"],
             "tasks": ["tensor_ops", "graph_eval", "quantization", "kv_cache"],
             "runtime_state": "bounded_native_reference",
-            "dispatch_status": "catalog_only_host_adapter_required",
             "model_state": "not_a_complete_model_runtime",
             "execution": "local_only",
             "contract": "reaper.compute-fabric.v1"
@@ -155,57 +132,17 @@ export craft route_for(task, modality) {
             "required_capabilities": ["compute.tensor", "mem.region"]
         }]
     }
-    when task == "studio_chat" and modality == "text" {
-        yield ["OK", {
-            "provider_id": "reaper.rvoid.runtime.v1",
-            "model_family": "decoder_only_transformer",
-            "reaper_task": "chat",
-            "input_modality": "text",
-            "output_kind": "conversation_turn",
-            "execution": "local_only",
-            "model_artifact_required": true,
-            "tokenizer_artifact_required": true,
-            "required_capabilities": ["compute.tensor", "mem.region"]
-        }]
-    }
-    when task == "code_assist" and modality == "code" {
-        yield ["OK", {
-            "provider_id": "reaper.rvoid.runtime.v1",
-            "model_family": "decoder_only_transformer",
-            "reaper_task": "coding",
-            "input_modality": "code",
-            "output_kind": "code_or_patch",
-            "execution": "local_only",
-            "model_artifact_required": true,
-            "tokenizer_artifact_required": true,
-            "required_capabilities": ["compute.tensor", "mem.region"]
-        }]
-    }
-    when task == "dense_predict" and modality == "tabular" {
-        yield ["OK", {
-            "provider_id": "reaper.neural.systems.v1",
-            "model_family": "dense_feed_forward",
-            "reaper_task": "infer",
-            "input_modality": "tabular",
-            "output_kind": "prediction",
-            "execution": "local_only",
-            "model_artifact_required": true,
-            "tokenizer_artifact_required": false,
-            "required_capabilities": ["compute.tensor", "mem.region"]
-        }]
-    }
-    when (task == "tabular_classify" or task == "tabular_regress" or task == "sequence_predict" or task == "reconstruct" or task == "cluster") and
+    when (task == "tabular_classify" or task == "tabular_regress" or task == "sequence_predict" or task == "reconstruct") and
          (modality == "tabular" or modality == "sequence") {
         yield ["OK", {
             "provider_id": "reaper.neural.reference.v1",
             "model_family": "classical_neural_models",
             "input_modality": modality,
-            "output_kind": "prediction_or_embedding",
+            "output_kind": "prediction",
             "execution": "local_only",
             "model_artifact_required": true,
             "tokenizer_artifact_required": false,
-            "required_capabilities": ["compute.tensor", "mem.region"],
-            "model_catalog_required": true
+            "required_capabilities": ["compute.tensor", "mem.region"]
         }]
     }
     when (task == "tensor_matmul" or task == "tensor_softmax" or task == "tensor_attention" or
@@ -399,12 +336,6 @@ export craft prepare_inference_action(request, model) {
             "message": "Bind a provenance-checked model artifact before dispatch."
         }]
     }
-    vary tokenizer_id := ""
-    vary tokenizer_sha256 := ""
-    when route["tokenizer_artifact_required"] {
-        change tokenizer_id := model["tokenizer_id"]
-        change tokenizer_sha256 := model["tokenizer_sha256"]
-    }
     yield ["HOST_ACTION_REQUIRED", {
         "schema": "dind.neural-host-action.v1",
         "action": "neuro.infer",
@@ -414,8 +345,8 @@ export craft prepare_inference_action(request, model) {
         "model_id": model["model_id"],
         "model_artifact_ref": model["artifact_ref"],
         "model_sha256": model["artifact_sha256"],
-        "tokenizer_id": tokenizer_id,
-        "tokenizer_sha256": tokenizer_sha256,
+        "tokenizer_id": model["tokenizer_id"],
+        "tokenizer_sha256": model["tokenizer_sha256"],
         "input_ref": request["payload_ref"],
         "input_sha256": request["input_sha256"],
         "input_modality": route["input_modality"],
@@ -435,7 +366,7 @@ export craft prepare_inference_action(request, model) {
 
 
 # DAK native tensor operations are an ABI-backed host action, not a learned model.
-export craft prepare_tensor_action(request, operation, operand_refs, output_ref, output_shape, aggregate_elements) {
+export craft prepare_tensor_action(request, operation, operand_refs, output_ref, output_shape) {
     make validation := validate_request(request)
     when validation[0] != "OK" { yield validation }
     when validation[1]["provider_id"] != "dak.neuro.runtime.v1" {
@@ -476,36 +407,23 @@ export craft prepare_tensor_action(request, operation, operand_refs, output_ref,
             yield ["ERR", "DIND-NN-0046", "Tensor output exceeds the native element budget."]
         }
     }
-    when kind(aggregate_elements) != "number" or aggregate_elements < output_elements or
-         aggregate_elements > 1048576 or aggregate_elements % 1 != 0 {
-        yield ["ERR", "DIND-NN-0047", "Aggregate tensor element budget must cover all buffers and stay within the native limit."]
-    }
-    make dak_request := {
-        "schema": "dak.neurolink-tensor-request.v1",
-        "request_id": request["request_id"],
-        "operation": operation,
-        "input_refs": operand_refs,
-        "input_sha256": request["input_sha256"],
-        "output_ref": output_ref,
-        "output_shape": output_shape,
-        "aggregate_elements": aggregate_elements,
-        "deadline_ms": request["deadline_ms"],
-        "memory_mib": request["memory_mib"],
-        "privacy_mode": "local_only"
-    }
     yield ["HOST_ACTION_REQUIRED", {
         "schema": "dind.neural-host-action.v1",
         "action": "neuro.tensor_op",
         "request_id": request["request_id"],
         "task_id": request["task_id"],
         "provider_id": "dak.neuro.runtime.v1",
-        "dak_request": dak_request,
+        "operation": operation,
+        "operand_refs": operand_refs,
+        "output_ref": output_ref,
+        "output_shape": output_shape,
+        "input_sha256": request["input_sha256"],
+        "deadline_ms": request["deadline_ms"],
+        "memory_mib": request["memory_mib"],
         "required_capabilities": ["compute.tensor", "mem.region"],
         "requires_user_approval": true,
         "execution_status": "HOST_ACTION_REQUIRED",
-        "native_abi": "dak.neurolink-host.v1",
-        "admission_abi": "dak.neuro-job.v1",
-        "tensor_abi": "dak.neuro-runtime.v1",
+        "native_abi": "dak.neuro-runtime.v1",
         "result_contract": "dind.neural-tensor-result.v1"
     }]
 }

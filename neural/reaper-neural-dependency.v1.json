@@ -20,9 +20,7 @@
         "shot_prompt_refine",
         "storyboard_analysis",
         "continuity_notes",
-        "script_summarize",
-        "studio_chat",
-        "code_assist"
+        "script_summarize"
       ],
       "modalities": [
         "text",
@@ -31,102 +29,18 @@
       "weights": "bound separately"
     },
     {
-      "id": "reaper.neural.systems.v1",
-      "tasks": [
-        "dense_predict"
-      ],
-      "modalities": [
-        "tabular"
-      ],
-      "runtime": "Reaper .rpr deterministic dense contract",
-      "state": "source_contract_reference_runtime"
-    },
-    {
       "id": "reaper.neural.reference.v1",
       "tasks": [
         "tabular_classify",
         "tabular_regress",
         "sequence_predict",
-        "reconstruct",
-        "cluster"
+        "reconstruct"
       ],
       "modalities": [
         "tabular",
         "sequence"
       ],
-      "weights": "not_shipped_operator_supplied_or_trained",
-      "runtime": "Python CPU reference package reaper.neural",
-      "model_families": [
-        {
-          "id": "balam",
-          "name": "Balam",
-          "architecture": "dense_feed_forward",
-          "tasks": [
-            "tabular_classify",
-            "tabular_regress"
-          ]
-        },
-        {
-          "id": "chinch_sopio_m",
-          "name": "Chinch Sopio-M",
-          "architecture": "fixed_window_elman_recurrent",
-          "tasks": [
-            "sequence_predict"
-          ]
-        },
-        {
-          "id": "jjuuy",
-          "name": "JJUUy",
-          "architecture": "dense_encoder_decoder",
-          "tasks": [
-            "reconstruct"
-          ]
-        },
-        {
-          "id": "bell_ami",
-          "name": "Bell AMI",
-          "architecture": "gaussian_radial_basis",
-          "tasks": [
-            "tabular_classify",
-            "tabular_regress"
-          ]
-        },
-        {
-          "id": "u_men_yart",
-          "name": "U men YART",
-          "architecture": "residual_dense",
-          "tasks": [
-            "tabular_classify",
-            "tabular_regress"
-          ]
-        },
-        {
-          "id": "soni_spros",
-          "name": "Soni Spros",
-          "architecture": "one_dimensional_self_organizing_map",
-          "tasks": [
-            "cluster"
-          ]
-        },
-        {
-          "id": "pbravanchio",
-          "name": "Pbravanchio",
-          "architecture": "gated_dense",
-          "tasks": [
-            "tabular_classify",
-            "tabular_regress"
-          ]
-        },
-        {
-          "id": "evanjelly",
-          "name": "EVANJELLY",
-          "architecture": "joint_balam_ensemble",
-          "tasks": [
-            "tabular_classify",
-            "tabular_regress"
-          ]
-        }
-      ]
+      "weights": "bound separately"
     },
     {
       "id": "dak.neuro.runtime.v1",
@@ -142,21 +56,6 @@
         "tensor"
       ],
       "execution": "DAK host ABI"
-    },
-    {
-      "id": "reaper.rcf.reference.v1",
-      "tasks": [
-        "tensor_ops",
-        "graph_eval",
-        "quantization",
-        "kv_cache"
-      ],
-      "modalities": [
-        "tensor"
-      ],
-      "runtime": "Reaper Compute Fabric bounded native reference",
-      "state": "catalog_only_host_adapter_required",
-      "complete_model_runtime": false
     }
   ],
   "boundaries": {
@@ -165,8 +64,6 @@
     "tokenizer_weights_included": false,
     "kernel_execution": false,
     "host_adapter_required": true,
-    "local_privacy_default": true,
-    "python_neural_frameworks_cpu_only": true,
-    "native_rpr_neural_aot": false
+    "local_privacy_default": true
   }
 }
