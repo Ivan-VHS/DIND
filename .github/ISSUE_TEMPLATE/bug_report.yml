@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a defect in a DIND contract, tool, or workflow.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include provider tokens, private media, client information, or exploitable security details. Follow SECURITY.md for vulnerabilities."
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Affected production stage
+      description: Include the relevant contract, source module, or pipeline stage.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps and fixture
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected versus actual result
+    validations:
+      required: true
