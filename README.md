@@ -1,85 +1,43 @@
 # DIND
 
-**Reaper-native video, animation and compositing studio.**
+DIND is the integrated video-editing, animation and production workspace. Its motion subsystem is **DIND Motion Studio**, a local-first frame animation and finishing toolchain with a versioned project contract.
 
-DIND is a frame-based production workspace for live-action, anime, hybrid 2D/3D, motion design, VFX and finishing. Executable application/domain logic is canonical Reaper `.rpr`.
+## Motion Studio source package
 
-## Included source foundation
+The source package is stored in seven integrity-checked chunks so the complete source can be restored directly from this repository:
 
-- Versioned project, safe media-path and frame-timeline contracts, overlap analysis and rational timecode.
-- Keyframes, easing, storyboard, virtual camera and anime exposure sheets (genga/douga).
-- Character rig geometry and temporal pose checks.
-- Acyclic compositor graph, render-profile validation and fail-closed capability preflight.
-- Semantic Reaper UI model, native-window lifecycle request, focused input validation, named actions and workspace render plan.
-- Video decode/encode request contracts, frame-handle checks and rational playback scheduler.
-- CPU reference blend math, plus GPU device/resource/command/fence validation and receipt contracts.
-- CGI mesh/vector/camera math, deterministic mass-spring CPU simulation and fixed-point 2D OBB rigid-body solving (SAT, angular impulse, friction and positional correction).
-- ACES AP0/AP1, ACEScg/XYZ D60 matrices and ACEScct encode/decode reference operations.
-- VentuSample offline PCM16 bridge contract. VentuSample remains the audio/DSP owner.
+```sh
+python tools/restore_motion_studio.py
+cd motion-studio/source/dind-motion-studio
+python -m pip install -e '.[test]'
+dind-motion new my-shot.motion.json --name "My Shot"
+dind-motion-studio
+```
 
-## Source layout
+Requirements for rendering: Python 3.10+, Blender 4.x, FFmpeg with `libx265` (or `prores_ks` for ProRes), and FFprobe. GPU rendering requires a supported Blender backend and compatible driver. The starter profile targets 7680×4320 (8K UHD), 16-bit PNG intermediates and 10-bit HEVC delivery.
 
-~~~text
-main.rpr
-src/
-  core/contracts.rpr
-  domain/project.rpr
-  timeline/timeline.rpr
-  animation/
-    keyframes.rpr
-    storyboard.rpr
-    exposure.rpr
-    rig.rpr
-    optical_profiles.rpr
-  media/
-    video_decode.rpr
-    playback.rpr
-    video_encode.rpr
-  engines/
-    host_abi.rpr
-    engine_registry.rpr
-  ui/
-    shell.rpr
-    studio_gui.rpr
-    native_window.rpr
-    focused_input.rpr
-  render/
-    compositor.rpr
-    pipeline.rpr
-    gpu_compositor.rpr
-    gpu_device_contract.rpr
-  cgi/scene.rpr
-  physics/world.rpr
-  physics/rigid_body_obb.rpr
-  color/aces.rpr
-  audio/
-    cues.rpr
-    ventusample_bridge.rpr
-  vfx/point_particles.rpr
-tests/
-  conformance.rpr
-  multimedia_engines.rpr
-examples/anime_short.rpr
-~~~
+The project format supports frame-based timelines, deterministic transform keyframes, Blender scene/rig/action binding, skeletal landmark diagnostics, PNG sequence checks, local encode and final stream verification. Anatomy QA checks supplied rig metadata; it does not certify every rendered pixel, mesh, finger or pose. Rendering depends on the supplied scene, rig, weights, animation and local hardware.
 
-## Important execution boundary
+## Architecture and integration
 
-The new Reaper modules implement request validation, deterministic scheduling, reference mathematics, scene/mesh math, and a bounded mass-spring simulation. They do **not** by themselves supply a media demuxer/decoder, video presenter, desktop window manager, GPU command backend, rasterizer/path tracer, fluid/rigid-body solvers, ACES RRT/ODT display transforms or codec/muxer.
+DIND owns the project format, Motion Studio UI, validation, keyframe evaluation, render orchestration and delivery receipts. Domain ownership remains with the peer projects:
 
-DIND audio integration is deliberately an offline request/receipt bridge to **VentuSample**, which owns PCM buffers, DSP and audio rendering. DIND does not contain a competing PCM or real-time audio engine.
+- **Reaper** — bounded project validation and declarative render planning through its existing app registry.
+- **Duck / Mora** — external-workbench discovery and project-scoped OS capabilities.
+- **Blender** — actual 3D scene evaluation and rendering.
+- **FFmpeg / FFprobe** — media encoding and verification.
+- **VentuSample** — audio creation and mixing; DIND only muxes an approved final audio export.
+- **Pytyliki / OPlague** — read-only host, GPU and driver readiness evidence.
+- **Potreby** — deterministic fighter-motion hand-off.
+- **Kaskad / Kungen** — optional camera calibration and authored movement references.
+- **SAM** — fail-closed CI and release evidence.
 
-Reaper's System Runtime ABI describes native desktop/GPU/audio host operations, but its operation catalogue is not a DIND source-call binding and does not prove a platform provider is installed. Missing or ungranted host capabilities fail closed.
+These are versioned integration contracts. A contract is not a claim that a bidirectional live adapter already exists. See [Motion Studio integration](docs/MOTION_STUDIO_INTEGRATION.md).
 
-See [Multimedia engine implementation](docs/MULTIMEDIA_ENGINE_IMPLEMENTATION.md), [Architecture](docs/ARCHITECTURE.md) and [Production gates](docs/PRODUCTION_GATES.md).
+## Existing DIND direction
 
-## Verify
+The subsystem extends DIND's goal of an integrated editor, animation timeline, versioned interchange and explicit repository adapters. It does not replace the wider video-editing roadmap or claim a full VFX compositor, neural video model, path tracer or ACES pipeline.
 
-From a checkout with the pinned Reaper reference runtime installed:
+## Development checks
 
-    python -m reaper --check main.rpr
-    python -m reaper --check tests/conformance.rpr
-    python -m reaper tests/conformance.rpr
-    python -m reaper --check tests/multimedia_engines.rpr
-    python -m reaper tests/multimedia_engines.rpr
-
-A passing reference-runtime test validates Reaper source behavior only. It is not native-backend parity or hardware/codec qualification.
+The Motion Studio workflow restores the pinned source package, verifies SHA-256, runs Python tests, builds the C11 contract library and runs CTest. Blender rendering is deliberately not run on shared CI runners.

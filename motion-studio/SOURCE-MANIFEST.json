@@ -1,0 +1,33 @@
+{
+  "schema": "dind.motion-studio.source-manifest.v1",
+  "version": "0.1.0",
+  "archive": {
+    "format": "tar.gz",
+    "sha256": "9e4ce8b68a7d0658d0772cb62811566b24dcc9011d329d20a9b334b1bb62621a",
+    "bytes": 31746,
+    "parts": 7
+  },
+  "implementationLanguages": [
+    "Python 3.10+",
+    "C11",
+    "Reaper integration adapter"
+  ],
+  "projectSchema": "dind.motion-project.v1",
+  "integrations": [
+    "Reaper",
+    "Duck",
+    "VentuSample",
+    "Pytyliki",
+    "OPlague",
+    "Potreby",
+    "Kaskad",
+    "Kungen",
+    "SAM"
+  ],
+  "qualification": {
+    "pythonUnitTests": 19,
+    "c11CTest": 1,
+    "localBlenderRender": "not run: Blender unavailable in the build container",
+    "claims": "8K is a render target; no pixel-level anatomy certification"
+  }
+}

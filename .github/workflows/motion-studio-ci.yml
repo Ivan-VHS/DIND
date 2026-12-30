@@ -1,0 +1,40 @@
+name: Motion Studio CI
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "motion-studio/**"
+      - "tools/restore_motion_studio.py"
+      - "docs/MOTION_STUDIO_INTEGRATION.md"
+      - ".github/workflows/motion-studio-ci.yml"
+  pull_request:
+    paths:
+      - "motion-studio/**"
+      - "tools/restore_motion_studio.py"
+      - "docs/MOTION_STUDIO_INTEGRATION.md"
+      - ".github/workflows/motion-studio-ci.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  motion-studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore and verify pinned source archive
+        run: python tools/restore_motion_studio.py
+      - name: Install test dependencies
+        working-directory: motion-studio/source/dind-motion-studio
+        run: python -m pip install -e ".[test]"
+      - name: Python contract tests
+        working-directory: motion-studio/source/dind-motion-studio
+        run: python -m pytest -q
+      - name: C11 contract build and tests
+        working-directory: motion-studio/source/dind-motion-studio
+        run: |
+          cmake -S . -B build -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+          ctest --test-dir build --output-on-failure
