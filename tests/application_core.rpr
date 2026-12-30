@@ -17,4 +17,7 @@ assert(app["delivery_admission"](true, false, true, true) ==
        "blocked-render-provider",
        "missing renderer cannot produce a false delivery result")
 
+assert(app["project_validation_decision"]({"id": "demo"}) == "deny-invalid-project",
+       "incomplete project records fail the canonical project contract")
+
 emit "DIND_APPLICATION_CORE: PASS"
