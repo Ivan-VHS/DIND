@@ -1,7 +1,4 @@
-# DIND AI Production Studio 5.1
-
-> **Project Atlas:** [Interactive module explorer](PROJECT_ATLAS.html) · [Architecture map](PROJECT_ATLAS.md)
-
+# DIND AI Production Studio 5.2
 
 Reaper-native production control plane for AI anime, animation, cartoons and films.
 
@@ -125,6 +122,41 @@ A Windows self-hosted GPU runner is supported by `.github/workflows/render-short
 
 A generated map of the product surfaces, module roots, architecture registries, entry points, tests and CI delivery paths.
 
-Run `python tools/repository_atlas.py` to create `ATLAS.html` (interactive dashboard) and `ATLAS.md` (GitHub-renderable map). Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
+See [LICENSING_AND_COLLABORATION.md](LICENSING_AND_COLLABORATION.md) for the project's licensing status, distribution models, partnership options, and contribution guidance.
 
-The **Repository Atlas** GitHub Actions workflow publishes both reports as a downloadable artifact on pushes to `main`; it can also be started manually from Actions.
+
+## Reaper Animation Core 5.1
+
+The public `dind_studio.rpr` API now exposes deterministic, executable frame-domain operations:
+
+- Rational frame-rate aware exposure sheets with exclusive end frames, exposure cadence (including 2s/3s), per-frame layer lookup and overlap/order validation.
+- Numeric keyframe sampling, linear/hold/ease/smoothstep/smootherstep/cubic curves and generated in-between samples.
+- Onion-skin frame/exposure references with deterministic neighbor selection and opacity weights.
+- 2D camera pan, zoom and rotation sampled from independent keyframe tracks.
+- Supplied phoneme-timecode to viseme exposure conversion for lip-sync sheets.
+- Storyboard shot records to an animatic edit timeline, including dissolve/flash/whip-pan overlap windows and J/L-cut audio ranges.
+- Layer-stack validation, reordering, visibility and opacity changes.
+- Straight-alpha RGBA pixel compositing for normal, add, multiply, screen, overlay and difference blending.
+
+Run the executable Reaper acceptance fixture with:
+
+```sh
+python -m reaper tests/test_dind_animation.rpr
+```
+
+These Reaper functions perform the listed numeric, frame, timeline and single-pixel operations locally. They do not claim to provide a tablet brush engine, full-frame raster canvas, optical-flow drawing generation, neural inference, GPU renderer, PSD/ORA/EXR serializer or finished video encoder. Those are separate executable subsystems and are not marked as implemented by this change.
+
+
+## Strict offline frame inference
+
+DIND has a direct, no-HTTP execution path through the installed Reaper ImageForge runtime. It accepts local Diffusers/Safetensors models only, requires a SHA-256 model lock, validates every frame and source path, derives a deterministic unsigned 64-bit seed per frame, blocks TCP and DNS during execution, and writes a reviewable PNG sequence with per-frame SHA-256 provenance.
+
+The Reaper API is `compile_offline_inference`; the local host executor is `tools/dind_offline_inference.py`. Start with:
+
+```sh
+python tools/dind_offline_inference.py lock-models --models-dir /path/to/models/image
+python tools/dind_offline_inference.py run --manifest offline_request.json --dry-run
+python tools/dind_offline_inference.py run --manifest offline_request.json --approve
+```
+
+See [Strict Offline Inference](docs/OFFLINE_INFERENCE.md) for the installed runtime requirement and exact execution boundary.

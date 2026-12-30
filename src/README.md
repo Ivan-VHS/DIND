@@ -19,3 +19,10 @@ This is one of the five standard entry areas for **DIND**: `docs/`, `src/`, `tes
 - Start with the [repository overview](../README.md).
 - Follow existing module-level READMEs and contracts for component-specific guidance.
 - Keep this index current when the area gains a new major component.
+
+
+## Offline inference
+
+- `generation/offline_inference.rpr` — strict-offline policy, implemented local backend catalogue and deterministic per-frame request compiler.
+- `ai_image_v1/dind_imageforge.rpr` — Reaper ImageForge task and artifact contracts.
+- Host execution lives in `tools/dind_offline_inference.py`; it uses the installed Reaper runtime directly and does not call an HTTP service.

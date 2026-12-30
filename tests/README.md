@@ -19,3 +19,8 @@ This is one of the five standard entry areas for **DIND**: `docs/`, `src/`, `tes
 - Start with the [repository overview](../README.md).
 - Follow existing module-level READMEs and contracts for component-specific guidance.
 - Keep this index current when the area gains a new major component.
+
+
+- `test_dind_animation.rpr` — deterministic frame, exposure-sheet, camera, lip-sync, animatic and layer-compositor acceptance.
+- `test_dind_offline.rpr` — Reaper-side strict-offline inference manifest acceptance.
+- `test_dind_offline_inference.py` — local weight locking, network denial, seed determinism and output-integrity tests (no model/GPU required).

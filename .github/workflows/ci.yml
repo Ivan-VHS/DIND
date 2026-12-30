@@ -55,7 +55,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Ivan-VHS/Reaper
-          ref: 10ac625c8c1e30da4801ac21d0946afff11193d1
+          # This Reaper revision includes the TypeChecker.check API used by the CLI.
+          ref: b1b0d24f5dedaf4d97848141c1a6cdffc1357bb5
           path: .reaper-runtime
           persist-credentials: false
       - name: Set up Python
@@ -73,10 +74,7 @@ jobs:
           python -m reaper --check examples/short_anime.rpr
           python -m reaper --check examples/hybrid_anime.rpr
           python -m reaper --check examples/audio_export.rpr
-      - name: Validate and execute DIND Visual Intelligence
-        working-directory: DIND
-        run: |
-          python -m reaper --check src/ai_image_v1/dind_visual_intelligence.rpr
-          python -m reaper --check tests/test_dind_visual_intelligence.rpr
-          python -m reaper tests/test_dind_visual_intelligence.rpr | tee dind-visual-intelligence.txt
-          grep -qx "DIND_VISUAL_INTELLIGENCE_V1_OK" dind-visual-intelligence.txt
+          python -m reaper --check tests/test_dind_animation.rpr
+          python -m reaper tests/test_dind_animation.rpr
+          python -m reaper --check tests/test_dind_offline.rpr
+          python -m reaper tests/test_dind_offline.rpr

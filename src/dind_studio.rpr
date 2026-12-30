@@ -1,11 +1,19 @@
-# DIND AI Production Studio 5.1.0
+# DIND AI Production Studio 5.2.0
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
 import "ai_image_v1/dind_imageforge.rpr" as imageforge
-import "ai_image_v1/dind_visual_creator.rpr" as visual_creator
+import "../animation/timing.rpr" as animation_timing
+import "../animation/keyframes.rpr" as animation_keyframes
+import "../animation/timesheet.rpr" as animation_timesheet
+import "../animation/camera_motion.rpr" as camera_motion
+import "../animation/lipsync.rpr" as lipsync
+import "../story/animatic.rpr" as animatic
+import "../compositing/layer_stack.rpr" as layer_stack
+import "../compositing/pixel.rpr" as pixel_compositor
+import "../generation/offline_inference.rpr" as offline_inference
 
 export craft studio_version() {
-    yield "5.1.0"
+    yield "5.2.0"
 }
 
 export craft studio_capabilities() {
@@ -29,10 +37,21 @@ export craft studio_capabilities() {
         "local_imageforge_text_to_image_and_image_editing",
         "local_imageforge_character_sheets_and_shot_keyframes",
         "local_imageforge_artifact_provenance_and_review",
-        "structured_visual_brief_and_prompt_composition",
-        "visual_art_direction_taxonomy",
-        "approval_bound_visual_generation_jobs",
-        "visual_asset_provenance_and_human_art_review"
+        "deterministic_timing_curve_evaluation",
+        "numeric_keyframe_track_evaluation",
+        "inbetween_frame_sample_generation",
+        "exposure_sheet_validation_and_sampling",
+        "onion_skin_frame_reference_selection",
+        "two_dimensional_camera_keyframe_sampling",
+        "phoneme_to_viseme_exposure_scheduling",
+        "storyboard_animatic_edit_timeline",
+        "layer_stack_reordering_visibility_and_opacity",
+        "straight_alpha_rgba_pixel_compositing",
+        "strict_offline_local_diffusers_inference",
+        "local_safetensors_sha256_model_locking",
+        "deterministic_seeded_frame_batch_execution",
+        "network_and_dns_blocked_during_local_inference",
+        "local_imageforge_text_img_inpaint_outpaint_controlnet_upscale"
     ]
 }
 
@@ -724,27 +743,105 @@ export craft validate_imageforge_result(request, result) {
 }
 
 
-# Structured visual art direction and generation work orders.
-export craft visual_creator_version() {
-    yield visual_creator["visual_creator_version"]()
+# Deterministic animation core — all APIs below execute within Reaper.
+export craft evaluate_animation_curve(amount, curve_id) {
+    yield animation_timing["evaluate_timing_curve"](amount, curve_id)
 }
 
-export craft visual_creator_capabilities() {
-    yield visual_creator["visual_creator_capabilities"]()
+export craft interpolate_animation_value(left, right, amount, curve_id) {
+    yield animation_timing["interpolate_number"](left, right, amount, curve_id)
 }
 
-export craft validate_visual_brief(brief) {
-    yield visual_creator["validate_visual_brief"](brief)
+export craft validate_animation_keyframe_track(keyframes, property_id) {
+    yield animation_keyframes["keyframe_track_valid"](keyframes, property_id)
 }
 
-export craft compose_visual_prompt(brief) {
-    yield visual_creator["compose_visual_prompt"](brief)
+export craft evaluate_animation_keyframes(keyframes, frame) {
+    yield animation_keyframes["evaluate_keyframe_track"](keyframes, frame)
 }
 
-export craft build_visual_generation_job(brief) {
-    yield visual_creator["build_visual_generation_job"](brief)
+export craft build_animation_inbetweens(keyframes) {
+    yield animation_keyframes["build_inbetween_samples"](keyframes)
 }
 
-export craft build_visual_asset_review(asset, expected) {
-    yield visual_creator["build_visual_asset_review"](asset, expected)
+export craft sample_animation_keyframes(keyframes, start_frame, end_frame) {
+    yield animation_keyframes["sample_keyframe_range"](keyframes, start_frame, end_frame)
+}
+
+export craft build_animation_exposure_sheet(fps_num, fps_den, start_frame, end_frame, tracks) {
+    yield animation_timesheet["build_exposure_sheet"](fps_num, fps_den, start_frame, end_frame, tracks)
+}
+
+export craft validate_animation_exposure_sheet(start_frame, end_frame, tracks) {
+    yield animation_timesheet["validate_timesheet"](start_frame, end_frame, tracks)
+}
+
+export craft build_animation_exposures(drawing_ids, start_frame, end_frame, cadence, layer_id) {
+    yield animation_timesheet["exposures_from_drawings"](drawing_ids, start_frame, end_frame, cadence, layer_id)
+}
+
+export craft animation_exposure_at_frame(sheet, frame) {
+    yield animation_timesheet["timesheet_row_at_frame"](sheet, frame)
+}
+
+export craft build_onion_skin_window(current_frame, start_frame, end_frame, before_count, after_count, step) {
+    yield animation_timesheet["onion_skin_frame_window"](current_frame, start_frame, end_frame, before_count, after_count, step)
+}
+
+export craft build_onion_skin_exposure_refs(sheet, layer_id, current_frame, before_count, after_count, step) {
+    yield animation_timesheet["onion_skin_exposure_refs"](sheet, layer_id, current_frame, before_count, after_count, step)
+}
+
+export craft sample_camera_transform(tracks, frame) {
+    yield camera_motion["camera_transform_at_frame"](tracks, frame)
+}
+
+export craft build_lipsync_exposure_sheet(cues, fps_num, fps_den, layer_id) {
+    yield lipsync["build_lipsync_sheet"](cues, fps_num, fps_den, layer_id)
+}
+
+export craft build_animatic_edit_timeline(shots, fps_num, fps_den) {
+    yield animatic["build_animatic_timeline"](shots, fps_num, fps_den)
+}
+
+export craft validate_compositing_layer_stack(layers) {
+    yield layer_stack["layer_stack_valid"](layers)
+}
+
+export craft reorder_compositing_layer(layers, from_index, to_index) {
+    yield layer_stack["move_layer"](layers, from_index, to_index)
+}
+
+export craft set_compositing_layer_visibility(layers, layer_id, visible) {
+    yield layer_stack["set_layer_visibility"](layers, layer_id, visible)
+}
+
+export craft set_compositing_layer_opacity(layers, layer_id, opacity) {
+    yield layer_stack["set_layer_opacity"](layers, layer_id, opacity)
+}
+
+export craft composite_rgba_pixel(backdrop, source, opacity, blend_mode) {
+    yield pixel_compositor["composite_rgba_pixel"](backdrop, source, opacity, blend_mode)
+}
+
+export craft composite_rgba_pixel_stack(layers) {
+    yield pixel_compositor["composite_pixel_stack"](layers)
+}
+
+
+# Strict offline inference — local Reaper ImageForge, verified local weights.
+export craft offline_inference_policy() {
+    yield offline_inference["offline_runtime_policy"]()
+}
+
+export craft offline_inference_backends() {
+    yield offline_inference["offline_backend_catalog"]()
+}
+
+export craft validate_offline_model(model) {
+    yield offline_inference["validate_offline_model"](model)
+}
+
+export craft compile_offline_inference(project, model, frames, profile, approval_id) {
+    yield offline_inference["compile_offline_inference"](project, model, frames, profile, approval_id)
 }
