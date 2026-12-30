@@ -16,7 +16,7 @@ import "dind_compositing.rpr" as compositing
 import "dind_anatomy.rpr" as anatomy
 import "dind_director.rpr" as director
 import "../ai_image_v1/dind_imageforge.rpr" as imageforge
-import "../ai_image_v1/dind_visual_intelligence.rpr" as visual
+import "../ai_image_v2/dind_visual_forge.rpr" as visualforge
 
 export craft studio_version() {
     yield "DIND AI Video Studio 4.2.0 — Reaper Production"
@@ -523,4 +523,30 @@ export craft build_visual_repair_plan(project_id, shot_id, report, approval_id) 
 
 export craft build_visual_feedback_event(project_id, asset_id, model_id, seed, prompt, disposition, score, tags) {
     yield visual["build_visual_feedback_event"](project_id, asset_id, model_id, seed, prompt, disposition, score, tags)
+}
+
+
+# DIND Visual Forge v2 — shared visual pipeline entrypoints.
+export craft visual_forge_contract() {
+    yield visualforge["visual_forge_contract"]()
+}
+
+export craft visual_catalog_reference() {
+    yield visualforge["visual_catalog_reference"]()
+}
+
+export craft validate_visual_brief(brief) {
+    yield visualforge["validate_visual_brief"](brief)
+}
+
+export craft validate_visual_pipeline_profile(profile) {
+    yield visualforge["validate_visual_pipeline_profile"](profile)
+}
+
+export craft build_visual_generation_plan(project_id, target_id, target_role, request, brief, profile, approval_id) {
+    yield visualforge["compile_visual_generation_plan"](project_id, target_id, target_role, request, brief, profile, approval_id)
+}
+
+export craft validate_visual_generation_candidate(expected, job_response) {
+    yield visualforge["validate_visual_generation_candidate"](expected, job_response)
 }
