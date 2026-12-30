@@ -1,0 +1,86 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Ivan-VHS/Builder-UPT/main/schemas/ivan-vhs-velocity-profile.v1.schema.json",
+  "schema": "ivan-vhs.velocity-profile.v1",
+  "version": 1,
+  "project": {
+    "id": "dind",
+    "repository": "Ivan-VHS/DIND",
+    "role": "Reaper-native AI video/animation production planner and authorized media-generation/render handoff.",
+    "primary_lane": "Creative Pipeline & Media Delivery"
+  },
+  "style": {
+    "signature": "Ivan-VHS / VHS Signal Architect",
+    "operating_mode": [
+      "high-agency",
+      "builder-first",
+      "low-ceremony",
+      "evidence-led",
+      "reversible-by-default"
+    ],
+    "code": "Human-written, direct, cohesive functions, expressive names, no ornamental abstractions or generated-template sludge.",
+    "visual": "Black/graphite, white and signal-yellow; restrained VHS texture, clean hierarchy and low visual noise.",
+    "interaction": "Keyboard-first, fast feedback, a clear command surface and user-directed control."
+  },
+  "autonomy": {
+    "default_required_approvals_for_routine_changes": 0,
+    "do_not_forge_github_reviews": true,
+    "fast_lane": {
+      "enabled": true,
+      "opt_in_marker": "[VHS-FASTLANE]",
+      "label": "vhs:auto-merge",
+      "merge_method": "squash",
+      "requires_same_repository_branch": true,
+      "requires_all_workflows_success": true,
+      "requires_all_check_runs_success": true,
+      "docs_only": true,
+      "allowed_prefixes": [
+        "docs/"
+      ],
+      "allowed_root_files": [
+        "README.md",
+        "README.ru.md",
+        "README.uk.md",
+        "README.zh-CN.md",
+        "CHANGELOG.md"
+      ],
+      "blocked_prefixes": [
+        ".github/",
+        "src/",
+        "pipeline/",
+        "generation/",
+        "media/",
+        "render/",
+        "story/",
+        "tests/",
+        "integrations/",
+        "native_gui/",
+        "config/",
+        "contracts/",
+        "docs/host-bridge/",
+        "docs/render-contracts/"
+      ],
+      "max_changed_files": 25,
+      "max_changed_lines": 500
+    },
+    "human_review_required_for": [
+      "A validated work plan is not evidence that video media was generated or rendered.",
+      "Host adapters and provider dispatch require separately configured authorization and artifact QC.",
+      "Do not add audio production or DSP modules here; VentuSample is their sole owner."
+    ]
+  },
+  "delivery": {
+    "build_orchestrator": "Builder-UPT",
+    "manifest": "builder-upt.json",
+    "fast_feedback": [
+      "python -m reaper --check dind_studio.rpr",
+      "python -m reaper tests/test_dind_studio.rpr",
+      "python -m reaper tests/test_dind_imageforge.rpr"
+    ],
+    "verification_status": "partial-unverified-on-this-run"
+  },
+  "boundaries": [
+    "A validated work plan is not evidence that video media was generated or rendered.",
+    "Host adapters and provider dispatch require separately configured authorization and artifact QC.",
+    "Do not add audio production or DSP modules here; VentuSample is their sole owner."
+  ]
+}
