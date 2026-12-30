@@ -29,13 +29,13 @@ Local ingest → media index → project/timeline graph → frame evaluator
 | Render Coordinator | Render jobs, cancellation, progress, cache keys, checkpoints and result receipts |
 | Color Management | Declared color spaces, transforms, HDR metadata and display validation |
 | Delivery | Codec selection, mux, master presets, hashes and package validation |
-| Integration Host | Versioned adapters to the nine peer repositories |
+| Integration Host | Versioned adapters to the ten peer repositories |
 
 ## Cross-repository contract rules
 
 1. DIND never imports private source files from a peer repository.
 2. Every exchange is versioned, size-bounded and validated before use.
-3. Peer ownership is preserved: Reaper owns its language; VentuSample owns audio/DSP; Pytyliki owns CPU/benchmark discovery; OPlague owns device/driver inventory and lifecycle; Duck owns kernel and OS services; SAM owns merge policy and GitHub actuation.
+3. Peer ownership is preserved: Reaper owns its language; Noi owns media playback and look-development; VentuSample owns audio/DSP; Pytyliki owns CPU/benchmark discovery; OPlague owns device/driver inventory and lifecycle; DAK owns kernel and OS services; SAM owns merge policy and GitHub actuation.
 4. Read-only evidence is not permission to mutate the host.
 5. Missing, stale, malformed or ambiguous external evidence fails closed and produces a reason-coded diagnostic.
 6. Integration state is explicit: specified, implemented, tested, integrated or release-verified.
@@ -44,6 +44,7 @@ Local ingest → media index → project/timeline graph → frame evaluator
 
 - Duck / Mora: integrations/mora-app.json follows the discovered Mora application manifest shape. The local launcher is the current entrypoint; a native Mora launch adapter remains future work.
 - Reaper: scripts target the single canonical .rpr language. DIND does not ship another parser or claim that the example is already executed by a connected Reaper runtime.
+- Noi: the registered integration references Noi's existing Reaper bridge for media-review planning, optional scale requests and temporal-quality checks. DIND does not claim that playback, AI inference or media rendering is connected or executed.
 - Pytyliki: optional hardware facts are imported from pytyliki.report.v1. DIND does not silently tune CPU affinity or alter host settings.
 - VentuSample: DIND references WAV outputs and manifest provenance. Audio synthesis, DSP, multitrack routing and audio export remain in VentuSample.
 - OPlague: device snapshots are read-only evidence. DIND never stages or installs drivers.
