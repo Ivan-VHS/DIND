@@ -34,8 +34,8 @@ public:
 
     NativeEffectModule(const NativeEffectModule&) = delete;
     NativeEffectModule& operator=(const NativeEffectModule&) = delete;
-    NativeEffectModule(NativeEffectModule&&) noexcept;
-    NativeEffectModule& operator=(NativeEffectModule&&) noexcept;
+    NativeEffectModule(NativeEffectModule&&) = delete;
+    NativeEffectModule& operator=(NativeEffectModule&&) = delete;
 
     [[nodiscard]] bool load(
         const std::filesystem::path& modulePath,
