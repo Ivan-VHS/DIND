@@ -16,18 +16,16 @@ jobs:
     steps:
       - name: Configure SHA-256 Git object format
         run: git config --global init.defaultObjectFormat sha256
-      - name: Checkout DIND branch
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          # Resolve the branch name first: checkout@v4 treats a 64-character
-          # SHA-256 object ID as a ref name on this repository.
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          persist-credentials: false
-      - name: Verify the exact requested DIND commit
+      - name: Fetch exact DIND event commit
         env:
+          DIND_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
+          set -euo pipefail
+          git init --quiet --object-format=sha256
+          git remote add origin "https://github.com/${DIND_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "${EXPECTED_HEAD_SHA}"
+          git checkout --quiet --detach FETCH_HEAD
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_HEAD_SHA" || {
             echo "::error::Checked out $actual, expected $EXPECTED_HEAD_SHA"
@@ -52,19 +50,18 @@ jobs:
     steps:
       - name: Configure DIND SHA-256 Git object format
         run: git config --global init.defaultObjectFormat sha256
-      - name: Checkout DIND branch
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          path: DIND
-          persist-credentials: false
-      - name: Verify the exact DIND commit
-        working-directory: DIND
+      - name: Fetch exact DIND event commit
         env:
+          DIND_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          actual="$(git rev-parse HEAD)"
+          set -euo pipefail
+          mkdir -p DIND
+          git -C DIND init --quiet --object-format=sha256
+          git -C DIND remote add origin "https://github.com/${DIND_REPOSITORY}.git"
+          git -C DIND fetch --no-tags --depth=1 origin "${EXPECTED_HEAD_SHA}"
+          git -C DIND checkout --quiet --detach FETCH_HEAD
+          actual="$(git -C DIND rev-parse HEAD)"
           test "$actual" = "$EXPECTED_HEAD_SHA" || {
             echo "::error::Checked out $actual, expected $EXPECTED_HEAD_SHA"
             exit 1
