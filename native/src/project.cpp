@@ -303,13 +303,18 @@ bool ProjectDocument::save(const Project& project, const QString& path, QString*
         return false;
     }
 
+    const QByteArray bytes = QJsonDocument(toJson(project)).toJson(QJsonDocument::Indented);
+    if (bytes.size() > kMaxProjectDocumentBytes) {
+        setError(error, QStringLiteral("Project document exceeds the 32 MiB storage limit."));
+        return false;
+    }
+
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
         setError(error, file.errorString());
         return false;
     }
 
-    const QByteArray bytes = QJsonDocument(toJson(project)).toJson(QJsonDocument::Indented);
     if (file.write(bytes) != bytes.size()) {
         setError(error, file.errorString());
         file.cancelWriting();
