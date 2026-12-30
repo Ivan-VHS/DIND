@@ -17,26 +17,23 @@ set(DIND_REAPER_SOURCE_DIR "" CACHE PATH
 if(DIND_ENABLE_NATIVE_EFFECTS)
     if(DIND_REAPER_SOURCE_DIR)
         get_filename_component(_dind_reaper_source "${DIND_REAPER_SOURCE_DIR}" REALPATH)
-        if(NOT EXISTS "${_dind_reaper_source}/CMakeLists.txt")
-            message(FATAL_ERROR "DIND_REAPER_SOURCE_DIR must point to a Reaper source checkout")
+        if(NOT EXISTS "${_dind_reaper_source}/src/native_module.c"
+            OR NOT EXISTS "${_dind_reaper_source}/src/sha256.c"
+            OR NOT EXISTS "${_dind_reaper_source}/include/reaper/native_module.h")
+            message(FATAL_ERROR
+                "DIND_REAPER_SOURCE_DIR must contain Reaper's native_module.c, sha256.c and public headers")
         endif()
         if(NOT TARGET reaper_native_module)
-            set(_dind_reaper_tests_were_defined FALSE)
-            if(DEFINED REAPER_BUILD_TESTS)
-                set(_dind_reaper_tests_were_defined TRUE)
-                set(_dind_reaper_tests_previous "${REAPER_BUILD_TESTS}")
+            enable_language(C)
+            if(NOT TARGET reaper_sha256)
+                add_library(reaper_sha256 STATIC "${_dind_reaper_source}/src/sha256.c")
+                target_include_directories(reaper_sha256 PUBLIC "${_dind_reaper_source}/include")
+                set_target_properties(reaper_sha256 PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED ON)
             endif()
-            set(REAPER_BUILD_TESTS OFF)
-            add_subdirectory(
-                "${_dind_reaper_source}"
-                "${CMAKE_CURRENT_BINARY_DIR}/_deps/reaper"
-                EXCLUDE_FROM_ALL
-            )
-            if(_dind_reaper_tests_were_defined)
-                set(REAPER_BUILD_TESTS "${_dind_reaper_tests_previous}")
-            else()
-                unset(REAPER_BUILD_TESTS)
-            endif()
+            add_library(reaper_native_module STATIC "${_dind_reaper_source}/src/native_module.c")
+            target_include_directories(reaper_native_module PUBLIC "${_dind_reaper_source}/include")
+            target_link_libraries(reaper_native_module PUBLIC reaper_sha256 ${CMAKE_DL_LIBS})
+            set_target_properties(reaper_native_module PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED ON)
         endif()
     endif()
     if(NOT TARGET reaper_native_module)
