@@ -1,0 +1,68 @@
+# DIND Perceptual Ledger — deterministic reference-runtime contract checks.
+import "../dind/quality_ledger.rpr" as ledger
+
+make sequence := ["dind.sequence.v1", "ledger-test", 1920, 1080, 24, 1, 240, "Rec.709", 10, false]
+make target := ledger["dind_ledger_target_from_sequence"](sequence, "cinema-master")
+assert(target["schema"] == "human.perceptual-ledger.target.v1", "target schema must be versioned")
+assert(target["frame_count"] == 240, "target frame count must come from the sequence")
+assert(target["fps_num"] == 24 and target["fps_den"] == 1, "target timebase must remain rational")
+
+make evidence := {
+    "schema": "human.perceptual-ledger.evidence.v1",
+    "evidence_id": "render-fixture-001",
+    "frame_count": 216,
+    "width": 1280,
+    "height": 720,
+    "fps_num": 24,
+    "fps_den": 1,
+    "bit_depth": 8,
+    "detail_score": 62,
+    "temporal_score": 83,
+    "color_score": 80,
+    "noise_score": 38,
+    "flicker_score": 19,
+    "decode_errors": 0,
+    "missing_frames": 24,
+    "duplicate_frames": 3
+}
+make report := ledger["dind_ledger_reconcile"](target, evidence)
+assert(report["status"] == "needs-completion", "short and weak output must be accounted as incomplete")
+assert(report["issue_count"] > 0, "quality and quantity deficits must be counted")
+
+make host := {
+    "frame_probe": true,
+    "frame_interpolation": true,
+    "spatial_upscale": true,
+    "detail_recovery": true,
+    "temporal_repair": true,
+    "color_transform": true,
+    "denoise": true,
+    "deflicker": true,
+    "decode_repair": true
+}
+make plan := ledger["dind_ledger_auto_complete"](target, evidence, host)
+assert(plan["work_order_count"] > 0, "the ledger must generate work orders")
+assert(plan["blocked_order_count"] == 0, "all fixture repair operations have a host")
+assert(plan["source_immutable"] == true, "autocompletion must preserve the source")
+assert(plan["execution_state"] == "planned-not-executed", "a plan must never masquerade as a completed render")
+
+make clean_evidence := {
+    "schema": "human.perceptual-ledger.evidence.v1",
+    "evidence_id": "render-fixture-clean",
+    "frame_count": 240,
+    "width": 1920,
+    "height": 1080,
+    "fps_num": 24,
+    "fps_den": 1,
+    "bit_depth": 10,
+    "detail_score": 92,
+    "temporal_score": 99,
+    "color_score": 98,
+    "noise_score": 8,
+    "flicker_score": 1,
+    "decode_errors": 0,
+    "missing_frames": 0,
+    "duplicate_frames": 0
+}
+make clean_report := ledger["dind_ledger_reconcile"](target, clean_evidence)
+assert(clean_report["status"] == "verified", "complete measured output must pass the profile")
