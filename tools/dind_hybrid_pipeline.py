@@ -33,16 +33,27 @@ class PipelineError(RuntimeError):
 def read_json(path: Path) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise PipelineError(f"Cannot read JSON file {path}: {exc}") from exc
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise PipelineError(f"Cannot read valid UTF-8 JSON file {path}: {exc}") from exc
     if not isinstance(value, dict):
         raise PipelineError(f"Expected a JSON object in {path}")
     return value
 
 
 def write_json(path: Path, value: Any) -> None:
+    """Atomically publish a provenance document without damaging the previous receipt."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temporary.write_text(
+            json.dumps(value, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary, path)
+    except OSError as exc:
+        raise PipelineError(f"Cannot atomically write JSON file {path}: {exc}") from exc
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def sha256_file(path: Path) -> str:
@@ -70,6 +81,13 @@ def require_text(value: Any, field: str) -> str:
     return value.strip()
 
 
+def require_integer(value: Any, field: str, minimum: int, maximum: int | None = None) -> int:
+    if type(value) is not int or value < minimum or (maximum is not None and value > maximum):
+        limit = f"{minimum}..{maximum}" if maximum is not None else f">= {minimum}"
+        raise PipelineError(f"{field} must be an integer in range {limit}")
+    return value
+
+
 def validate_manifest(manifest: dict[str, Any]) -> None:
     if manifest.get("schema") != "dind.hybrid_anime_request.v1":
         raise PipelineError("Unsupported manifest schema; expected dind.hybrid_anime_request.v1")
@@ -82,11 +100,9 @@ def validate_manifest(manifest: dict[str, Any]) -> None:
         raise PipelineError("Manifest must contain at least one shot")
     require_text(project.get("project_id"), "project.project_id")
     require_text(project.get("title"), "project.title")
-    fps = int(project.get("fps", 0))
-    width = int(project.get("width", 0))
-    height = int(project.get("height", 0))
-    if fps < 1 or width < 64 or height < 64:
-        raise PipelineError("Project fps/width/height are outside supported bounds")
+    require_integer(project.get("fps"), "project.fps", 1, 240000)
+    require_integer(project.get("width"), "project.width", 64, 16384)
+    require_integer(project.get("height"), "project.height", 64, 16384)
 
     character_ids: set[str] = set()
     for character in characters:
@@ -97,7 +113,10 @@ def validate_manifest(manifest: dict[str, Any]) -> None:
             raise PipelineError(f"Duplicate character id: {cid}")
         character_ids.add(cid)
         require_text(character.get("identity_prompt"), f"characters[{cid}].identity_prompt")
-        for invariant in character.get("invariants", []):
+        invariants = character.get("invariants", [])
+        if not isinstance(invariants, list):
+            raise PipelineError(f"characters[{cid}].invariants must be an array")
+        for invariant in invariants:
             require_text(invariant, f"characters[{cid}].invariants[]")
 
     seen_shots: set[str] = set()
@@ -110,18 +129,24 @@ def validate_manifest(manifest: dict[str, Any]) -> None:
         seen_shots.add(sid)
         if shot.get("render_mode") not in {"cinema_video", "handdrawn_keyframes"}:
             raise PipelineError(f"{sid}: render_mode must be cinema_video or handdrawn_keyframes")
-        frames = int(shot.get("duration_frames", 0))
-        if frames < 2:
-            raise PipelineError(f"{sid}: duration_frames must be at least 2")
+        require_integer(shot.get("duration_frames"), f"{sid}.duration_frames", 2)
         refs = shot.get("character_ids")
-        if not isinstance(refs, list) or not refs:
-            raise PipelineError(f"{sid}: character_ids must reference at least one character")
+        if (
+            not isinstance(refs, list)
+            or not refs
+            or not all(isinstance(reference, str) and reference.strip() for reference in refs)
+        ):
+            raise PipelineError(f"{sid}: character_ids must be a non-empty array of string IDs")
+        if len(refs) != len(set(refs)):
+            raise PipelineError(f"{sid}: character_ids contains duplicate references")
         unknown = set(refs) - character_ids
         if unknown:
             raise PipelineError(f"{sid}: unknown character ids: {sorted(unknown)}")
         keyframes = shot.get("keyframes")
         if not isinstance(keyframes, list) or len(keyframes) < 2:
             raise PipelineError(f"{sid}: at least first and last keyframes are required")
+        if not all(isinstance(keyframe, dict) for keyframe in keyframes):
+            raise PipelineError(f"{sid}: every keyframe must be an object")
         if keyframes[0].get("id") != "first" or keyframes[-1].get("id") != "last":
             raise PipelineError(f"{sid}: keyframes must include at least two ordered endpoints: first and last keyframes (id=first, id=last)")
         for keyframe in keyframes:
@@ -188,43 +213,105 @@ def validate_manifest(manifest: dict[str, Any]) -> None:
         raise PipelineError("Reaper audio plan and host audio inputs disagree")
 
 
+MAX_PROVIDER_RESPONSE_BYTES = 16 * 1024 * 1024
+MAX_PROVIDER_REQUEST_BYTES = 64 * 1024 * 1024
+MAX_PROVIDER_UPLOAD_BYTES = 50 * 1024 * 1024
+MAX_PROVIDER_REQUEST_ATTEMPTS = 3
+
+
 def _host_url(config: dict[str, Any]) -> str:
     settings = config.get("comfyui", {})
+    if not isinstance(settings, dict):
+        raise PipelineError("comfyui settings must be an object")
     base = require_text(settings.get("base_url"), "comfyui.base_url").rstrip("/")
     parsed = urllib.parse.urlparse(base)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise PipelineError("comfyui.base_url must be an HTTP(S) URL")
+    if parsed.username is not None or parsed.password is not None:
+        raise PipelineError("Provider credentials must not be embedded in the URL")
     local_hosts = {"localhost", "127.0.0.1", "::1"}
-    if parsed.hostname not in local_hosts and not settings.get("allow_remote_http", False):
+    if parsed.hostname not in local_hosts and settings.get("allow_remote_http", False) is not True:
         raise PipelineError("Remote ComfyUI is disabled; set allow_remote_http explicitly on a trusted network")
+    if parsed.scheme == "http" and parsed.hostname not in local_hosts:
+        raise PipelineError("Remote ComfyUI requires HTTPS; plaintext remote HTTP is not accepted")
     return base
 
 
 class ComfyClient:
     def __init__(self, config: dict[str, Any], project_root: Path, timeout: int) -> None:
+        if type(timeout) is not int or not 1 <= timeout <= 600:
+            raise PipelineError("ComfyUI request timeout must be an integer from 1 to 600 seconds")
+        settings = config.get("comfyui", {})
+        if not isinstance(settings, dict):
+            raise PipelineError("comfyui settings must be an object")
+        poll_interval = settings.get("poll_interval_seconds", 2)
+        if (isinstance(poll_interval, bool) or not isinstance(poll_interval, (int, float))
+                or not math.isfinite(poll_interval) or not 0.1 <= poll_interval <= 30.0):
+            raise PipelineError("ComfyUI poll interval must be a finite number from 0.1 to 30 seconds")
+        job_timeout = settings.get("job_timeout_seconds", 10800)
+        if type(job_timeout) is not int or not 1 <= job_timeout <= 86400:
+            raise PipelineError("ComfyUI job timeout must be an integer from 1 to 86400 seconds")
         self.base_url = _host_url(config)
         self.project_root = project_root
         self.timeout = timeout
-        self.poll_interval = float(config.get("comfyui", {}).get("poll_interval_seconds", 2))
-        self.job_timeout = int(config.get("comfyui", {}).get("job_timeout_seconds", 10800))
+        self.poll_interval = float(poll_interval)
+        self.job_timeout = job_timeout
         self.client_id = str(uuid.uuid4())
 
-    def _request(self, path: str, *, data: bytes | None = None, headers: dict[str, str] | None = None) -> bytes:
+    def _request(
+        self, path: str, *, data: bytes | None = None,
+        headers: dict[str, str] | None = None, retryable: bool = False,
+    ) -> bytes:
+        if not isinstance(path, str) or not path.startswith("/") or path.startswith("//"):
+            raise PipelineError("ComfyUI request path must be an origin-relative path")
+        if data is not None and not isinstance(data, bytes):
+            raise PipelineError("ComfyUI request payload must be bytes")
+        if data is not None and len(data) > MAX_PROVIDER_REQUEST_BYTES:
+            raise PipelineError("ComfyUI request payload exceeds the configured size limit")
         request = urllib.request.Request(self.base_url + path, data=data, headers=headers or {})
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                return response.read()
-        except (urllib.error.URLError, TimeoutError) as exc:
-            raise PipelineError(f"ComfyUI request failed at {path}: {exc}") from exc
+        attempts = MAX_PROVIDER_REQUEST_ATTEMPTS if retryable and data is None else 1
+        for attempt in range(attempts):
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    content_length = response.headers.get("Content-Length")
+                    if content_length is not None:
+                        try:
+                            announced = int(content_length)
+                        except (TypeError, ValueError) as exc:
+                            raise PipelineError("ComfyUI response has an invalid Content-Length") from exc
+                        if announced < 0 or announced > MAX_PROVIDER_RESPONSE_BYTES:
+                            raise PipelineError("ComfyUI response exceeds the configured size limit")
+                    payload = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+                    if len(payload) > MAX_PROVIDER_RESPONSE_BYTES:
+                        raise PipelineError("ComfyUI response exceeds the configured size limit")
+                    return payload
+            except PipelineError:
+                raise
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                if attempt + 1 >= attempts:
+                    raise PipelineError(f"ComfyUI request failed at {path}: {exc}") from exc
+                time.sleep(0.25 * (2 ** attempt))
+        raise PipelineError(f"ComfyUI request failed at {path}")
 
     def health_check(self) -> None:
-        self._request("/system_stats")
+        self._request("/system_stats", retryable=True)
 
     def upload_image(self, path: Path) -> str:
+        if path.is_symlink() or not path.is_file():
+            raise PipelineError("Provider image upload requires a regular non-symlink file")
+        try:
+            size = path.stat().st_size
+            if size < 0 or size > MAX_PROVIDER_UPLOAD_BYTES:
+                raise PipelineError("Provider image exceeds the 50 MiB upload limit")
+            with path.open("rb") as source:
+                payload = source.read(MAX_PROVIDER_UPLOAD_BYTES + 1)
+        except OSError as exc:
+            raise PipelineError(f"Cannot read provider image: {exc}") from exc
+        if len(payload) != size or len(payload) > MAX_PROVIDER_UPLOAD_BYTES:
+            raise PipelineError("Provider image changed or exceeded its size limit during upload")
         boundary = "----DINDHybrid" + uuid.uuid4().hex
         filename = path.name.replace('"', "")
         mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
-        payload = path.read_bytes()
         body = (
             f"--{boundary}\r\n"
             f'Content-Disposition: form-data; name="image"; filename="{filename}"\r\n'
@@ -294,19 +381,33 @@ class ComfyClient:
         return graph
 
     def _poll(self, prompt_id: str) -> dict[str, Any]:
+        if not isinstance(prompt_id, str) or not prompt_id.strip():
+            raise PipelineError("ComfyUI prompt ID must be non-empty text")
         deadline = time.monotonic() + self.job_timeout
+        history_path = "/history/" + urllib.parse.quote(prompt_id, safe="")
         while time.monotonic() < deadline:
-            raw = self._request("/history/" + urllib.parse.quote(prompt_id, safe=""))
+            raw = self._request(history_path, retryable=True)
             try:
                 history = json.loads(raw.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                 raise PipelineError("ComfyUI returned invalid history JSON") from exc
+            if not isinstance(history, dict):
+                raise PipelineError("ComfyUI returned an invalid history object")
             item = history.get(prompt_id)
-            if item and isinstance(item, dict) and item.get("outputs"):
+            if item is not None and not isinstance(item, dict):
+                raise PipelineError(f"ComfyUI returned malformed job history for {prompt_id}")
+            if isinstance(item, dict):
                 status = item.get("status", {})
-                if isinstance(status, dict) and status.get("status_str") == "error":
+                if not isinstance(status, dict):
+                    raise PipelineError(f"ComfyUI job {prompt_id} returned malformed status")
+                status_name = status.get("status_str")
+                if status_name in {"error", "failed"}:
                     raise PipelineError(f"ComfyUI job {prompt_id} failed: {status}")
-                return item
+                outputs = item.get("outputs")
+                if isinstance(outputs, dict) and outputs:
+                    return item
+                if status.get("completed") is True or status_name in {"success", "completed"}:
+                    raise PipelineError(f"ComfyUI job {prompt_id} completed without output artifacts")
             time.sleep(self.poll_interval)
         raise PipelineError(f"ComfyUI job {prompt_id} exceeded {self.job_timeout}s timeout")
 

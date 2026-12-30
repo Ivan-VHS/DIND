@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import sys
 import unittest
 from fractions import Fraction
@@ -22,7 +23,7 @@ def sample_project() -> dict:
             "fps": {"numerator": 24000, "denominator": 1001},
             "duration_frames": 240,
         },
-        "assets": [{"id": "asset-1", "name": "plate.png", "kind": "image"}],
+        "assets": [{"id": "asset-1", "name": "plate.png", "kind": "image", "uri": "assets/plate.png"}],
         "tracks": [{
             "id": "track-1",
             "name": "V1",
@@ -72,6 +73,57 @@ class ProjectValidationTests(unittest.TestCase):
         project = sample_project()
         project["tracks"][0]["clips"][0]["keyframes"][0]["opacity"] = 1.5
         self.assertTrue(any("opacity" in error for error in validate_project(project)))
+
+
+    def test_boolean_numeric_fields_are_rejected(self) -> None:
+        project = sample_project()
+        project["project"]["width"] = True
+        project["project"]["fps"]["denominator"] = False
+        project["tracks"][0]["clips"][0]["start_frame"] = True
+        project["tracks"][0]["clips"][0]["duration_frames"] = False
+        project["tracks"][0]["clips"][0]["keyframes"][0]["frame"] = True
+        errors = validate_project(project)
+        self.assertTrue(any("project.width" in error for error in errors))
+        self.assertTrue(any("fps.denominator" in error for error in errors))
+        self.assertTrue(any("start_frame" in error for error in errors))
+        self.assertTrue(any("duration_frames" in error for error in errors))
+        self.assertTrue(any("keyframes" in error for error in errors))
+
+    def test_clip_cannot_extend_past_project_duration(self) -> None:
+        project = sample_project()
+        project["tracks"][0]["clips"][0]["start_frame"] = 200
+        project["tracks"][0]["clips"][0]["duration_frames"] = 48
+        self.assertTrue(any("extends beyond project.duration_frames" in error
+                            for error in validate_project(project)))
+
+    def test_bool_values_are_not_accepted_for_source_and_asset_sizes(self) -> None:
+        project = sample_project()
+        project["tracks"][0]["clips"][0]["source_in_frame"] = True
+        project["assets"][0]["size_bytes"] = True
+        errors = validate_project(project)
+        self.assertTrue(any("source_in_frame" in error for error in errors))
+        self.assertTrue(any("size_bytes" in error for error in errors))
+
+    def test_non_finite_motion_values_are_rejected(self) -> None:
+        project = sample_project()
+        project["tracks"][0]["clips"][0]["keyframes"][0]["scale_x"] = math.inf
+        self.assertTrue(any("scale_x" in error for error in validate_project(project)))
+
+    def test_boolean_and_non_finite_opacity_are_rejected(self) -> None:
+        for opacity in (True, math.nan, math.inf, -math.inf):
+            project = sample_project()
+            project["tracks"][0]["clips"][0]["keyframes"][0]["opacity"] = opacity
+            self.assertTrue(any("opacity" in error for error in validate_project(project)))
+
+    def test_timebase_rejects_boolean_and_non_finite_values(self) -> None:
+        with self.assertRaises(ValueError):
+            frames_to_seconds(True, 24)
+        with self.assertRaises(ValueError):
+            seconds_to_frames(True, 24)
+        with self.assertRaises(ValueError):
+            seconds_to_frames(math.inf, 24)
+        with self.assertRaises(ValueError):
+            frames_to_seconds(10, True)
 
 
 if __name__ == "__main__":
