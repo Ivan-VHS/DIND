@@ -1,69 +1,85 @@
-# DIND: Reaper-Native AI Video and Animation Studio
+# DIND
 
-DIND is an ambitious, Reaper-native production workspace for animation, video editing, compositing, color, dialogue, sound, and finishing.
+**Reaper-native video, animation and compositing studio.**
 
-## Source-language rule
+DIND is a frame-based production workspace for live-action, anime, hybrid 2D/3D, motion design, VFX and finishing. Executable application/domain logic is canonical Reaper `.rpr`.
 
-All DIND application/domain logic and its conformance tests are authored in **Reaper .rpr**. This repository does not add Python, JavaScript, TypeScript, C, C++, Rust, or HTML application source. The Reaper reference runtime is the host used to check and execute .rpr; it is not DIND application source.
+## Included source foundation
 
-## Current implementation
+- Versioned project, safe media-path and frame-timeline contracts, overlap analysis and rational timecode.
+- Keyframes, easing, storyboard, virtual camera and anime exposure sheets (genga/douga).
+- Character rig geometry and temporal pose checks.
+- Acyclic compositor graph, render-profile validation and fail-closed capability preflight.
+- Semantic Reaper UI model, native-window lifecycle request, focused input validation, named actions and workspace render plan.
+- Video decode/encode request contracts, frame-handle checks and rational playback scheduler.
+- CPU reference blend math, plus GPU device/resource/command/fence validation and receipt contracts.
+- CGI mesh/vector/camera math, deterministic mass-spring CPU simulation and fixed-point 2D OBB rigid-body solving (SAT, angular impulse, friction and positional correction).
+- ACES AP0/AP1, ACEScg/XYZ D60 matrices and ACEScct encode/decode reference operations.
+- VentuSample offline PCM16 bridge contract. VentuSample remains the audio/DSP owner.
 
-This branch establishes the first executable DIND domain slice:
+## Source layout
 
-- Versioned project contract with integer dimensions, rational frame rates, color-space labels, audio format, and revision.
-- Media, track, and clip records with explicit identity, source ranges, frame positions, media compatibility, and per-track overlap rejection.
-- Deterministic numeric keyframe evaluation with linear, hold, and smoothstep interpolation.
-- Storyboard and animatic timing with ordered contiguous panels, shot metadata, and draft/approved readiness.
-- Production task queues, legal state transitions, and revision-bound review decisions.
-- Directed compositing-graph validation, unique node identities, required output node, resolved inputs, and cycle rejection.
-- Export-profile validation and fail-closed render admission.
-- A 15-workspace studio navigation model covering storyboard, layout, key animation, in-between, backgrounds, timeline, compositing, DI, audio, render, and review.
-- Reaper-native conformance scenarios and a pinned GitHub Actions workflow.
-
-## Important capability boundary
-
-**This is not yet a production-ready video editor or animation studio.** The present code is an executable domain/model foundation. It does not contain a native desktop renderer, media decoder, playback engine, pixel compositor, GPU renderer, OCIO/ACES transform implementation, audio device/DSP engine, ProRes/DNxHR codec implementation, persistence adapter, or render-farm worker. Storyboard timing and review decisions are data/logic contracts; they do not render thumbnails, send notifications, or persist changes.
-
-A valid project contract is not proof that a media file exists. A valid comp graph is not a rendered image. A valid export profile is not an encoded master.
-
-## Run with the Reaper reference runtime
-
-Requirements: Python 3.10+ for the current Reaper reference host.
-
-From the DIND repository root:
-
-~~~sh
-git clone https://github.com/Ivan-VHS/Reaper.git .toolchain/Reaper
-python -m pip install -e ./.toolchain/Reaper
-python -m reaper --check main.rpr
-python -m reaper main.rpr
-python -m reaper tests/domain_conformance.rpr
-python -m reaper tests/shell_conformance.rpr
-python -m reaper tests/production_conformance.rpr
+~~~text
+main.rpr
+src/
+  core/contracts.rpr
+  domain/project.rpr
+  timeline/timeline.rpr
+  animation/
+    keyframes.rpr
+    storyboard.rpr
+    exposure.rpr
+    rig.rpr
+    optical_profiles.rpr
+  media/
+    video_decode.rpr
+    playback.rpr
+    video_encode.rpr
+  engines/
+    host_abi.rpr
+    engine_registry.rpr
+  ui/
+    shell.rpr
+    studio_gui.rpr
+    native_window.rpr
+    focused_input.rpr
+  render/
+    compositor.rpr
+    pipeline.rpr
+    gpu_compositor.rpr
+    gpu_device_contract.rpr
+  cgi/scene.rpr
+  physics/world.rpr
+  physics/rigid_body_obb.rpr
+  color/aces.rpr
+  audio/
+    cues.rpr
+    ventusample_bridge.rpr
+  vfx/point_particles.rpr
+tests/
+  conformance.rpr
+  multimedia_engines.rpr
+examples/anime_short.rpr
 ~~~
 
-The reference runtime is the currently documented execution path. Native AOT parity is not implied.
+## Important execution boundary
 
-## Project layout
+The new Reaper modules implement request validation, deterministic scheduling, reference mathematics, scene/mesh math, and a bounded mass-spring simulation. They do **not** by themselves supply a media demuxer/decoder, video presenter, desktop window manager, GPU command backend, rasterizer/path tracer, fluid/rigid-body solvers, ACES RRT/ODT display transforms or codec/muxer.
 
-- main.rpr — application entry point.
-- src/dind/project.rpr — project and shared value contracts.
-- src/dind/timeline.rpr — media, track, clip, and frame-range validation.
-- src/dind/animation.rpr — numeric keyframe tracks and evaluation.
-- src/dind/storyboard.rpr — storyboard panels and animatic timing.
-- src/dind/production.rpr — tasks, review decisions, and revision matching.
-- src/dind/compositing.rpr — node graph validation.
-- src/dind/render.rpr — delivery settings and render admission.
-- src/dind/application_shell.rpr — studio workspaces, theme, and capability matrix.
-- tests/*.rpr — executable conformance scenarios.
+DIND audio integration is deliberately an offline request/receipt bridge to **VentuSample**, which owns PCM buffers, DSP and audio rendering. DIND does not contain a competing PCM or real-time audio engine.
 
-## Next production gates
+Reaper's System Runtime ABI describes native desktop/GPU/audio host operations, but its operation catalogue is not a DIND source-call binding and does not prove a platform provider is installed. Missing or ungranted host capabilities fail closed.
 
-1. Run the pinned Reaper reference-runtime workflow and resolve any syntax/runtime/test failures.
-2. Add a native window host and validated semantic view-model bridge.
-3. Implement media probing, decode, frame cache, playback clocks, and audio/video sync.
-4. Implement a deterministic frame evaluator, 2D compositor, alpha/depth handling, and color-management test vectors.
-5. Add qualified codec/muxer backends, crash-safe project persistence, autosave, recovery, and export verification.
-6. Add GPU/3D and distributed-render backends only after deterministic CPU acceptance tests pass.
+See [Multimedia engine implementation](docs/MULTIMEDIA_ENGINE_IMPLEMENTATION.md), [Architecture](docs/ARCHITECTURE.md) and [Production gates](docs/PRODUCTION_GATES.md).
 
-No capability is promoted to production until implementation, negative/boundary tests, integration evidence, and end-to-end acceptance tests pass.
+## Verify
+
+From a checkout with the pinned Reaper reference runtime installed:
+
+    python -m reaper --check main.rpr
+    python -m reaper --check tests/conformance.rpr
+    python -m reaper tests/conformance.rpr
+    python -m reaper --check tests/multimedia_engines.rpr
+    python -m reaper tests/multimedia_engines.rpr
+
+A passing reference-runtime test validates Reaper source behavior only. It is not native-backend parity or hardware/codec qualification.
