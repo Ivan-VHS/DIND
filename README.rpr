@@ -23,7 +23,7 @@
 # media/         asset metadata, import, proxy and audio clip contracts
 # generation/    prompt brief, scene and shot planning, model routing, continuity,
 #                character/world bibles, creative direction, storyboard supervision,
-#                temporal QC, finishing profiles, feature-film orchestration and host bridge
+#                temporal QC, finishing profiles, feature-film and anime-short pipelines
 # src/           DIND prompt-video registry, dependency job graph, host contract and FFI
 # compositing/   layers, node graph, masks and color contracts
 # render/        settings, queue, validation and export profiles
@@ -31,9 +31,9 @@
 # storage/       manifests and recovery snapshots
 # security/      workspace path and destructive action policy
 # integrations/  versioned boundaries to the Ivan-VHS project family
-# tests/         executable Reaper assertions, including native GUI scene checks
-# examples/      native .rpr production examples
-# docs/          Reaper-native product vision, production pipeline and roadmap
+# tests/         Reaper assertions for generation, anime production and native GUI
+# examples/      .rpr production examples, including the 20-second anime fixture
+# docs/          Reaper-native product vision, production pipeline and runtime guide
 #
 # VISUAL DIRECTION — CINEMATIC NOIR
 # Deep black surfaces, crisp white content, restrained gray metadata and one
@@ -49,6 +49,21 @@
 # v1 callbacks and return a validated dind.native-ui.result.v1 acknowledgement.
 # No native library is auto-loaded. Without that external platform host, the
 # native scene is validated but no OS window is claimed to be open.
+#
+# ANIME SHORT → MP4
+# generation/anime_pipeline.rpr compiles a bounded original short-anime job graph.
+# examples/anime_short_production.rpr contains the 20-second "Last Light Courier"
+# production fixture: four shots, canonical character/world bibles, a storyboard,
+# strict continuity direction and an H.264 MP4 finishing profile.
+# integrations/production_mesh.rpr defines versioned boundaries for DAK/Duck,
+# Reaper, Pytyliki, Potreby, VentuSample, OPlague, Kaskad, SAM and Kungen.
+# DAK owns the Duck platform/GPU/codec host; VentuSample alone owns audio DSP and
+# mixing; Potreby remains the motion-library owner. Peer source is not vendored.
+# The graph contains preflight, mesh validation, feature preparation, shot
+# generation, temporal QC/repair, VFX, ACES color, audio stems/mix, MP4 master,
+# Kaskad evidence, SAM release policy and Kungen production record.
+# Run the Reaper smoke fixture with:
+#   python -m reaper --check tests/anime_pipeline_smoke.rpr
 #
 # PROMPT-TO-VIDEO
 # generation/brief.rpr validates content type, prompt, mode, duration, exact timebase,
@@ -71,16 +86,15 @@
 # feature-production manifest that gates generation on the preparation job.
 # generation/temporal_qc.rpr validates host-measured identity/anatomy/flicker/motion
 # metrics and permits at most two targeted repair passes before manual review.
-# The generation graph schedules VFX graph execution, ACEScg/OCIO transforms,
-# dialogue/music/effects generation, dialogue-aware audio mix/master and final QC.
-# Supported rational cinema timebases include 24000/1001, 30000/1001 and 60000/1001.
 #
 # EXECUTION BOUNDARY
 # A Reaper plan is not generated media. Actual inference, secret lookup, provider routing,
 # job polling, file transfer, sandboxed decode, GPU work and encoding require a separately
 # installed and qualified DIND Host Adapter. The optional FFI is never loaded automatically.
 # Provider credentials stay in the OS-backed host secret store, never in .rpr source.
-# Import completion only after matching provider provenance, input digest and output evidence.
+# A final MP4 is accepted only after provider provenance, output checksum, container probe,
+# independent playback and master-QC evidence are attached. The production-mesh metadata
+# remains runtime_connected=false until real adapter evidence is returned.
 #
 # WORKSPACE MODES
 # Overview / Edit / Animate / Generate / Composite / Deliver.
