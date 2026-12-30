@@ -121,12 +121,10 @@ See [Short Anime Host Adapter](docs/SHORT_ANIME_HOST_ADAPTER.md) for setup and c
 
 
 A Windows self-hosted GPU runner is supported by `.github/workflows/render-short-anime-windows.yml` (ComfyUI + FFmpeg + VentuSample WAV). See the setup guide for Windows paths and runner labels.
+## Repository Atlas
 
+A generated map of the product surfaces, module roots, architecture registries, entry points, tests and CI delivery paths.
 
-## Reaper ImageForge Visual Pipeline 2.0
+Run `python tools/repository_atlas.py` to create `ATLAS.html` (interactive dashboard) and `ATLAS.md` (GitHub-renderable map). Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
 
-The new `src/ai_image_v2/dind_visual_forge.rpr` layer adds DIND-owned visual brief composition and approval-bound generation plans over Reaper's local ImageForge runtime. The canonical Russian visual vocabulary and model execution profile contract are owned by Reaper at `reaper/generative/imageforge_pipeline_v2.rpr`.
-
-The pipeline declares text embedding, visual tokenization, multimodal conditioning, diffusion sampling, latent decoding, neural rendering, restoration, super-resolution, PBR/color finishing, visual QC and provenance stages. The current ImageForge HTTP v1 request remains unchanged; advanced stages require a host adapter that explicitly reports support. No model weights are added to Git and no generation is marked complete without host evidence.
-
-See [DIND Visual Forge v2](docs/IMAGEFORGE_VISUAL_PIPELINE_V2.md).
+The **Repository Atlas** GitHub Actions workflow publishes both reports as a downloadable artifact on pushes to `main`; it can also be started manually from Actions.
