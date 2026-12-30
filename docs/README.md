@@ -6,7 +6,7 @@
 
 ## How this area is used
 
-This is one of the five standard entry areas for **DIND**: `docs/`, `src/`, `tests/`, `examples/`, and `tools/`. Existing nested folders and established project-specific paths remain authoritative.
+This is one of the five standard entry areas for **DIND**: \`docs/\`, \`src/\`, \`tests/\`, \`examples/\`, and \`tools/\`. Existing nested folders and established project-specific paths remain authoritative.
 
 ## Working rules
 
@@ -17,6 +17,7 @@ This is one of the five standard entry areas for **DIND**: `docs/`, `src/`, `tes
 ## Navigation
 
 - Start with the [repository overview](../README.md).
+- [Focused Viewer & Production Workbench v1](FOCUSED_VIEWER_EXPERIENCE_V1.md) — viewer-first hierarchy, contextual timeline/inspector behavior and truthful render/QC states.
 - Follow existing module-level READMEs and contracts for component-specific guidance.
 - Keep this index current when the area gains a new major component.
 
