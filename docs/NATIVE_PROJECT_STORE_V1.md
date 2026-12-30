@@ -31,7 +31,7 @@ It is **not** the richer production-planner contract `dind.project.v1` in `contr
 - Each track has a unique ID, non-empty name/kind and explicit boolean `muted`/`locked`.
 - Each clip has a unique ID, references an existing asset and track, has a non-negative `positionMs` and positive `durationMs`.
 - Duration and clip time values are bounded to the exact-integer range of JSON numbers (2^53−1); clip end time may not exceed that limit.
-- Input documents are limited to 32 MiB and reject unknown fields for schema version 1.
+- Both load and save are limited to 32 MiB; a document written by this store can therefore be read by the same version. Unknown fields are rejected for schema version 1.
 
 ## Load transaction
 
@@ -62,7 +62,7 @@ Saving validates first and uses Qt `QSaveFile` to write and commit the replaceme
 
 ## Verification
 
-The native CTest covers default project creation, media extension classification, valid model validation, save/load round-trip, invalid clip references, wrong JSON types, fractional milliseconds, wrong boolean types, unknown top-level fields, out-of-range exact JSON integers and load failure without mutating the already loaded project.
+The native CTest covers default project creation, media extension classification, valid model validation, save/load round-trip, invalid clip references, wrong JSON types, fractional milliseconds, wrong boolean types, unknown top-level fields, out-of-range exact JSON integers, oversized save rejection and load failure without mutating the already loaded project.
 
 Run from the repository root:
 
