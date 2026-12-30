@@ -1,0 +1,45 @@
+name: DIND Reaper contracts
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout DIND
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Checkout Reaper toolchain
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: f19b0b267caee97ea3704f104cefd89ba66979a9
+          path: .deps/Reaper
+
+      - name: Install Reaper toolchain
+        run: python -m pip install -e .deps/Reaper
+
+      - name: Enforce Reaper-only product source
+        shell: bash
+        run: |
+          test -z "$(find src/dind -type f ! -name '*.rpr' -print -quit)"
+          test -z "$(find tests -type f ! -name '*.rpr' -print -quit)"
+
+      - name: Run DIND application contract
+        run: python -m reaper src/dind/main.rpr
+
+      - name: Run DIND conformance tests
+        run: python -m reaper tests/contracts.rpr

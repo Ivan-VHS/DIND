@@ -1,0 +1,36 @@
+# DIND Reaper-native application contract entry point.
+import "app_shell.rpr" as shell
+import "domain/project.rpr" as project
+import "domain/timeline.rpr" as timeline
+import "domain/media.rpr" as media
+import "domain/animation.rpr" as animation
+import "domain/camera.rpr" as camera
+import "domain/color.rpr" as color
+import "domain/compositor.rpr" as compositor
+import "domain/render.rpr" as render
+import "integrations/audio_bridge.rpr" as audio
+import "integrations/gpu_bridge.rpr" as gpu
+import "integrations/performance.rpr" as performance
+
+make profile := project["project_create"]("dind-demo", 3840, 2160, 24, 1, 48000, 2, "acescg", 16, 2400)
+make demo_color := ["dind.color-pipeline/v1", "acescg", "rec709", "sdr", 10, 1000, 1]
+make demo_tracks := [["V1", "video", true, false, 0], ["T1", "title", true, false, 1]]
+make demo_clips := [["C1", "V1", "asset-1", 0, 120, 0, 1, 1, true]]
+make demo_order := compositor["topological_order"](["source", "grade", "output"], [["source", "grade"], ["grade", "output"]])
+
+emit "DIND / REAPER-NATIVE FILM STUDIO"
+emit "Application: " ++ shell["DIND_APP_ID"]
+emit "Project contract: " ++ text(profile[0] == "OK")
+emit "Timeline contract: " ++ text(timeline["timeline_valid"](demo_tracks, demo_clips, 2400))
+emit "Color contract: " ++ text(color["color_pipeline_valid"](demo_color))
+emit "Compositor DAG: " ++ text(demo_order[0] == "OK")
+emit "Media ingest: trusted native host required"
+emit "Animation frame model: " ++ text(animation["frame_playback_state"](12, 24, false))
+emit "Camera optical renderer: native host required"
+emit "Audio: VentuSample offline bridge"
+emit "GPU: DAK host capability boundary"
+emit "GPU telemetry: OPlague read-only evidence"
+emit "Performance observations: Pytyliki bounded host data"
+emit "Render backend: " ++ text(render["DIND_RENDER_SCHEMA"])
+emit "Native UI: " ++ shell["shell_render_state"]()
+emit "Status: contract foundation; codecs and native render execution are not yet present"
