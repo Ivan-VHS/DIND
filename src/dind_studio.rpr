@@ -1,4 +1,4 @@
-# DIND AI Production Studio 5.2.0
+# DIND AI Production Studio 5.1.0
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
 import "ai_image_v1/dind_imageforge.rpr" as imageforge
@@ -13,7 +13,7 @@ import "../compositing/pixel.rpr" as pixel_compositor
 import "../generation/offline_inference.rpr" as offline_inference
 
 export craft studio_version() {
-    yield "5.2.0"
+    yield "5.1.0"
 }
 
 export craft studio_capabilities() {
@@ -34,24 +34,10 @@ export craft studio_capabilities() {
         "motivated_lighting_and_color_grade",
         "dialogue_foley_ambience_music",
         "final_sound_mix_picture_encode_mux_and_master_qc",
-        "local_imageforge_text_to_image_and_image_editing",
-        "local_imageforge_character_sheets_and_shot_keyframes",
-        "local_imageforge_artifact_provenance_and_review",
-        "deterministic_timing_curve_evaluation",
-        "numeric_keyframe_track_evaluation",
-        "inbetween_frame_sample_generation",
-        "exposure_sheet_validation_and_sampling",
-        "onion_skin_frame_reference_selection",
-        "two_dimensional_camera_keyframe_sampling",
-        "phoneme_to_viseme_exposure_scheduling",
-        "storyboard_animatic_edit_timeline",
-        "layer_stack_reordering_visibility_and_opacity",
-        "straight_alpha_rgba_pixel_compositing",
-        "strict_offline_local_diffusers_inference",
-        "local_safetensors_sha256_model_locking",
-        "deterministic_seeded_frame_batch_execution",
-        "network_and_dns_blocked_during_local_inference",
-        "local_imageforge_text_img_inpaint_outpaint_controlnet_upscale"
+        "federated_subsystem_routing",
+        "host_adapter_dispatch_manifest",
+        "artifact_receipt_validation",
+        "mp4_master_qc_gate"
     ]
 }
 
@@ -309,17 +295,9 @@ export craft build_video_chunks(project, shot, character_locks, provider, workfl
         make end_frame := min(start_frame + chunk_size, frame_count)
         vary depends_on := -1
         vary depends_on_job_key := ""
-        vary depends_on_job_keys := []
-        each keyframe in shot["keyframes"] {
-            change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":key:" ++ str(keyframe["frame"]))
-        }
-        each segment_index in range(0, length(shot["keyframes"]) - 1) {
-            change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":douga:" ++ str(segment_index))
-        }
         when index > 0 {
             change depends_on := index - 1
             change depends_on_job_key := project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":video:" ++ str(index - 1)
-            change depends_on_job_keys := push(depends_on_job_keys, depends_on_job_key)
         }
         change chunks := push(chunks, {
             "chunk_index": index,
@@ -468,9 +446,8 @@ export craft build_vfx_and_look_plan(project, shot, grade, provider) {
             "schema": "dind.job.v1",
             "job_type": "vfx.generate_or_simulate_layer",
             "provider_id": "dind.host.render.v1",
-            "job_key": effect_job_key,
-            "depends_on_job_keys": shot_chunk_job_keys,
-            "payload": {"effect": effect, "aov_passes": ["beauty", "alpha", "normal", "z_depth", "motion_vectors", "emission"], "working_space": "ACEScg", "depends_on_job_keys": shot_chunk_job_keys},
+            "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":vfx:" ++ effect["id"],
+            "payload": {"effect": effect, "aov_passes": ["beauty", "alpha", "normal", "z_depth", "motion_vectors", "emission"], "working_space": "ACEScg"},
             "requires_capability": "vfx.simulation_or_generation",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -602,7 +579,7 @@ export craft build_master_plan(project, scenes, audio, delivery, shot_plans, nle
             "job_type": "video.encode_picture_master",
             "provider_id": "dind.host.media.v1",
             "job_key": project["project_id"] ++ ":picture_master",
-            "payload": {"codec": delivery["codec"], "container": delivery["container"], "delivery_profile": delivery, "delivery_plan": delivery_plan, "width": project["width"], "height": project["height"], "fps": project["fps"], "color_space": project["color_space"], "depends_on_job_keys": [project["project_id"] ++ ":picture_assembly"]},
+            "payload": {"codec": delivery["codec"], "container": delivery["container"], "delivery_profile": delivery, "width": project["width"], "height": project["height"], "fps": project["fps"], "color_space": project["color_space"]},
             "requires_capability": "media.encode",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
