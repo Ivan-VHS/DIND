@@ -1,66 +1,60 @@
 # DIND: Reaper-Native AI Video and Animation Studio
 
-> A local-first production control plane that turns creative briefs into structured, reviewable work plans for video, animation and cinematic production.
+DIND is a Reaper-native project for animation, editorial and production workflow design. All application source in this repository is written in canonical Reaper .rpr.
 
-**English** · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+The first implementation increment establishes an executable reference-runtime domain model:
 
-## What DIND does
+- Versioned project, sequence, track, asset and clip records.
+- Frame-based timebase with rational frame rates, including 24000/1001.
+- Multitrack clip validation, lane collision checks, clip movement and source trimming.
+- Storyboard shots, exposure sheets, animation keyframes and timing validation.
+- Production dependency graph, bounded job lifecycle and compositor graph validation.
+- Master-profile validation for ProRes, DNxHR, H.264/H.265, AV1 and OpenEXR.
+- A black / white / signal-yellow studio interface contract and department catalogue.
 
-- Turns prompts and creative briefs into validated project, scene, storyboard and shot plans.
-- Organizes work orders for characters, keyframes, motion, compositing, rendering and delivery.
-- Defines typed job manifests, dependency graphs and production-stage contracts.
-- Keeps provider dispatch, received media and quality-control evidence as separate states.
-- Provides explicit host-bridge contracts for authorized local or external execution adapters.
-- Uses Reaper source files as the canonical application logic and workflow definition.
+## Source layout
 
-## Important execution boundary
+- dind.rpr — application facade, starter project and release-readiness report.
+- dind/core.rpr — studio catalogues, capability boundaries and UI contract.
+- dind/timeline.rpr — sequence, track, asset and editorial timeline model.
+- dind/animation.rpr — shots, storyboard panels, exposure sheets and keyframes.
+- dind/pipeline.rpr — production DAG, job lifecycle, compositor graph and render-profile contracts.
+- tests/dind_smoke.rpr — reference-runtime smoke and boundary checks.
 
-A compiled or validated plan is not a rendered video. DIND does not bundle foundation-model weights, cloud credits or completed media. Actual generation and rendering require separately installed, explicitly configured and authorized host adapters and media providers. A job is complete only when the expected artifacts and quality-control evidence have been received.
+## Run with Reaper
 
-## Quick start
+Install Reaper from its source checkout using the instructions in that repository, then run from the DIND checkout:
 
-Requirements: a compatible Reaper reference runtime and Python 3.10 or newer for supporting source tools.
-
-Check the primary studio entry point:
-
-~~~bash
-python -m reaper --check dind_studio.rpr
+~~~sh
+python -m reaper --check dind.rpr
+python -m reaper --check tests/dind_smoke.rpr
+python -m reaper tests/dind_smoke.rpr
 ~~~
 
-Run the project acceptance programs:
+The Python command starts Reaper's existing reference interpreter; it is not application source. DIND's application and domain logic remain .rpr.
 
-~~~bash
-python -m reaper tests/test_dind_studio.rpr
-python -m reaper tests/test_dind_imageforge.rpr
-~~~
+## Engine boundaries
 
-Inspect the prompt-to-video plan entry point:
+A project record or render profile is not a media engine. The capability catalogue deliberately marks the following services unavailable or adapter-required:
 
-~~~bash
-python -m reaper --check DIND.rpr
-python -m reaper DIND.rpr
-~~~
+- Real video/audio decoding and encoding.
+- GPU frame rendering, 3D path tracing and VFX pixel execution.
+- ACES colour transforms and HDR mastering.
+- A live native GUI renderer, media viewer and interactive timeline.
+- Crash-safe asset storage, autosave and render-farm scheduling.
+- Audio DSP and sound rendering, which remain delegated to VentuSample through a future versioned adapter.
 
-This last command compiles and reports a work plan; it does not claim that video media has already been generated.
+A render profile can be validated before submission, but render admission fails closed unless a real frame renderer, encoder and explicit confirmation are supplied by the host. The release-readiness report lists missing services instead of advertising them as complete.
 
-## Source organization
+## Current maturity
 
-The canonical product source is Reaper (.rpr). The repository includes:
+This is an initial Reaper reference-runtime foundation, not yet a production NLE, animation renderer, VFX compositor or 8K mastering system. A production claim requires real media engines, deterministic pixel processing, persistent project and asset storage, interactive UI workflows, undo/redo, crash recovery, format-specific acceptance tests and supported-platform evidence.
 
-- story, project, scene, shot and timeline models;
-- animation, motion, camera and compositing contracts;
-- media import, asset manifests and render profiles;
-- prompt and storyboard planning, provider routing and host-bridge interfaces;
-- workflow tests and production examples.
-
-The root README.rpr file is a Reaper-native source/documentation artifact and is intentionally distinct from the four Markdown language entry points.
-
-## Documentation
-
-- [Documentation index](docs/README.md)
-- [Reaper studio entry point](dind_studio.rpr)
-- [Prompt-to-video module](src/dind_main.rpr)
-
-## Contributing and license
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE).
+The next implementation stages are:
+1. Add a host-rendered interactive editor surface and a persistent, crash-safe project store.
+2. Implement real media probing, decode, proxy generation and frame-accurate playback.
+3. Add deterministic frame composition, masks, keying, roto and tracking engines.
+4. Add 2D drawing/cel workflows, exposure-sheet editing, rigging and 3D scene integration.
+5. Add tested colour transforms, HDR scopes and delivery-grade mastering.
+6. Connect VentuSample for dialogue, Foley, sound design and audio mastering.
+7. Add job scheduling, checkpoints, cancellation, review/approval, localization and render-farm adapters.
