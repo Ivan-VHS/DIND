@@ -25,3 +25,9 @@ This is one of the five standard entry areas for **DIND**: \`docs/\`, \`src/\`, 
 ## Local inference
 
 - [Offline inference](OFFLINE_INFERENCE.md) — local model catalogue, runtime detection, ONNX/GGUF/MLX execution, loopback-only ComfyUI, hashes, cache and telemetry/network policy.
+
+
+## Documentation quality profile
+
+- [Repository documentation profile](DOCUMENTATION_PROFILE_V1.md) — this project's minimum context, technical details, evidence and useful-visual rules for independently readable pages.
+- [Shared documentation standard v1.3](https://github.com/Ivan-VHS/DAK/blob/docs/standalone-visual-documentation-v1/docs/UNIFIED_DOCUMENTATION_STANDARD.md) — common document roles, self-containment, technical preservation and visual-information acceptance.
