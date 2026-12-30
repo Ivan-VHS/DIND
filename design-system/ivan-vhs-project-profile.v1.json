@@ -1,0 +1,74 @@
+{
+  "schema": "ivan-vhs.product-profile.v1",
+  "version": 1,
+  "identity": {
+    "brand": "Ivan-VHS",
+    "product_id": "dind",
+    "product_name": "DIND Motion and Video Studio",
+    "domain": "video-animation-and-production"
+  },
+  "purpose": "Reaper-native production control plane for scenes, storyboards, animation, motion, compositing, rendering and media delivery.",
+  "runtime_stack": [
+    "Reaper source and workflow contracts",
+    "Native C++ project/animation core",
+    "Python production tools",
+    "Explicit local media and render adapters"
+  ],
+  "visual_contract": {
+    "structure_dark": "#111315",
+    "editorial_light": "#F5F3ED",
+    "signal_yellow": "#FFE600",
+    "product_accent": "#D7A95A",
+    "material": [
+      "layered surfaces",
+      "glass edge highlights",
+      "controlled translucency",
+      "tactile controls where physically meaningful"
+    ],
+    "layout": [
+      "4px/8px spacing rhythm",
+      "clear information hierarchy",
+      "high-density work areas",
+      "visible focus and keyboard navigation"
+    ],
+    "accessibility": {
+      "body_text_contrast_minimum": "4.5:1",
+      "focus_visible": true,
+      "color_never_only_signal": true,
+      "reduced_motion": true
+    },
+    "motion_ms": {
+      "micro": [
+        80,
+        140
+      ],
+      "panel": [
+        160,
+        240
+      ],
+      "context": [
+        260,
+        380
+      ]
+    }
+  },
+  "product_focus": [
+    "Brief → project → scene → shot → timeline → render → quality control",
+    "Typed job manifests and dependency graphs",
+    "Cancellable generation/render sessions",
+    "Cinematic optics, camera and animation controls",
+    "Artifact receipt and QC evidence"
+  ],
+  "non_negotiable_boundaries": [
+    "A validated plan is not a rendered video",
+    "Provider dispatch and returned media are separate states",
+    "Render completion requires the actual expected artifacts",
+    "Never fabricate model availability, GPU support or generated media"
+  ],
+  "implementation": {
+    "architecture": "Integrate existing subsystems and contracts before adding components. Preserve module boundaries and use adapters only where toolkits differ.",
+    "application_ui": "Native framework owned by the repository. HTML/CSS/JavaScript are not application-runtime UI.",
+    "tests": "Add regression tests at the owning module boundary; distinguish unit, integration, host and hardware evidence.",
+    "portability": "Keep optional platform and vendor accelerators optional; disclose unavailable providers."
+  }
+}
