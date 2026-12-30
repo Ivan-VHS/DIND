@@ -1,0 +1,137 @@
+{
+  "schema": "dind.ecosystem-capability-mesh.v1",
+  "version": "1.0.0",
+  "inventory_source": "GitHub linked installation Ivan-VHS; checked 2026-12-25",
+  "inspected_repositories": [
+    {
+      "id": "duck",
+      "repository": "Ivan-VHS/DAK",
+      "role": "Duck OS / Mora desktop",
+      "maps": [
+        "integrations/visual/capability-map.v1.json",
+        "integrations/neural/registry.v1.json",
+        "integrations/audio/capability-map.v1.json"
+      ],
+      "dind_adapter": "Mora manifest + future native capability bridge"
+    },
+    {
+      "id": "reaper",
+      "repository": "Ivan-VHS/Reaper",
+      "role": "Canonical .rpr language, runtime and generative modules",
+      "maps": [
+        "integrations/neural/registry.v1.json",
+        "integrations/visual/capability-map.v1.json",
+        "integrations/audio/capability-map.v1.json"
+      ],
+      "dind_adapter": "Pinned Reaper compiler/runtime; peer generative modules remain separately bound"
+    },
+    {
+      "id": "pytyliki",
+      "repository": "Ivan-VHS/Pytyliki",
+      "role": "Neuro Suite, processor profile and bounded measurements",
+      "maps": [
+        "integrations/neural/registry.v1.json"
+      ],
+      "dind_adapter": "Native ABI and versioned report importer"
+    },
+    {
+      "id": "ventusample",
+      "repository": "Ivan-VHS/VentuSample",
+      "role": "Offline audio DSP, procedural music, sample intelligence and stems",
+      "maps": [
+        "integrations/audio/capability-map.v1.json",
+        "integrations/neural/registry.v1.json"
+      ],
+      "dind_adapter": "Offline audio/stem adapter"
+    },
+    {
+      "id": "oplague",
+      "repository": "Ivan-VHS/OPlague",
+      "role": "Read-only device and driver evidence",
+      "maps": [
+        "integrations/neural/registry.v1.json"
+      ],
+      "dind_adapter": "Read-only snapshot adapter"
+    },
+    {
+      "id": "kaskad",
+      "repository": "Ivan-VHS/Kaskad",
+      "role": "CASCADE-H colour harmony and computational evidence",
+      "maps": [
+        "integrations/audio/capability-map.v1.json"
+      ],
+      "dind_adapter": "Research/evidence adapter; model parameters and provenance retained"
+    },
+    {
+      "id": "potreby",
+      "repository": "Ivan-VHS/Potreby",
+      "role": "Deterministic skeletal motion, sprite atlas and impact audio bridge",
+      "maps": [
+        "integrations/visual/capability-map.v1.json",
+        "integrations/audio/capability-map.v1.json"
+      ],
+      "dind_adapter": "Motion/frame and event adapters; skeletal clips are not assumed to be artist-authored raster sheets"
+    },
+    {
+      "id": "sam",
+      "repository": "Ivan-VHS/SAM",
+      "role": "Safe auto-merge, neural bundle, native frame input ABI and CI policy",
+      "maps": [
+        "integrations/neural/registry.v1.json",
+        "integrations/visual/capability-map.v1.json"
+      ],
+      "dind_adapter": "Versioned frame-input and release-gate adapters"
+    },
+    {
+      "id": "kungen",
+      "repository": "Ivan-VHS/Kungen",
+      "role": "Editorial SVG, visual atlas and curriculum/handbook patterns",
+      "maps": [
+        "integrations/visual/capability-map.v1.json"
+      ],
+      "dind_adapter": "Asset/content import with source provenance"
+    }
+  ],
+  "policy": {
+    "peer_source_is_not_vendored": true,
+    "default_execution": "local_offline",
+    "external_transfer": "deny_by_default",
+    "runtime_claim_requires": "adapter_bound_and_verified_artifact_and_explicit_approval",
+    "read_only_peer_boundaries": [
+      "Pytyliki host observation",
+      "OPlague device snapshots"
+    ],
+    "sole_audio_owner": "Ivan-VHS/VentuSample",
+    "sole_language_owner": "Ivan-VHS/Reaper",
+    "sole_os_authority": "Ivan-VHS/DAK",
+    "sole_merge_actuator": "Ivan-VHS/SAM"
+  },
+  "inventory_limitations": {
+    "accessible_active_repositories": 9,
+    "target_repository": "Ivan-VHS/DIND",
+    "older_names_not_returned_by_linked_installation": [
+      "SAMBU",
+      "ToolNG",
+      "ReaperCripple",
+      "Kloz",
+      "CO",
+      "SaintSI",
+      "Klipot",
+      "NUN",
+      "NUNLauncher",
+      "Fragile-Baby",
+      "Luci",
+      "Hellduck",
+      "BlopScore",
+      "9circ",
+      "Jungelist-Massive"
+    ],
+    "note": "Those names were not returned by the linked GitHub installation search/list in this run. They are not treated as inspected or integrated."
+  },
+  "source_maps": [
+    "integrations/neural/registry.v1.json",
+    "integrations/audio/capability-map.v1.json",
+    "integrations/visual/capability-map.v1.json",
+    "integrations/video/pipeline-map.v1.json"
+  ]
+}
