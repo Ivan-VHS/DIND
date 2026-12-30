@@ -1,10 +1,11 @@
-# DIND AI Production Studio 5.0.0
+# DIND AI Production Studio 5.1.0
 # Reaper-native production planning. All inference/render work is dispatched as
 # auditable dind.job.v1 work orders to a separately permissioned DIND Host Adapter.
 import "ai_image_v1/dind_imageforge.rpr" as imageforge
+import "ai_video_v4/dind_main.rpr" as video_engine
 
 export craft studio_version() {
-    yield "5.0.0"
+    yield "5.1.0"
 }
 
 export craft studio_capabilities() {
@@ -21,13 +22,22 @@ export craft studio_capabilities() {
         "final_sound_mix_picture_encode_mux_and_master_qc",
         "local_imageforge_text_to_image_and_image_editing",
         "local_imageforge_character_sheets_and_shot_keyframes",
-        "local_imageforge_artifact_provenance_and_review"
+        "local_imageforge_artifact_provenance_and_review",
+        "federated_subsystem_routing",
+        "host_adapter_dispatch_manifest",
+        "artifact_receipt_validation",
+        "mp4_master_qc_gate",
+        "nle_timeline_assembly",
+        "h264_aac_delivery_plan"
     ]
 }
 
 export craft validate_project(project, scenes, shots, characters) {
     when length(project["project_id"]) == 0 or length(project["title"]) == 0 {
         yield ["ERR", "DIND-PROJECT-001: project_id and title are required"]
+    }
+    when project["hdr"] != true and project["hdr"] != false {
+        yield ["ERR", "DIND-PROJECT-005: hdr must be explicit true or false for Reaper NLE delivery planning"]
     }
     when project["fps"] != 12 and project["fps"] != 15 and project["fps"] != 24 and project["fps"] != 25 and project["fps"] != 30 and project["fps"] != 48 and project["fps"] != 50 and project["fps"] != 60 {
         yield ["ERR", "DIND-PROJECT-002: unsupported frame rate"]
@@ -37,6 +47,21 @@ export craft validate_project(project, scenes, shots, characters) {
     }
     when length(scenes) == 0 or length(shots) == 0 or length(characters) == 0 {
         yield ["ERR", "DIND-PROJECT-004: scenes, shots and character bible are required"]
+    }
+    vary shot_ids := []
+    each shot in shots {
+        when length(shot["id"]) == 0 or length(shot["shot_id"]) == 0 {
+            yield ["ERR", "DIND-PROJECT-006: every shot needs unique NLE id and DIND shot_id"]
+        }
+        when shot["duration_seconds"] <= 0 {
+            yield ["ERR", "DIND-PROJECT-007: shot duration must be positive"]
+        }
+        each known_id in shot_ids {
+            when known_id == shot["id"] {
+                yield ["ERR", "DIND-PROJECT-008: duplicate NLE shot id " ++ shot["id"]]
+            }
+        }
+        change shot_ids := push(shot_ids, shot["id"])
     }
     yield ["OK", {"project_id": project["project_id"], "scenes": length(scenes), "shots": length(shots), "characters": length(characters)}]
 }
@@ -167,12 +192,17 @@ export craft build_storyboard(project, scenes, shots, director) {
 }
 
 export craft build_keyframe_jobs(project, shot, character_locks, direction, provider) {
+    vary model_sheet_job_keys := []
+    each character_lock in character_locks {
+        change model_sheet_job_keys := push(model_sheet_job_keys, character_lock["lock_id"] ++ ":model_sheet")
+    }
     vary jobs := []
     each keyframe in shot["keyframes"] {
         change jobs := push(jobs, {
             "schema": "dind.job.v1",
             "job_type": "image.generate_keyframe",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":key:" ++ str(keyframe["frame"]),
+            "depends_on_job_keys": model_sheet_job_keys,
             "provider_id": provider["image_provider_id"],
             "payload": {
                 "frame": keyframe["frame"],
@@ -215,6 +245,7 @@ export craft build_motion_and_inbetween_plan(project, shot, provider) {
                 "payload": {
                     "from_keyframe": left,
                     "to_keyframe": right,
+                    "depends_on_job_keys": [project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":key:" ++ str(left["frame"]), project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":key:" ++ str(right["frame"])],
                     "motion_spec": shot["motion"],
                     "preserve_identity": true,
                     "preserve_line_art": project["kind"] == "anime",
@@ -254,16 +285,30 @@ export craft build_video_chunks(project, shot, character_locks, provider, workfl
         make start_frame := index * chunk_size
         make end_frame := min(start_frame + chunk_size, frame_count)
         vary depends_on := -1
-        when index > 0 { change depends_on := index - 1 }
+        vary depends_on_job_key := ""
+        vary depends_on_job_keys := []
+        each keyframe in shot["keyframes"] {
+            change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":key:" ++ str(keyframe["frame"]))
+        }
+        each segment_index in range(0, length(shot["keyframes"]) - 1) {
+            change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":douga:" ++ str(segment_index))
+        }
+        when index > 0 {
+            change depends_on := index - 1
+            change depends_on_job_key := project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":video:" ++ str(index - 1)
+            change depends_on_job_keys := push(depends_on_job_keys, depends_on_job_key)
+        }
         change chunks := push(chunks, {
             "chunk_index": index,
             "start_frame": start_frame,
             "end_frame_exclusive": end_frame,
             "depends_on_chunk": depends_on,
+            "depends_on_job_key": depends_on_job_key,
             "job": {
                 "schema": "dind.job.v1",
                 "job_type": "video.generate_shot_chunk",
                 "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":video:" ++ str(index),
+                "depends_on_job_keys": depends_on_job_keys,
                 "provider_id": provider["provider_id"],
                 "workflow_id": workflow["workflow_id"],
                 "payload": {
@@ -291,20 +336,34 @@ export craft build_video_chunks(project, shot, character_locks, provider, workfl
     yield {"schema": "dind.video_chunks.v1", "shot_id": shot["shot_id"], "frame_count": frame_count, "chunks": chunks, "sequential_handoff": true}
 }
 
-export craft build_consistency_gate(project, shot, character_locks) {
+export craft build_consistency_gate(project, shot, character_locks, provider) {
+    make frame_count := int(shot["duration_seconds"] * project["fps"])
+    make chunk_size := provider["max_frames_per_job"]
+    make chunk_count := int((frame_count + chunk_size - 1) / chunk_size)
+    vary depends_on_job_keys := []
+    each index in range(0, chunk_count) {
+        change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":video:" ++ str(index))
+    }
+    each effect in shot["vfx"] {
+        change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":vfx:" ++ effect["id"])
+    }
+    change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":light")
+    change depends_on_job_keys := push(depends_on_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":grade")
     yield {
         "schema": "dind.consistency_gate.v1",
         "shot_id": shot["shot_id"],
         "character_locks": character_locks,
         "checks": ["face_identity", "body_proportions", "costume", "palette", "silhouette", "signature_props", "hands", "limb_count", "joint_limits", "camera_axis", "screen_direction", "background_geometry", "flicker", "missing_frames", "lighting_continuity"],
-        "thresholds": {"identity_similarity_min": 0.92, "palette_similarity_min": 0.94, "flicker_score_max": 0.08, "missing_frames_max": 0, "critical_anatomy_errors_max": 0},
+        "thresholds": {"identity_similarity_min": 0.92, "palette_similarity_min": 0.94, "flicker_score_max": 0.08, "missing_frames_max": 0, "critical_anatomy_errors_max": 0, "camera_axis_breaks_max": 0},
         "sampling": "all_frames_plus_neighbor_pairs_and_chunk_boundaries",
         "repair_iterations_max": 2,
         "job": {
             "schema": "dind.job.v1",
             "job_type": "vision.review_temporal_consistency",
+            "provider_id": "dind.host.vision.v1",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":qc",
-            "payload": {"character_locks": character_locks, "checks": "see_parent_contract"},
+            "depends_on_job_keys": depends_on_job_keys,
+            "payload": {"character_locks": character_locks, "checks": "see_parent_contract", "depends_on_job_keys": depends_on_job_keys},
             "requires_capability": "vision.temporal_qc",
             "requires_user_approval": false,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -369,19 +428,43 @@ export craft build_consistency_repair_plan(shot, report) {
     }
 }
 
-export craft build_vfx_and_look_plan(project, shot, grade) {
+export craft build_vfx_and_look_plan(project, shot, grade, provider) {
+    make frame_count := int(shot["duration_seconds"] * project["fps"])
+    make chunk_size := provider["max_frames_per_job"]
+    make chunk_count := int((frame_count + chunk_size - 1) / chunk_size)
+    vary shot_chunk_job_keys := []
+    each index in range(0, chunk_count) {
+        change shot_chunk_job_keys := push(shot_chunk_job_keys, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":video:" ++ str(index))
+    }
     vary vfx_jobs := []
+    vary vfx_job_keys := []
     each effect in shot["vfx"] {
+        make effect_job_key := project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":vfx:" ++ effect["id"]
+        change vfx_job_keys := push(vfx_job_keys, effect_job_key)
         change vfx_jobs := push(vfx_jobs, {
             "schema": "dind.job.v1",
             "job_type": "vfx.generate_or_simulate_layer",
-            "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":vfx:" ++ effect["id"],
-            "payload": {"effect": effect, "aov_passes": ["beauty", "alpha", "normal", "z_depth", "motion_vectors", "emission"], "working_space": "ACEScg"},
+            "provider_id": "dind.host.render.v1",
+            "job_key": effect_job_key,
+            "depends_on_job_keys": shot_chunk_job_keys,
+            "payload": {"effect": effect, "aov_passes": ["beauty", "alpha", "normal", "z_depth", "motion_vectors", "emission"], "working_space": "ACEScg", "depends_on_job_keys": shot_chunk_job_keys},
             "requires_capability": "vfx.simulation_or_generation",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
         })
     }
+    vary lighting_dependencies := []
+    each key in shot_chunk_job_keys {
+        change lighting_dependencies := push(lighting_dependencies, key)
+    }
+    each key in vfx_job_keys {
+        change lighting_dependencies := push(lighting_dependencies, key)
+    }
+    vary grade_dependencies := []
+    each key in lighting_dependencies {
+        change grade_dependencies := push(grade_dependencies, key)
+    }
+    change grade_dependencies := push(grade_dependencies, project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":light")
     yield {
         "schema": "dind.vfx_look_plan.v1",
         "shot_id": shot["shot_id"],
@@ -391,8 +474,10 @@ export craft build_vfx_and_look_plan(project, shot, grade) {
         "lighting_job": {
             "schema": "dind.job.v1",
             "job_type": "render.apply_motivated_lighting",
+            "provider_id": "dind.host.render.v1",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":light",
-            "payload": shot["lighting"],
+            "depends_on_job_keys": lighting_dependencies,
+            "payload": {"lighting": shot["lighting"], "depends_on_job_keys": lighting_dependencies},
             "requires_capability": "render.lighting",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -401,8 +486,10 @@ export craft build_vfx_and_look_plan(project, shot, grade) {
         "grade_job": {
             "schema": "dind.job.v1",
             "job_type": "color.grade_shot",
+            "provider_id": "dind.host.color.v1",
             "job_key": project["project_id"] ++ ":" ++ shot["shot_id"] ++ ":grade",
-            "payload": {"grade": grade, "working_space": project["color_space"], "display_transform": grade["display_transform"]},
+            "depends_on_job_keys": grade_dependencies,
+            "payload": {"grade": grade, "working_space": project["color_space"], "display_transform": grade["display_transform"], "depends_on_job_keys": grade_dependencies},
             "requires_capability": "color.grade",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -413,21 +500,76 @@ export craft build_vfx_and_look_plan(project, shot, grade) {
 
 export craft build_scene_sound_jobs(project, scene, audio) {
     yield [
-        {"schema": "dind.job.v1", "job_type": "audio.generate_dialogue_or_adr", "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":dialogue", "payload": {"prompt": scene["dialogue"], "sample_rate": audio["sample_rate"], "sync": "timecode"}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
-        {"schema": "dind.job.v1", "job_type": "audio.generate_foley", "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":foley", "payload": {"prompt": scene["foley"], "sync": "picture_actions"}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
-        {"schema": "dind.job.v1", "job_type": "audio.generate_ambience", "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":ambience", "payload": {"prompt": scene["ambience"], "loopable": true}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
-        {"schema": "dind.job.v1", "job_type": "audio.generate_score", "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":score", "payload": {"prompt": scene["score"], "stems": true}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"}
+        {"schema": "dind.job.v1", "job_type": "audio.generate_dialogue_or_adr", "provider_id": audio["provider_id"], "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":dialogue", "payload": {"prompt": scene["dialogue"], "sample_rate": audio["sample_rate"], "sync": "timecode"}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
+        {"schema": "dind.job.v1", "job_type": "audio.generate_foley", "provider_id": audio["provider_id"], "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":foley", "payload": {"prompt": scene["foley"], "sync": "picture_actions"}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
+        {"schema": "dind.job.v1", "job_type": "audio.generate_ambience", "provider_id": audio["provider_id"], "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":ambience", "payload": {"prompt": scene["ambience"], "loopable": true}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"},
+        {"schema": "dind.job.v1", "job_type": "audio.generate_score", "provider_id": audio["provider_id"], "job_key": project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":score", "payload": {"prompt": scene["score"], "stems": true}, "requires_capability": "audio.generate", "requires_user_approval": true, "execution_status": "HOST_ACTION_REQUIRED"}
     ]
 }
 
-export craft build_master_plan(project, scenes, audio, delivery, shot_count) {
+export craft build_master_plan(project, scenes, audio, delivery, shot_plans, nle_timeline, delivery_plan) {
+    vary ordered_shots := []
+    vary picture_dependency_keys := []
+    each shot_plan in shot_plans {
+        vary chunk_job_keys := []
+        each chunk in shot_plan["video_chunks"]["chunks"] {
+            change chunk_job_keys := push(chunk_job_keys, chunk["job"]["job_key"])
+            change picture_dependency_keys := push(picture_dependency_keys, chunk["job"]["job_key"])
+        }
+        change picture_dependency_keys := push(picture_dependency_keys, shot_plan["consistency_gate"]["job"]["job_key"])
+        vary vfx_job_keys := []
+        each vfx_job in shot_plan["vfx_lighting_color"]["vfx_jobs"] {
+            change vfx_job_keys := push(vfx_job_keys, vfx_job["job_key"])
+            change picture_dependency_keys := push(picture_dependency_keys, vfx_job["job_key"])
+        }
+        change picture_dependency_keys := push(picture_dependency_keys, shot_plan["vfx_lighting_color"]["lighting_job"]["job_key"])
+        change picture_dependency_keys := push(picture_dependency_keys, shot_plan["vfx_lighting_color"]["grade_job"]["job_key"])
+        change ordered_shots := push(ordered_shots, {
+            "shot_id": shot_plan["shot_id"],
+            "video_chunk_job_keys": chunk_job_keys,
+            "consistency_job_key": shot_plan["consistency_gate"]["job"]["job_key"],
+            "vfx_job_keys": vfx_job_keys,
+            "lighting_job_key": shot_plan["vfx_lighting_color"]["lighting_job"]["job_key"],
+            "grade_job_key": shot_plan["vfx_lighting_color"]["grade_job"]["job_key"]
+        })
+    }
+    vary sound_job_keys := []
+    each scene in scenes {
+        change sound_job_keys := push(sound_job_keys, project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":dialogue")
+        change sound_job_keys := push(sound_job_keys, project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":foley")
+        change sound_job_keys := push(sound_job_keys, project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":ambience")
+        change sound_job_keys := push(sound_job_keys, project["project_id"] ++ ":" ++ scene["scene_id"] ++ ":score")
+    }
     yield {
         "schema": "dind.master_plan.v1",
+        "picture_assembly_job": {
+            "schema": "dind.job.v1",
+            "job_type": "media.assemble_picture_timeline",
+            "provider_id": "dind.host.media.v1",
+            "job_key": project["project_id"] ++ ":picture_assembly",
+            "payload": {
+                "timeline_schema": "dind.nle_timeline.v1",
+                "timeline": nle_timeline["clip_placements"],
+                "nle_timeline": nle_timeline,
+                "delivery_plan": delivery_plan,
+                "ordered_shots": ordered_shots,
+                "shot_count": length(shot_plans),
+                "depends_on_job_keys": picture_dependency_keys,
+                "frame_rate": project["fps"],
+                "resolution": [project["width"], project["height"]],
+                "color_space": project["color_space"],
+                "transitions": "use_explicit_shot_transition_out"
+            },
+            "requires_capability": "media.assemble",
+            "requires_user_approval": true,
+            "execution_status": "HOST_ACTION_REQUIRED"
+        },
         "sound_mix_job": {
             "schema": "dind.job.v1",
             "job_type": "audio.mix_master",
+            "provider_id": audio["provider_id"],
             "job_key": project["project_id"] ++ ":mix_master",
-            "payload": {"sample_rate": audio["sample_rate"], "bit_depth": audio["bit_depth"], "channels": audio["channels"], "target_lufs": audio["target_lufs"], "true_peak_dbfs": audio["true_peak_dbfs"], "stems": ["dialogue", "adr", "foley", "ambience", "music", "design_fx"]},
+            "payload": {"sample_rate": audio["sample_rate"], "bit_depth": audio["bit_depth"], "channels": audio["channels"], "target_lufs": audio["target_lufs"], "true_peak_dbfs": audio["true_peak_dbfs"], "stems": ["dialogue", "adr", "foley", "ambience", "music", "design_fx"], "depends_on_job_keys": sound_job_keys},
             "requires_capability": "audio.mix_and_master",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -435,8 +577,9 @@ export craft build_master_plan(project, scenes, audio, delivery, shot_count) {
         "picture_encode_job": {
             "schema": "dind.job.v1",
             "job_type": "video.encode_picture_master",
+            "provider_id": "dind.host.media.v1",
             "job_key": project["project_id"] ++ ":picture_master",
-            "payload": {"codec": delivery["codec"], "width": project["width"], "height": project["height"], "fps": project["fps"], "color_space": project["color_space"]},
+            "payload": {"codec": delivery["codec"], "container": delivery["container"], "delivery_profile": delivery, "delivery_plan": delivery_plan, "width": project["width"], "height": project["height"], "fps": project["fps"], "color_space": project["color_space"], "depends_on_job_keys": [project["project_id"] ++ ":picture_assembly"]},
             "requires_capability": "media.encode",
             "requires_user_approval": true,
             "execution_status": "HOST_ACTION_REQUIRED"
@@ -444,14 +587,15 @@ export craft build_master_plan(project, scenes, audio, delivery, shot_count) {
         "mux_job": {
             "schema": "dind.job.v1",
             "job_type": "media.mux_picture_and_sound",
+            "provider_id": "dind.host.media.v1",
             "job_key": project["project_id"] ++ ":mux",
-            "payload": {"sync": "project_timecode", "container": delivery["container"]},
+            "payload": {"sync": "project_timecode", "container": delivery["container"], "depends_on_job_keys": [project["project_id"] ++ ":picture_master", project["project_id"] ++ ":mix_master"]},
             "requires_capability": "media.mux",
             "requires_user_approval": true,
             "execution_status": "WAITING_FOR_PICTURE_AND_SOUND_MASTERS"
         },
         "qc": ["decode_integrity", "frame_count", "fps", "resolution", "color_metadata", "audio_sync", "loudness", "true_peak", "black_frames", "missing_frames", "watermark_scan", "continuity_signoff"],
-        "shot_count": shot_count,
+        "shot_count": length(shot_plans),
         "publish_policy": "never_auto_publish"
     }
 }
@@ -470,11 +614,31 @@ export craft build_director_production_plan(request) {
 
     make validation := validate_project(project, scenes, shots, characters)
     when validation[0] != "OK" { yield validation }
+    when length(provider["provider_id"]) == 0 or length(provider["image_provider_id"]) == 0 or length(provider["animation_provider_id"]) == 0 {
+        yield ["ERR", "DIND-PROVIDER-001: video, image and animation provider ids are required"]
+    }
+    when provider["max_frames_per_job"] < 1 or provider["max_frames_per_job"] > 240 {
+        yield ["ERR", "DIND-PROVIDER-002: max_frames_per_job must be within 1..240"]
+    }
+    when length(workflow["workflow_id"]) == 0 or length(audio["provider_id"]) == 0 {
+        yield ["ERR", "DIND-PROVIDER-003: workflow id and audio provider id are required"]
+    }
 
     make bible := build_character_bible(characters, provider["image_provider_id"])
     make storyboard_result := build_storyboard(project, scenes, shots, director)
     when storyboard_result[0] != "OK" { yield storyboard_result }
 
+    make nle_timeline := video_engine["prepare_edit_plan"](project, shots)
+    when nle_timeline["schema"] != "dind.nle_timeline.v1" {
+        yield ["ERR", "DIND-NLE-001: Reaper AI Video Engine failed to produce a valid edit timeline"]
+    }
+    when length(nle_timeline["clip_placements"]) != length(shots) {
+        yield ["ERR", "DIND-NLE-002: NLE timeline must contain exactly one clip placement per authored shot"]
+    }
+    make delivery_plan := video_engine["prepare_delivery_plan"](project, delivery["codec"])
+    when delivery_plan["schema"] != "dind.delivery_plan.v1" or delivery_plan["container"] != delivery["container"] {
+        yield ["ERR", "DIND-NLE-003: Reaper delivery plan must match the approved MP4 master profile"]
+    }
     vary shot_plans := []
     each shot in shots {
         vary shot_locks := []
@@ -497,8 +661,8 @@ export craft build_director_production_plan(request) {
             "keyframes": build_keyframe_jobs(project, shot, shot_locks, direction, provider),
             "motion_and_inbetweens": build_motion_and_inbetween_plan(project, shot, provider),
             "video_chunks": build_video_chunks(project, shot, shot_locks, provider, workflow),
-            "consistency_gate": build_consistency_gate(project, shot, shot_locks),
-            "vfx_lighting_color": build_vfx_and_look_plan(project, shot, grade)
+            "consistency_gate": build_consistency_gate(project, shot, shot_locks, provider),
+            "vfx_lighting_color": build_vfx_and_look_plan(project, shot, grade, provider)
         })
     }
 
@@ -513,13 +677,15 @@ export craft build_director_production_plan(request) {
         "project": project,
         "director": director,
         "storyboard": storyboard_result[1],
+        "nle_timeline": nle_timeline,
+        "delivery_plan": delivery_plan,
         "character_bible": bible,
         "shot_plans": shot_plans,
         "scene_sound_plans": sound_plans,
-        "master": build_master_plan(project, scenes, audio, delivery, length(shots)),
+        "master": build_master_plan(project, scenes, audio, delivery, shot_plans, nle_timeline, delivery_plan),
         "approval_gates": ["storyboard", "character_bible", "keyframes", "motion_preview", "vfx", "color", "sound_mix", "master_qc"],
         "execution_status": "PLAN_READY_NOT_SUBMITTED",
-        "execution_boundary": "Reaper creates deterministic work orders. A trusted DIND Host Adapter performs inference, media processing, VFX/compositing, audio DSP and encoding, then returns verifiable artifacts and QC evidence."
+        "execution_boundary": "Reaper owns application logic and builds deterministic dind.job.v1 work orders. A trusted DIND Host Adapter performs approved inference, media processing, VFX/compositing, audio DSP, encoding and muxing; DAK/Pytyliki/VentuSample/Potreby/Kungen/Kaskad/OPlague/SAM remain separately owned subsystems behind explicit, maturity-labelled adapters and evidence contracts."
     }]
 }
 
