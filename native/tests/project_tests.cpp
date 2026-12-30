@@ -132,6 +132,12 @@ int main(int argc, char** argv)
     assert(writeJson(path, validRoot));
     assert(dind::ProjectDocument::load(path, &restored, &error));
 
+    dind::Project oversized = restored;
+    oversized.name = QString(32 * 1024 * 1024, QLatin1Char('x'));
+    const QString oversizedPath = directory.filePath(QStringLiteral("oversized.dindproj"));
+    assert(!dind::ProjectDocument::save(oversized, oversizedPath, &error));
+    assert(!QFile::exists(oversizedPath));
+
     dind::Project invalid = restored;
     invalid.clips.front().assetId = QStringLiteral("missing-asset");
     assert(!dind::ProjectDocument::validate(invalid, &error));
