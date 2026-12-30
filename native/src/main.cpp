@@ -87,15 +87,28 @@ private:
     void buildUi()
     {
         setStyleSheet(QStringLiteral(
-            "QMainWindow,QWidget{background:#0c0d0f;color:#eee;font-family:'Segoe UI',sans-serif;}"
-            "QToolBar{background:#15171a;border:0;border-bottom:1px solid #30343a;spacing:8px;padding:8px;}"
-            "QToolButton,QPushButton{background:#202329;border:1px solid #393e46;border-radius:7px;padding:7px 12px;color:#f4f4f4;}"
-            "QToolButton:hover,QPushButton:hover{border-color:#e7d54a;background:#292c31;}"
-            "QLineEdit,QComboBox,QListWidget,QTableWidget{background:#15171a;border:1px solid #30343a;border-radius:6px;padding:6px;}"
-            "QHeaderView::section{background:#202329;color:#bfc4ca;border:0;padding:7px;}"
-            "QLabel#eyebrow{color:#d8c64a;font-size:10px;font-weight:700;letter-spacing:2px;}"
-            "QPushButton#primary{background:#e4d24a;color:#171717;border-color:#e4d24a;font-weight:700;}"
-            "QSplitter::handle{background:#30343a;}"
+            "QMainWindow,QWidget{background:#090B0E;color:#F1F3F5;font-family:'Segoe UI',sans-serif;}"
+
+            // Native stacked surfaces: restrained metal highlights, deep work
+            // canvas and a clear active edge. No web runtime or faux blur.
+            "QToolBar{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #1B2027,stop:1 #11151A);border:0;border-bottom:1px solid #3B424B;spacing:8px;padding:9px;}"
+            "QToolButton,QPushButton{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #292F38,stop:1 #1B2027);border:1px solid #414A55;border-radius:9px;padding:8px 13px;color:#F4F6F8;min-height:28px;}"
+            "QToolButton:hover,QPushButton:hover{border-color:#FFE06A;background:#303844;}"
+            "QToolButton:pressed,QPushButton:pressed{background:#171C22;border-color:#D5B94A;}"
+            "QToolButton:focus,QPushButton:focus,QLineEdit:focus,QComboBox:focus{border:2px solid #FFE06A;}"
+            "QLineEdit,QComboBox,QListWidget,QTableWidget,QPlainTextEdit{background:#12171D;border:1px solid #343D47;border-radius:8px;padding:7px;selection-background-color:#6B5A24;}"
+            "QHeaderView::section{background:#202731;color:#CAD2DB;border:0;border-bottom:1px solid #3A434E;padding:9px;font-weight:700;}"
+            "QLabel#eyebrow{color:#E8CF68;font-size:10px;font-weight:700;letter-spacing:2px;}"
+            "QPushButton#primary{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #FFE879,stop:1 #D7B842);color:#171717;border:1px solid #FFE879;font-weight:800;}"
+            "QSplitter::handle{background:#343D47;}"
+            "QTabWidget::pane{background:#10151B;border:1px solid #343D47;border-radius:10px;top:-1px;}"
+            "QTabBar::tab{background:#171D24;color:#AEB8C3;border:1px solid #343D47;border-bottom:2px solid transparent;padding:10px 16px;margin-right:4px;border-top-left-radius:8px;border-top-right-radius:8px;}"
+            "QTabBar::tab:selected{color:#FFE06A;background:#202731;border-bottom:2px solid #FFE06A;}"
+            "QTabBar::tab:hover{color:#FFFFFF;border-color:#FFE06A;}"
+            "QScrollBar:vertical{background:#0D1116;width:11px;margin:2px;border:0;}"
+            "QScrollBar::handle:vertical{background:#39434F;min-height:28px;border-radius:5px;}"
+            "QScrollBar::handle:vertical:hover{background:#697585;}"
+            "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}"
         ));
 
         auto* toolbar = addToolBar(QStringLiteral("Project"));
