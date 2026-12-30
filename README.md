@@ -42,6 +42,19 @@ python tools/launch.py --check
 
 The 72-node native scene is declared in 'native_gui/scene.rpr'. Actions, event routing and keyboard shortcuts live in 'native_gui/actions.rpr', 'native_gui/events.rpr' and 'studio/shortcuts.rpr'.
 
+## Native desktop editor
+
+DIND includes a native desktop editor built with Python Tk/ttk and direct Canvas drawing — no HTML, CSS, browser runtime or WebView. Launch it from the repository root:
+
+```sh
+python -m native_gui.desktop
+python -m native_gui.desktop --demo
+```
+
+The Edit, Animate, Generate, Composite and Deliver workspaces read and write the canonical `dind.project.v1` project format. The graphite/champagne skin uses faceted control bevels, contact shadows, embossed labels and eased interaction states. See [Native Desktop UI](docs/NATIVE_DESKTOP_UI.md).
+
+Video decoding, audio playback, GPU compositing, AI inference, encoding and muxing remain explicit host capabilities; the desktop surface does not mark these as complete without a configured backend.
+
 ## Production pipeline
 
 The existing production planner remains in 'src/dind_studio.rpr' and includes director/storyboard planning, revision-locked character references, pose-to-pose keyframes, inbetween planning, temporal consistency, VFX, color, dialogue, Foley, music, mastering and QC work orders.
