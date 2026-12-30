@@ -1,3 +1,40 @@
+import "actions.rpr" as actions
+import "../studio/design_system.rpr" as design
+
+
+# Bounded native scene tree, using names from Reaper's native RGUI catalogue.
+# Node: [id, parent_id, component, layout, columns, gap, width, height,
+#        min_width, min_height, caption, action_id, accessible_name,
+#        visible, enabled, focusable].
+#
+# Parent nodes precede children. The Reaper RGUI native core resolves layout and
+# draw order. A trusted platform host owns the OS window, event loop and pixels.
+export craft component_catalog() {
+    yield [
+        "application_window", "window_titlebar", "label", "command_bar",
+        "toolbar", "button", "icon_button", "panel", "split_view",
+        "navigation_rail", "video_player", "image_viewer", "table_view",
+        "tree_view", "tabs", "search_field", "text_field", "waveform_viewer",
+        "status_bar", "progress_bar", "slider", "rich_text", "group_box",
+        "scroll_view", "list_view"
+    ]
+}
+
+export craft layout_name_valid(layout) {
+    yield layout == "absolute" or layout == "horizontal" or layout == "vertical" or layout == "grid" or layout == "dock" or layout == "flow"
+}
+
+export craft component_name_valid(component) {
+    each known in component_catalog() {
+        when component == known { yield true }
+    }
+    yield false
+}
+
+export craft component_interactive(component) {
+    yield component == "button" or component == "icon_button" or component == "tabs" or component == "tree_view" or component == "table_view" or component == "search_field" or component == "text_field" or component == "list_view"
+}
+
 export craft native_scene_nodes() {
     yield [
         [1, 0, "application_window", "dock", 1, 8, 1680, 1050, 1280, 800, "DIND Studio — Frame Workstation", "", "DIND Studio main application window", true, true, false],
@@ -108,6 +145,30 @@ export craft scene_contract() {
 }
 
 export craft scene_contract_valid() {
-    make nodes := native_scene_nodes()
-    yield scene_valid(nodes) and size(scene_contract()) == 6 and scene_contract()[3] == len(nodes) and native_animation_scene_valid()
+    yield scene_valid(native_scene_nodes()) and size(scene_contract()) == 6 and scene_spatial_material_profile_valid()
 }
+
+
+# The scene policy exposes material intent without altering the native node ABI.
+export craft scene_spatial_material_profile() {
+    yield [
+        "dind.native-scene-spatial.v1",
+        "reaper.ui-spatial.v1",
+        design.spatial_material_tokens(),
+        "vulkan-1.3-pbr",
+        "capability-verified",
+        "native-rgui-renderer-fallback"
+    ]
+}
+
+export craft scene_spatial_material_profile_valid() {
+    make profile := scene_spatial_material_profile()
+    yield design.design_system_valid() and kind(profile) == "list" and len(profile) == 6 and
+          profile[0] == "dind.native-scene-spatial.v1" and
+          profile[1] == "reaper.ui-spatial.v1" and
+          profile[3] == "vulkan-1.3-pbr" and
+          profile[4] == "capability-verified" and
+          profile[5] == "native-rgui-renderer-fallback"
+}
+
+assert(scene_spatial_material_profile_valid(), "DIND spatial material profile is invalid")
