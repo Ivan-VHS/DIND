@@ -176,3 +176,8 @@ Checks timeline handoffs and host artifact receipts; audio DSP remains delegated
 ## Visual help and quick reference
 
 Open the [Visual Help Atlas](VISUAL_HELP_ATLAS.md) for a compact project overview, the relevant visual reference or screenshot, a workflow diagram, first steps, and troubleshooting links.
+
+
+## Product visibility and growth
+
+See the [DIND SEO, Google visibility, SERM, SMM, CRM and ROI playbook](docs/GROWTH_VISIBILITY_PLAYBOOK_2026.md), the [offline HTML visibility audit](growth/search_visibility_audit.py) and the [Google Sheets measurement workbook](growth/google_sheets_dashboard.gs). The native editor surface is explicitly not positioned as a browser application.
