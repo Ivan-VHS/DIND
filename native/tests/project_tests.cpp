@@ -1,10 +1,40 @@
 #include "dind/project.hpp"
 
 #include <QCoreApplication>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 
 #include <cassert>
 #include <iostream>
+
+
+namespace {
+
+bool writeJson(const QString& path, const QJsonObject& object)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    const QByteArray bytes = QJsonDocument(object).toJson(QJsonDocument::Compact);
+    return file.write(bytes) == bytes.size();
+}
+
+bool unchanged(const dind::Project& actual, const dind::Project& expected)
+{
+    return actual.name == expected.name &&
+        actual.width == expected.width &&
+        actual.height == expected.height &&
+        actual.frameRate == expected.frameRate &&
+        actual.assets.size() == expected.assets.size() &&
+        actual.tracks.size() == expected.tracks.size() &&
+        actual.clips.size() == expected.clips.size() &&
+        (!actual.clips.isEmpty() &&
+         actual.clips.front().positionMs == expected.clips.front().positionMs);
+}
+
+} // namespace
 
 int main(int argc, char** argv)
 {
@@ -47,6 +77,60 @@ int main(int argc, char** argv)
     assert(restored.tracks.size() == 3);
     assert(restored.clips.size() == 1);
     assert(restored.clips.front().positionMs == 250);
+
+    const dind::Project preserved = restored;
+    QFile validFile(path);
+    assert(validFile.open(QIODevice::ReadOnly));
+    const QJsonDocument validDocument = QJsonDocument::fromJson(validFile.readAll());
+    validFile.close();
+    assert(validDocument.isObject());
+    const QJsonObject validRoot = validDocument.object();
+
+    QJsonObject malformed = validRoot;
+    malformed.insert(QStringLiteral("width"), QStringLiteral("1920"));
+    assert(writeJson(path, malformed));
+    assert(!dind::ProjectDocument::load(path, &restored, &error));
+    assert(!error.isEmpty());
+    assert(unchanged(restored, preserved));
+
+    malformed = validRoot;
+    QJsonArray malformedAssets = malformed.value(QStringLiteral("assets")).toArray();
+    QJsonObject malformedAsset = malformedAssets.at(0).toObject();
+    malformedAsset.insert(QStringLiteral("durationMs"), 12.5);
+    malformedAssets.replace(0, malformedAsset);
+    malformed.insert(QStringLiteral("assets"), malformedAssets);
+    assert(writeJson(path, malformed));
+    assert(!dind::ProjectDocument::load(path, &restored, &error));
+    assert(unchanged(restored, preserved));
+
+    malformed = validRoot;
+    QJsonArray malformedTracks = malformed.value(QStringLiteral("tracks")).toArray();
+    QJsonObject malformedTrack = malformedTracks.at(0).toObject();
+    malformedTrack.insert(QStringLiteral("muted"), QStringLiteral("false"));
+    malformedTracks.replace(0, malformedTrack);
+    malformed.insert(QStringLiteral("tracks"), malformedTracks);
+    assert(writeJson(path, malformed));
+    assert(!dind::ProjectDocument::load(path, &restored, &error));
+    assert(unchanged(restored, preserved));
+
+    malformed = validRoot;
+    malformed.insert(QStringLiteral("unexpected"), true);
+    assert(writeJson(path, malformed));
+    assert(!dind::ProjectDocument::load(path, &restored, &error));
+    assert(unchanged(restored, preserved));
+
+    malformed = validRoot;
+    QJsonArray malformedClips = malformed.value(QStringLiteral("clips")).toArray();
+    QJsonObject malformedClip = malformedClips.at(0).toObject();
+    malformedClip.insert(QStringLiteral("positionMs"), 9007199254740992.0);
+    malformedClips.replace(0, malformedClip);
+    malformed.insert(QStringLiteral("clips"), malformedClips);
+    assert(writeJson(path, malformed));
+    assert(!dind::ProjectDocument::load(path, &restored, &error));
+    assert(unchanged(restored, preserved));
+
+    assert(writeJson(path, validRoot));
+    assert(dind::ProjectDocument::load(path, &restored, &error));
 
     dind::Project invalid = restored;
     invalid.clips.front().assetId = QStringLiteral("missing-asset");
