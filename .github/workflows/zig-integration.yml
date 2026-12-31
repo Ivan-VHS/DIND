@@ -12,7 +12,9 @@ on:
     branches: [main]
     paths:
       - "zig/**"
-      - ".github/workflows/zig-integration.yml"
+      - "CMakeLists.txt"
+      - "native/src/project.cpp"
+      - "native/tests/zig_abi_smoke.cpp"
   workflow_dispatch:
 
 permissions:
