@@ -110,6 +110,7 @@ static int valid_utf8_path(const char *path) {
 static FILE *open_utf8_file(const char *path, const wchar_t *mode_wide,
                             const char *mode_ascii) {
 #if defined(_WIN32)
+    (void)mode_ascii;
     int needed;
     wchar_t *wide_path;
     FILE *stream = NULL;
