@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "zig/**"
+      - "CMakeLists.txt"
+      - "native/src/project.cpp"
+      - "native/tests/zig_abi_smoke.cpp"
       - ".github/workflows/zig-integration.yml"
   push:
     branches: [main]
@@ -33,3 +36,11 @@ jobs:
       - name: Build static library
         working-directory: zig
         run: zig build --summary all
+      - name: Install Qt host dependencies
+        run: sudo apt-get update && sudo apt-get install -y qt6-base-dev qt6-multimedia-dev
+      - name: Configure DIND project model with Zig enabled
+        run: cmake -S . -B build-zig -DDIND_ENABLE_ZIG_TIMEBASE_ABI=ON
+      - name: Build DIND timebase integration test
+        run: cmake --build build-zig --target dind-zig-abi-tests --parallel 2
+      - name: Run DIND timebase integration test
+        run: ctest --test-dir build-zig -R dind-zig-project-timebase --output-on-failure
