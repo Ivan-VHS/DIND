@@ -171,7 +171,7 @@ jobs:
     name: Publish verified DIND Studio release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build-windows, build-linux]
-    uses: Ivan-VHS/Reaper/.github/workflows/reusable-release-bundle.yml@rebuild/release-bundle-contract-2026-12-31
+    uses: Ivan-VHS/Reaper/.github/workflows/reusable-release-bundle.yml@release/reusable-bundle-v1
     with:
       artifact_pattern: "DIND-Studio-*"
       release_title: "DIND Studio"
