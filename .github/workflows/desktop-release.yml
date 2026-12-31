@@ -1,0 +1,185 @@
+name: DIND Studio Cross-Platform Release
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+    paths:
+      - "CMakeLists.txt"
+      - "native/**"
+      - "native_gui/**"
+      - "tools/build_native_animation.py"
+      - ".github/workflows/desktop-release.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "CMakeLists.txt"
+      - "native/**"
+      - "native_gui/**"
+      - "tools/build_native_animation.py"
+      - ".github/workflows/desktop-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dind-studio-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    name: Windows x64 DIND Studio portable
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Qt 6 runtime and development tools
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+          cache: true
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Verify release tag and configure x64 build
+        shell: pwsh
+        run: |
+          $cmake = Get-Content CMakeLists.txt -Raw
+          if ($cmake -notmatch 'project\(DINDStudio\s+VERSION\s+([0-9]+\.[0-9]+\.[0-9]+)') {
+            throw "Could not read DIND Studio version from CMakeLists.txt."
+          }
+          $version = $Matches[1]
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match DIND Studio version v$version."
+          }
+          "DIND_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed." }
+      - name: Build DIND Studio and native test executables
+        run: cmake --build build --config Release --parallel 2
+      - name: Run project-model and animation-core tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Assemble portable Windows application with Qt runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $binary = "build/Release/dind-studio.exe"
+          if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
+            throw "DIND Studio executable was not produced."
+          }
+          $stage = "release/DIND-Studio"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          windeployqt --release --compiler-runtime --dir $stage $binary
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
+          Copy-Item -LiteralPath $binary -Destination "$stage/dind-studio.exe"
+          Copy-Item README.md "$stage/README.md"
+          Copy-Item LICENSE.rpr "$stage/LICENSE.rpr"
+          @(
+            "Product: DIND Studio"
+            "Version: $env:DIND_VERSION"
+            "Architecture: x86_64"
+            "Configuration: Release"
+            "Source commit: $env:GITHUB_SHA"
+            "Qt runtime: bundled by windeployqt"
+          ) | Set-Content -Encoding utf8 "$stage/BUILD-METADATA.txt"
+          Compress-Archive -Path "$stage/*" -DestinationPath "release/DIND-Studio-windows-x64.zip" -Force
+          $hash = (Get-FileHash "release/DIND-Studio-windows-x64.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  DIND-Studio-windows-x64.zip" | Set-Content -Encoding ascii "release/SHA256SUMS-windows.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DIND-Studio-windows-x64
+          path: |
+            release/DIND-Studio-windows-x64.zip
+            release/SHA256SUMS-windows.txt
+          if-no-files-found: error
+          retention-days: 90
+
+  build-linux:
+    name: Linux x86_64 DIND Studio
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Qt 6 and native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            build-essential cmake ninja-build qt6-base-dev qt6-multimedia-dev \
+            qt6-multimedia-dev xvfb libgl1 libegl1
+      - name: Verify release tag and configure Release build
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -nE 's/^project\(DINDStudio VERSION ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt | head -n 1)"
+          test -n "$version"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match DIND Studio version v$version." >&2
+            exit 1
+          fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Build DIND Studio and native test executables
+        run: cmake --build build --parallel 2
+      - name: Run project-model and animation-core tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Verify launch under a virtual display
+        shell: bash
+        run: |
+          set +e
+          timeout 12s xvfb-run -a ./build/dind-studio
+          status=$?
+          if [[ "$status" -ne 124 && "$status" -ne 137 ]]; then
+            echo "DIND Studio exited before the launch smoke-test window (exit $status)." >&2
+            exit 1
+          fi
+      - name: Assemble Linux native package
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="release/DIND-Studio"
+          mkdir -p "$stage"
+          install -m 0755 build/dind-studio "$stage/dind-studio"
+          install -m 0644 README.md "$stage/README.md"
+          install -m 0644 LICENSE.rpr "$stage/LICENSE.rpr"
+          cat > "$stage/BUILD-METADATA.txt" <<EOF
+          Product: DIND Studio
+          Version: $(sed -nE 's/^project\\(DINDStudio VERSION ([0-9]+\\.[0-9]+\\.[0-9]+).*/\\1/p' CMakeLists.txt | head -n 1)
+          Architecture: x86_64
+          Configuration: Release
+          Source commit: $GITHUB_SHA
+          Runtime: system Qt 6.4+ and Qt Multimedia
+          EOF
+          tar -czf release/DIND-Studio-linux-x86_64.tar.gz -C release DIND-Studio
+          sha256sum release/DIND-Studio-linux-x86_64.tar.gz > release/SHA256SUMS-linux.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DIND-Studio-linux-x86_64
+          path: |
+            release/DIND-Studio-linux-x86_64.tar.gz
+            release/SHA256SUMS-linux.txt
+          if-no-files-found: error
+          retention-days: 90
+
+  publish-release:
+    name: Publish verified DIND Studio release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-windows, build-linux]
+    uses: Ivan-VHS/Reaper/.github/workflows/reusable-release-bundle.yml@rebuild/release-bundle-contract-2026-12-31
+    with:
+      artifact_pattern: "DIND-Studio-*"
+      release_title: "DIND Studio"
+      draft: true
+      prerelease: false
+      platform: "windows-x64,linux-x86_64"
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      attestations: write
