@@ -5,30 +5,113 @@ on:
     paths:
       - "CMakeLists.txt"
       - "native/**"
+      - "native_gui/**"
+      - "tools/build_native_animation.py"
       - ".github/workflows/native-desktop.yml"
   push:
     branches: [main]
     paths:
       - "CMakeLists.txt"
       - "native/**"
+      - "native_gui/**"
+      - "tools/build_native_animation.py"
       - ".github/workflows/native-desktop.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: dind-native-desktop-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  linux-native:
-    runs-on: ubuntu-24.04
+  native-desktop:
+    name: DIND Qt desktop / ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+            qt_host: linux
+            qt_arch: gcc_64
+          - os: windows-2022
+            platform: windows-x64
+            qt_host: windows
+            qt_arch: win64_msvc2022_64
+          - os: macos-15
+            platform: macos-arm64
+            qt_host: mac
+            qt_arch: clang_64
     steps:
       - uses: actions/checkout@v4
-      - name: Install Qt 6 development packages
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Linux native build tools
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y \
-            cmake ninja-build g++ qt6-base-dev qt6-multimedia-dev
-      - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-      - name: Build native editor
-        run: cmake --build build --parallel 2
-      - name: Run project-model tests
-        run: ctest --test-dir build --output-on-failure
+          sudo apt-get install --no-install-recommends -y build-essential cmake ninja-build
+      - name: Configure MSVC for the Windows Qt kit
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Install Qt 6.8.3 desktop modules
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: ${{ matrix.qt_host }}
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
+          cache: true
+      - name: Configure native desktop project
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+      - name: Configure native desktop project (MSVC)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A x64 -DBUILD_TESTING=ON "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed." }
+      - name: Build native editor and generated catalog
+        run: cmake --build build --config Release --parallel 2
+      - name: Run native project-model and animation-core tests
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+      - name: Verify supported host platform
+        shell: python
+        run: |
+          import json
+          import os
+          import platform
+          from pathlib import Path
+
+          expected = {
+              "Linux": "linux-x86_64",
+              "Windows": "windows-x64",
+              "Darwin": "macos-arm64",
+          }[platform.system()]
+          declared = "${{ matrix.platform }}"
+          assert expected == declared, (expected, declared)
+          Path("build/platform-verification.json").write_text(
+              json.dumps({
+                  "platform": declared,
+                  "system": platform.system(),
+                  "machine": platform.machine(),
+                  "python": platform.python_version(),
+                  "qt_prefix": os.environ.get("QT_ROOT_DIR", ""),
+              }, indent=2) + "\\n",
+              encoding="utf-8",
+          )
+      - name: Upload platform build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: dind-native-${{ matrix.platform }}
+          path: build/platform-verification.json
+          if-no-files-found: error
+          retention-days: 30
