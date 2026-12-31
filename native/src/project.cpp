@@ -1,5 +1,9 @@
 #include "dind/project.hpp"
 
+#ifdef DIND_USE_ZIG_TIMEBASE_ABI
+#include "ivhs_dind_zig.h"
+#endif
+
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -172,6 +176,22 @@ bool ProjectDocument::validate(const Project& project, QString* error)
             setError(error, QStringLiteral("A clip has an invalid ID, reference or time range."));
             return false;
         }
+#ifdef DIND_USE_ZIG_TIMEBASE_ABI
+        uint64_t positionFrames = 0;
+        uint64_t durationFrames = 0;
+        const uint32_t fps = static_cast<uint32_t>(project.frameRate);
+        if (ivhs_dind_frames_from_millis(
+                static_cast<uint64_t>(clip.positionMs), fps, 1u, &positionFrames
+            ) != 0u ||
+            ivhs_dind_frames_from_millis(
+                static_cast<uint64_t>(clip.durationMs), fps, 1u, &durationFrames
+            ) != 0u ||
+            durationFrames == 0u ||
+            positionFrames > UINT64_MAX - durationFrames) {
+            setError(error, QStringLiteral("A clip time range cannot be represented at the project frame rate."));
+            return false;
+        }
+#endif
         clipIds.insert(clip.id);
     }
 
