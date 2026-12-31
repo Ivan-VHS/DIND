@@ -40,11 +40,6 @@ QString qString(const char* value)
     return QString::fromUtf8(value != nullptr ? value : "");
 }
 
-QString utf8Path(const QString& value)
-{
-    return QString::fromUtf8(value.toUtf8());
-}
-
 QString formatToolName(const DindAnimationCore& core)
 {
     return qString(dind_animation_tool_name(core.state.tool));
