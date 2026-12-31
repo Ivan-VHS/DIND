@@ -30,6 +30,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <limits>
 #include <QAbstractItemView>
 #include <QPixmap>
 #include <QStringList>
@@ -61,7 +62,7 @@ public:
           audioOutput_(new QAudioOutput(this))
     {
         player_->setAudioOutput(audioOutput_);
-        audioOutput_->setVolume(0.8);
+        audioOutput_->setVolume(0.8f);
         buildUi();
         refreshAll();
         setWindowTitle(QStringLiteral("DIND — Video & Animation Studio"));
@@ -483,8 +484,14 @@ private:
 
     void refreshTimeline()
     {
-        timeline_->setRowCount(project_.clips.size());
-        for (int row = 0; row < project_.clips.size(); ++row) {
+        const auto clip_count = project_.clips.size();
+        if (clip_count > static_cast<decltype(clip_count)>(std::numeric_limits<int>::max())) {
+            statusBar()->showMessage(QStringLiteral("The timeline exceeds the supported row count."), 8000);
+            return;
+        }
+        const int row_count = static_cast<int>(clip_count);
+        timeline_->setRowCount(row_count);
+        for (int row = 0; row < row_count; ++row) {
             const dind::Clip& clip = project_.clips.at(row);
             const auto track = std::find_if(project_.tracks.cbegin(), project_.tracks.cend(),
                 [&clip](const dind::Track& value) { return value.id == clip.trackId; });
