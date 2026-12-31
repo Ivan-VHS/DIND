@@ -21,8 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Configure DIND SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Check out DIND
         uses: actions/checkout@v4
+
+      - name: Restore SHA-1 Git object format for toolchain checkout
+        run: git config --global init.defaultObjectFormat sha1
 
       - name: Check out Reaper
         uses: actions/checkout@v4
