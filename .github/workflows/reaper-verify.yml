@@ -46,7 +46,9 @@ jobs:
           python -m pip install -e .
 
       - name: Check DIND entry point
-        run: python -m reaper --check src/dind/main.rpr
+        working-directory: .toolchain/Reaper
+        run: python -m reaper --check "$GITHUB_WORKSPACE/src/dind/main.rpr"
 
       - name: Run DIND Reaper contract tests
-        run: python -m reaper tests/core_smoke.rpr
+        working-directory: .toolchain/Reaper
+        run: python -m reaper "$GITHUB_WORKSPACE/tests/core_smoke.rpr"
