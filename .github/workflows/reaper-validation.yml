@@ -17,8 +17,12 @@ jobs:
   reaper-contracts:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out DIND
+      - name: Check out DIND source commit
         uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Check out Reaper toolchain
         uses: actions/checkout@v4
