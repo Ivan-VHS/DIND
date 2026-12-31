@@ -39,25 +39,28 @@ jobs:
       - name: Install Reaper reference runtime
         run: python -m pip install -e .toolchain/Reaper
 
-      - name: Check Reaper application entry point
-        run: python -m reaper --check main.rpr
+      - name: Check DIND application entry point
+        working-directory: .toolchain/Reaper
+        run: python -m reaper --check "$GITHUB_WORKSPACE/main.rpr"
 
       - name: Check Reaper modules and tests
+        working-directory: .toolchain/Reaper
         run: |
-          python -m reaper --check src/dind/project.rpr
-          python -m reaper --check src/dind/timeline.rpr
-          python -m reaper --check src/dind/animation.rpr
-          python -m reaper --check src/dind/storyboard.rpr
-          python -m reaper --check src/dind/compositing.rpr
-          python -m reaper --check src/dind/production.rpr
-          python -m reaper --check src/dind/render.rpr
-          python -m reaper --check src/dind/application_shell.rpr
-          python -m reaper --check tests/domain_conformance.rpr
-          python -m reaper --check tests/shell_conformance.rpr
-          python -m reaper --check tests/production_conformance.rpr
+          python -m reaper --check "$GITHUB_WORKSPACE/src/dind/project.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/dind/timeline.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/dind/animation.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/dind/storyboard.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/dind/compositing.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/dind/production.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/dind/render.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/dind/application_shell.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/domain_conformance.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/shell_conformance.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/production_conformance.rpr"
 
       - name: Run core conformance
+        working-directory: .toolchain/Reaper
         run: |
-          python -m reaper tests/domain_conformance.rpr
-          python -m reaper tests/shell_conformance.rpr
-          python -m reaper tests/production_conformance.rpr
+          python -m reaper "$GITHUB_WORKSPACE/tests/domain_conformance.rpr"
+          python -m reaper "$GITHUB_WORKSPACE/tests/shell_conformance.rpr"
+          python -m reaper "$GITHUB_WORKSPACE/tests/production_conformance.rpr"
