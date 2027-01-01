@@ -1,8 +1,10 @@
-# DIND implementation roadmap.
-# The roadmap distinguishes semantic contracts from executable host backends.
+# Sovereign authority: Ivan-VHS/Reaper/SOVEREIGN-ROADMAP.md (DIND-001 through DIND-008).
+# This catalogue is a subordinate capability contract and does not schedule work.
+# DIND production capability and acceptance catalogue.
+# Portfolio task ordering is owned by the Reaper sovereign roadmap; this file defines capability and evidence classes only.
 # A Reaper contract or semantic UI surface is not proof of runtime capability.
 
-export craft milestone_catalog() {
+export craft capability_catalog() {
     yield [
         ["M0", "Repository and studio identity", "contract-present", "source policy / brand / product vision"],
         ["M1", "Editorial Noir studio experience", "contract-present", "screens / workspaces / shortcuts / accessibility / UX QA"],
@@ -12,7 +14,7 @@ export craft milestone_catalog() {
         ["M5", "Media ingest and playback", "backend-required", "qualified decoders / proxy host / realtime viewer"],
         ["M6", "Compositing and final rendering", "backend-required", "GPU graph runtime / frame evaluator / encoders"],
         ["M7", "AI provider execution", "backend-required", "credential-safe dispatch / polling / download / retry"],
-        ["M8", "Audio post-production", "backend-required", "audio device / voice / music / effects / realtime mix"],
+        ["M8", "VentuSample audio integration", "contract-present", "approved stems / track metadata / delivery receipts; no local DSP or audio-production engine"],
         ["M9", "Release and production hardening", "planned", "recovery / performance / packaging / compatibility"]
     ]
 }
@@ -29,8 +31,8 @@ export craft acceptance_rules() {
     ]
 }
 
-export craft roadmap_valid() {
-    make milestones := milestone_catalog()
+export craft catalogue_valid() {
+    make milestones := capability_catalog()
     make rules := acceptance_rules()
     when len(milestones) != 10 or len(rules) != 7 { yield false }
 
