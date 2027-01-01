@@ -25,7 +25,7 @@ jobs:
         run: git config --global init.defaultObjectFormat sha256
 
       - name: Check out DIND
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Restore SHA-1 Git object format for toolchain checkout
         run: git config --global init.defaultObjectFormat sha1
