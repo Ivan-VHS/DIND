@@ -21,8 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Configure DIND SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Check out DIND
         uses: actions/checkout@v4
+
+      - name: Restore SHA-1 Git object format for toolchain checkout
+        run: git config --global init.defaultObjectFormat sha1
 
       - name: Check out Reaper
         uses: actions/checkout@v4
@@ -41,13 +47,15 @@ jobs:
         run: python -m pip install --disable-pip-version-check -e .deps/Reaper
 
       - name: Check DIND Reaper sources
+        working-directory: .deps/Reaper
         run: |
-          python -m reaper --check dind.rpr
-          python -m reaper --check dind/core.rpr
-          python -m reaper --check dind/timeline.rpr
-          python -m reaper --check dind/animation.rpr
-          python -m reaper --check dind/pipeline.rpr
-          python -m reaper --check tests/dind_smoke.rpr
+          python -m reaper --check "$GITHUB_WORKSPACE/dind.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/dind/core.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/dind/timeline.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/dind/animation.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/dind/pipeline.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_smoke.rpr"
 
       - name: Execute DIND smoke tests
-        run: python -m reaper tests/dind_smoke.rpr
+        working-directory: .deps/Reaper
+        run: python -m reaper "$GITHUB_WORKSPACE/tests/dind_smoke.rpr"

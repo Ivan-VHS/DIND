@@ -14,12 +14,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check out DIND
+      - name: Configure DIND SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Check out DIND source commit
         uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Restore SHA-1 Git object format for toolchain checkout
+        run: git config --global init.defaultObjectFormat sha1
+
       - name: Check out pinned Reaper runtime and standard library
         uses: actions/checkout@v4
         with:
@@ -114,33 +124,35 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Parse-check DIND entry point and conformance fixtures
+        working-directory: Reaper
         run: |
-          python -m reaper --check DIND.rpr
-          python -m reaper --check src/dind_app.rpr
-          python -m reaper --check src/dind_ai_video.rpr
-          python -m reaper --check tests/dind_conformance.rpr
-          python -m reaper --check tests/dind_studio_conformance.rpr
-          python -m reaper --check tests/dind_ai_video.rpr
-          python -m reaper --check tests/dind_media_hub.rpr
-          python -m reaper --check integrations/dind_ecosystem_hub.rpr
-          python -m reaper --check tests/dind_ecosystem_hub.rpr
-          python -m reaper --check integrations/peer_runtime.rpr
-          python -m reaper --check tests/dind_peer_runtime.rpr
-          python -m reaper --check src/animation/prompt.rpr
-          python -m reaper --check src/animation/generation.rpr
-          python -m reaper --check src/render/sequence.rpr
-          python -m reaper --check tests/ai_generation.rpr
-          python -m reaper --check examples/anime_generation.rpr
-          python -m reaper --check examples/anime_short.rpr
+          python -m reaper --check "$GITHUB_WORKSPACE/DIND.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/dind_app.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/dind_ai_video.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_conformance.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_studio_conformance.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_ai_video.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_media_hub.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/integrations/dind_ecosystem_hub.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_ecosystem_hub.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/integrations/peer_runtime.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_peer_runtime.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/animation/prompt.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/animation/generation.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/src/render/sequence.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/tests/ai_generation.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/examples/anime_generation.rpr"
+          python -m reaper --check "$GITHUB_WORKSPACE/examples/anime_short.rpr"
       - name: Run DIND Reaper conformance suites
+        working-directory: Reaper
         run: |
-          python -m reaper tests/dind_conformance.rpr
-          python -m reaper tests/dind_studio_conformance.rpr
-          python -m reaper tests/dind_ai_video.rpr
-          python -m reaper tests/dind_media_hub.rpr
-          python -m reaper tests/dind_ecosystem_hub.rpr
-          python -m reaper tests/dind_peer_runtime.rpr
-          python -m reaper tests/ai_generation.rpr
+          python -m reaper "$GITHUB_WORKSPACE/tests/dind_conformance.rpr"
+          python -m reaper "$GITHUB_WORKSPACE/tests/dind_studio_conformance.rpr"
+          python -m reaper "$GITHUB_WORKSPACE/tests/dind_ai_video.rpr"
+          python -m reaper "$GITHUB_WORKSPACE/tests/dind_media_hub.rpr"
+          python -m reaper "$GITHUB_WORKSPACE/tests/dind_ecosystem_hub.rpr"
+          python -m reaper "$GITHUB_WORKSPACE/tests/dind_peer_runtime.rpr"
+          python -m reaper "$GITHUB_WORKSPACE/tests/ai_generation.rpr"
       - name: Check required source files
         run: |
           test -s DIND.rpr

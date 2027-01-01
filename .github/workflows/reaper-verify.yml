@@ -13,6 +13,9 @@ jobs:
   reaper-source:
     runs-on: ubuntu-latest
     steps:
+      - name: Configure DIND SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Check out DIND source branch
         uses: actions/checkout@v4
         with:
@@ -24,6 +27,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Restore SHA-1 Git object format for toolchain checkout
+        run: git config --global init.defaultObjectFormat sha1
 
       - name: Check out pinned Reaper toolchain
         uses: actions/checkout@v4
@@ -40,7 +46,9 @@ jobs:
           python -m pip install -e .
 
       - name: Check DIND entry point
-        run: python -m reaper --check src/dind/main.rpr
+        working-directory: .toolchain/Reaper
+        run: python -m reaper --check "$GITHUB_WORKSPACE/src/dind/main.rpr"
 
       - name: Run DIND Reaper contract tests
-        run: python -m reaper tests/core_smoke.rpr
+        working-directory: .toolchain/Reaper
+        run: python -m reaper "$GITHUB_WORKSPACE/tests/core_smoke.rpr"
