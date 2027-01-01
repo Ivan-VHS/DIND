@@ -19,11 +19,14 @@ The Reaper-native implementation is registered through the DIND AI Video facade:
 - Operator workflow: `docs/CHATGPT_MOTION_MEDIA_BRIDGE_V1.md`
 - Prompt pack: `prompts/CHATGPT_GIF_VIDEO_PROMPTS.md`
 
-Run the Reaper contract fixture from the repository root:
+The `.github/workflows/dind-rpr.yml` workflow parse-checks the new module and runs the fixture with the pinned Reaper reference runtime. For a local run, use the same runtime command as CI from the Reaper checkout:
 
 ```sh
-reaper tests/dind_chatgpt_motion_bridge.rpr
+python -m src/reaper --check ../DIND/src/ai_video_v4/dind_chatgpt_motion.rpr
+python -m src/reaper ../DIND/tests/dind_chatgpt_motion_bridge.rpr
 ```
+
+Replace `../DIND` with the path to your DIND checkout if your workspace differs.
 
 The bridge compiles prompts and validates bundles in Reaper. Prompt writes, per-frame SHA-256 calculation and GIF/MP4 encoding are explicit native host actions; providers must advertise the declared capabilities. ChatGPT generation remains a manual UI handoff.
 
