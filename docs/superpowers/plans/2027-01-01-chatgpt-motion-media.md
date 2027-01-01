@@ -42,7 +42,7 @@
 
 **Files:** `src/ai_video_v4/dind_chatgpt_motion.rpr`, `src/ai_video_v4/dind_main.rpr`, `src/ai_video_v4/dind_manifest.rpr`, `src/engines/host_abi.rpr`
 
-- [x] Compile and optionally save copy-ready ChatGPT prompts using Reaper I/O.
+- [x] Compile copy-ready ChatGPT prompts and prepare a host-gated prompt-save action.
 - [x] Validate the versioned brief and frame-bundle contract.
 - [x] Require explicit file-hash and GIF/MP4 encoding host capabilities.
 - [x] Expose the contract through the DIND AI Video facade and package manifest.
