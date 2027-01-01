@@ -1,0 +1,125 @@
+# Reaper-native ChatGPT motion bridge contract tests.
+# Run with the Reaper runtime from the DIND repository root:
+#   reaper tests/dind_chatgpt_motion_bridge.rpr
+
+import "../src/ai_video_v4/dind_chatgpt_motion.rpr" as motion
+
+make gif_brief := {
+    "schema": "ivhs.chatgpt-motion-brief.v1",
+    "project": "DIND product ident",
+    "target": "gif",
+    "duration_seconds": 3,
+    "aspect_ratio": "1:1",
+    "subject": "A geometric product mark",
+    "action": "three panels align and return to their starting position",
+    "scene": "a clean dark studio",
+    "camera": "locked frontal camera",
+    "visual_style": "precise motion design",
+    "palette": "black, white and signal yellow",
+    "continuity_anchor": "same geometry, spacing and background",
+    "preserve": ["same mark geometry", "smooth easing"],
+    "avoid": ["unrequested text", "watermarks"]
+}
+
+assert(motion["dind_chatgpt_motion_brief_valid"](gif_brief),
+       "a complete ChatGPT GIF brief must pass")
+make prompt := motion["dind_chatgpt_motion_prompt"](gif_brief)
+assert(contains(prompt, "NEGATIVE CONSTRAINTS"),
+       "negative prompt constraints must remain a separate section")
+assert(contains(prompt, "seamless loop"),
+       "GIF prompt must request a seamless loop")
+assert(contains(prompt, "watermarks"),
+       "negative constraints must be carried into the prompt")
+
+make bad_brief := gif_brief
+change bad_brief["avoid"] := ["", 17]
+assert(not motion["dind_chatgpt_motion_brief_valid"](bad_brief),
+       "malformed negative constraints must fail closed")
+
+make bundle := {
+    "schema": "ivhs.chatgpt-motion-bundle.v1",
+    "project_id": "dind-demo",
+    "sequence_id": "ident-loop",
+    "fps_num": 12,
+    "fps_den": 1,
+    "width": 512,
+    "height": 512,
+    "loop": true,
+    "frames": [
+        {"index": 0, "path": "frames/frame-000.png", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+        {"index": 1, "path": "frames/frame-001.png", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+    ]
+}
+assert(motion["dind_chatgpt_motion_bundle_valid"](bundle),
+       "a well-formed frame bundle must pass")
+
+make gap_bundle := bundle
+change gap_bundle["frames"] := [
+    {"index": 0, "path": "frames/frame-000.png", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    {"index": 2, "path": "frames/frame-002.png", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+]
+assert(not motion["dind_chatgpt_motion_bundle_valid"](gap_bundle),
+       "non-contiguous frame indexes must fail")
+
+make unsafe_bundle := bundle
+change unsafe_bundle["frames"] := [
+    {"index": 0, "path": "../outside.png", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+]
+assert(not motion["dind_chatgpt_motion_bundle_valid"](unsafe_bundle),
+       "parent traversal in frame paths must fail")
+
+make provider := {
+    "schema": "dind.host-provider.v1",
+    "provider_id": "local-media-host",
+    "abi_major": 1,
+    "abi_minor": 0,
+    "generation": 1,
+    "capabilities": [
+        "filesystem.read",
+        "filesystem.sha256",
+        "filesystem.write",
+        "media.frame.read",
+        "media.encode",
+        "media.encode.gif"
+    ],
+    "limits": {}
+}
+make blocked_provider := provider
+change blocked_provider["capabilities"] := ["filesystem.read"]
+make blocked := motion["dind_chatgpt_motion_export_plan"](
+    bundle, "gif", "exports/ident.gif", blocked_provider, true
+)
+assert(blocked[0] == "BLOCKED",
+       "missing media and integrity capabilities must block export")
+
+make ready := motion["dind_chatgpt_motion_export_plan"](
+    bundle, "gif", "exports/ident.gif", provider, true
+)
+assert(ready[0] == "READY_TO_SUBMIT",
+       "a confirmed export with all host capabilities must be ready")
+assert(not ready[2]["dispatch_started"],
+       "preparing a plan must not claim the host has started")
+assert(ready[2]["plan_only"],
+       "export plans must remain plans until an explicit host action")
+
+make response := {
+    "schema": "dind.host-response.v1",
+    "request_id": ready[2]["request_id"],
+    "state": "completed",
+    "error_code": "",
+    "result": {
+        "schema": "dind.chatgpt-motion-export-result.v1",
+        "target": "gif",
+        "artifact_path": "exports/ident.gif",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "bytes_written": 2048,
+        "frame_count": 2
+    }
+}
+assert(motion["dind_chatgpt_motion_export_result_valid"](ready[2], response),
+       "a matching completed host result must pass")
+change response["result"]["artifact_path"] := "exports/other.gif"
+assert(not motion["dind_chatgpt_motion_export_result_valid"](ready[2], response),
+       "a host result for another output path must fail")
+
+emit "DIND_CHATGPT_MOTION_BRIDGE:PASS"
