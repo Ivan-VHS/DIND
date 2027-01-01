@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/DIND/blob/main/config/chatgpt-motion-brief.v1.schema.json",
+  "title": "DIND ChatGPT Motion Brief v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "project", "target", "duration_seconds", "aspect_ratio",
+    "subject", "action", "scene", "camera", "visual_style", "palette",
+    "continuity_anchor", "preserve", "avoid"
+  ],
+  "properties": {
+    "schema": { "const": "ivhs.chatgpt-motion-brief.v1" },
+    "project": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "target": { "enum": ["gif", "video"] },
+    "duration_seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 180 },
+    "aspect_ratio": { "enum": ["16:9", "9:16", "1:1", "4:5", "3:2", "2:3"] },
+    "subject": { "type": "string", "minLength": 1, "maxLength": 2048 },
+    "action": { "type": "string", "minLength": 1, "maxLength": 2048 },
+    "scene": { "type": "string", "minLength": 1, "maxLength": 2048 },
+    "camera": { "type": "string", "minLength": 1, "maxLength": 2048 },
+    "visual_style": { "type": "string", "minLength": 1, "maxLength": 2048 },
+    "palette": { "type": "string", "minLength": 1, "maxLength": 2048 },
+    "continuity_anchor": { "type": "string", "minLength": 1, "maxLength": 2048 },
+    "preserve": { "type": "array", "maxItems": 64, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 512 } },
+    "avoid": { "type": "array", "maxItems": 64, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 512 } }
+  }
+}

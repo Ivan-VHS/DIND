@@ -1,0 +1,64 @@
+{
+  "schema": "ivhs.chatgpt-motion-profile.v1",
+  "profile_version": "1.0.0",
+  "repository": "Ivan-VHS/DIND",
+  "product_role": "canonical_motion_media_orchestrator",
+  "purpose": "Turn ChatGPT-generated stills, sprite sheets and video clips into traceable DIND shot assets and reviewable motion packages.",
+  "handoff": {
+    "generation_surface": "ChatGPT user interface",
+    "invocation": "manual_copy_paste_and_manual_download",
+    "direct_chatgpt_api_assumed": false,
+    "credential_storage": "none",
+    "supported_inputs": [
+      "png_frame_sequence",
+      "jpg_frame_sequence",
+      "webp_frame_sequence",
+      "approved_reference_images",
+      "generated_video_clip"
+    ],
+    "outputs": [
+      "gif",
+      "mp4",
+      "frame_sequence",
+      "sprite_sheet"
+    ]
+  },
+  "continuity": {
+    "identity_lock": true,
+    "scene_geometry_lock": true,
+    "palette_lock": true,
+    "camera_geography_lock": true,
+    "loop_seam_review": true,
+    "shot_reference_policy": "approved_revision_locked_refs"
+  },
+  "production_defaults": {
+    "preferred_aspect_ratios": [
+      "16:9",
+      "9:16",
+      "1:1"
+    ],
+    "fps_is_rational": true,
+    "gif_palette": "project_declared",
+    "video_color_space": "project_declared",
+    "default_audio_policy": "no_audio_unless_explicitly_requested"
+  },
+  "quality_gates": [
+    "manifest_schema",
+    "safe_relative_paths",
+    "contiguous_frame_indices",
+    "sha256_integrity",
+    "canvas_consistency",
+    "temporal_identity",
+    "flicker_review",
+    "motion_readability",
+    "loop_closure",
+    "rights_and_provenance_review"
+  ],
+  "ownership": {
+    "prompt_and_shot_plan": "DIND",
+    "language_and_host_contracts": "Reaper",
+    "chatgpt_inference": "ChatGPT_UI",
+    "media_review_and_delivery": "DIND",
+    "local_render_or_provider_execution": "explicit_host_capability_only"
+  }
+}

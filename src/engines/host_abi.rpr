@@ -8,8 +8,8 @@ export make DIND_HOST_RESPONSE_SCHEMA := "dind.host-response.v1"
 
 export craft dind_host_capability_catalogue() {
     yield [
-        "media.probe", "media.decode.video", "media.frame.handle", "media.frame.read",
-        "media.encode", "media.audio-mux", "filesystem.write",
+        "media.probe", "media.decode.video", "media.frame.handle", "media.frame.read", "filesystem.read",
+        "media.encode", "media.encode.gif", "media.encode.mp4", "media.audio-mux", "filesystem.write", "filesystem.sha256",
         "clock.monotonic_ns", "video.frame.present",
         "desktop.window.create", "desktop.window.control", "desktop.surface.create",
         "desktop.surface.commit", "desktop.input.read", "ui.event.dispatch",

@@ -22,6 +22,7 @@ export craft package_manifest() {
             "dind_optics.rpr",
             "dind_quality.rpr",
             "dind_generation.rpr",
+            "dind_chatgpt_motion.rpr",
             "dind_nle.rpr",
             "dind_main.rpr",
             "dind_video_nle.rpr",
@@ -31,6 +32,7 @@ export craft package_manifest() {
         "provider_execution": "external_trusted_host_required",
         "generic_provider_adapters": true,
         "prompt_to_storyboard": "host_action_contract",
+        "chatgpt_motion_bridge": "manual_chatgpt_ui_handoff_with_gif_mp4_host_export",
         "verified_runtime_execution": false,
         "audio_generation": "not_included"
     }
