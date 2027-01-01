@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-engine-consolidation",
+  "task_id": "2027-01-01-hyr-zig-native-profile",
   "repository": "Ivan-VHS/DIND",
-  "contribution": "Define a versioned HYR animation clip and event handoff into DIND's integer-frame animation pipeline, with explicit tick-rate conversion, ordering, digest and render-provider boundaries.",
+  "contribution": "Define a deterministic frame-export job contract for future Zig-built utilities with bounded dimensions, validated paths and explicit frame-rate metadata.",
   "deliverables": [
-    "integrations/hope-you-rise/hyr-animation-handoff.v1.json"
+    "docs/HYR_ZIG_FRAME_EXPORT_HANDOFF_V1.md"
   ],
-  "evidence": "GitHub artifact commit 2cf0d7064967236e4451eb7ccd0871f1b3065fb9790a4d615132eb11f0804223 created integrations/hope-you-rise/hyr-animation-handoff.v1.json on the repository default branch; task manifest is updated separately. Local task CI and the global portfolio gate have not yet been observed.",
+  "evidence": "GitHub commit 995aa4f98f7024604f76a486b8ce54705ce565c3b41faf78a4aa5a77eebb72d5 adds docs/HYR_ZIG_FRAME_EXPORT_HANDOFF_V1.md on the repository default branch. The local portfolio contribution is recorded; cross-repository Zig CI and final package verification remain pending.",
   "status": "implemented"
 }
