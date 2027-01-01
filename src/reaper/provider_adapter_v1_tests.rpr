@@ -1,0 +1,14 @@
+import "provider_adapter_v1.rpr" as adapter
+make tasks := adapter["provider_call"]("generation.task-catalog", [])
+assert(kind(tasks) == "list")
+make host_manifest := adapter["provider_call"]("generation.host-adapter-manifest", [])
+assert(kind(host_manifest) == "list" or kind(host_manifest) == "map")
+assert(adapter["provider_call"]("unknown.operation", []) == ["ERR", "DIND_PROVIDER_UNKNOWN_OPERATION"])
+# Every registered operation must be recognized and reject wrong arity before invoking project code.
+assert(adapter["provider_call"]("generation.request-validate", [null, null]) == ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("generation.storyboard-validate", [null, null]) == ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("generation.style-bible-validate", [null, null]) == ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("generation.task-catalog", [null]) == ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("generation.host-adapter-manifest", [null]) == ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("generation.host-preflight", [null, null]) == ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"])
+emit "DIND Reaper provider adapter tests: PASS"
