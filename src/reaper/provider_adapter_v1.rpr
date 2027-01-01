@@ -1,0 +1,46 @@
+# Reaper local provider adapter v1: DIND AI media pipeline adapter
+# This facade dispatches only to existing DIND functions; it does not copy their logic.
+import "dind_ai_studio.rpr" as native
+
+export craft provider_descriptor() {
+    yield {
+        "schema": "vhs.local-provider.v1",
+        "provider_id": "dind",
+        "repository": "Ivan-VHS/DIND",
+        "adapter_abi": "reaper-polyglot-adapter.v1",
+        "transport": "reaper-provider-framed-json.v1",
+        "qualification_status": "pending_native_execution",
+        "operations": [{"id":"generation.request-validate","function_id":"validate_request","argument_count":1,"effect":"generation.validate","capability":"generation.policy"},{"id":"generation.storyboard-validate","function_id":"validate_storyboard","argument_count":1,"effect":"storyboard.validate","capability":"generation.policy"},{"id":"generation.style-bible-validate","function_id":"validate_style_bible","argument_count":1,"effect":"style.validate","capability":"generation.policy"},{"id":"generation.task-catalog","function_id":"provider_task_catalog","argument_count":0,"effect":"generation.inspect","capability":"generation.read"},{"id":"generation.host-adapter-manifest","function_id":"host_adapter_manifest","argument_count":0,"effect":"host.inspect","capability":"host.read"},{"id":"generation.host-preflight","function_id":"host_preflight","argument_count":1,"effect":"host.preflight","capability":"host.policy"}]
+    }
+}
+
+export craft provider_call(operation, args) {
+    when kind(operation) != "text" or kind(args) != "list" {
+        yield ["ERR", "DIND_PROVIDER_INVALID_ARGUMENTS"]
+    }
+    when operation == "generation.request-validate" {
+        when size(args) != 1 { yield ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"] }
+        yield native["validate_request"](args[0])
+    }
+    when operation == "generation.storyboard-validate" {
+        when size(args) != 1 { yield ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"] }
+        yield native["validate_storyboard"](args[0])
+    }
+    when operation == "generation.style-bible-validate" {
+        when size(args) != 1 { yield ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"] }
+        yield native["validate_style_bible"](args[0])
+    }
+    when operation == "generation.task-catalog" {
+        when size(args) != 0 { yield ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"] }
+        yield native["provider_task_catalog"]()
+    }
+    when operation == "generation.host-adapter-manifest" {
+        when size(args) != 0 { yield ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"] }
+        yield native["host_adapter_manifest"]()
+    }
+    when operation == "generation.host-preflight" {
+        when size(args) != 1 { yield ["ERR", "DIND_PROVIDER_ARGUMENT_COUNT"] }
+        yield native["host_preflight"](args[0])
+    }
+    yield ["ERR", "DIND_PROVIDER_UNKNOWN_OPERATION"]
+}
