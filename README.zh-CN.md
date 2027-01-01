@@ -71,4 +71,4 @@ python -m reaper DIND.rpr
 
 ## 项目维护者
 
-[ Ivan-VHS ](https://github.com/Ivan-VHS) · [贡献指南](CONTRIBUTING.md) · [许可证](LICENSE)
+[ Ivan-VHS ](https://github.com/Ivan-VHS) · [贡献指南](CONTRIBUTING.md)
