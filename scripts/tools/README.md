@@ -25,7 +25,7 @@ Run the Reaper contract fixture from the repository root:
 reaper tests/dind_chatgpt_motion_bridge.rpr
 ```
 
-The bridge compiles prompts and validates bundles in Reaper. Actual per-frame SHA-256 calculation and GIF/MP4 encoding require a trusted native host advertising the declared capabilities. ChatGPT generation remains a manual UI handoff.
+The bridge compiles prompts and validates bundles in Reaper. Prompt writes, per-frame SHA-256 calculation and GIF/MP4 encoding are explicit native host actions; providers must advertise the declared capabilities. ChatGPT generation remains a manual UI handoff.
 
 ## Working rules
 
