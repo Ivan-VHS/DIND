@@ -1,0 +1,150 @@
+{
+  "schema": "reaper.web.source-inventory.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/DIND",
+  "default_branch": "main",
+  "repository_role": "Video and animation production planning studio",
+  "canonical_language": "Reaper",
+  "canonical_source_extension": ".rpr",
+  "source_extensions": [
+    ".html",
+    ".htm",
+    ".css",
+    ".js",
+    ".mjs",
+    ".webmanifest"
+  ],
+  "source_counts": {
+    "html": 4,
+    "htm": 0,
+    "css": 6,
+    "js": 1,
+    "mjs": 0,
+    "webmanifest": 0,
+    "total": 11
+  },
+  "sources": [
+    {
+      "path": "app/main.js",
+      "kind": "javascript",
+      "blob_sha": "0285a2b0645395849b89dac84853e3bf3c8d53006f338cd336c65fad6114bb6c",
+      "target_path": "reaper-migration/sources/app/main.js.rpr",
+      "status": "inventory",
+      "scope": "application",
+      "legacy_retained": true
+    },
+    {
+      "path": "assets/identity/tokens.css",
+      "kind": "css",
+      "blob_sha": "a657a6dddc53958bf5bf41981854f916d472d1295a073f4029d7075618d266c1",
+      "target_path": "reaper-migration/sources/assets/identity/tokens.css.rpr",
+      "status": "inventory",
+      "scope": "design-system",
+      "legacy_retained": true
+    },
+    {
+      "path": "design-system/product-palette.v2.css",
+      "kind": "css",
+      "blob_sha": "f89e5a8940accc905488afe7faac2d9e08794691ed57eea39e288d3cb0b94ba2",
+      "target_path": "reaper-migration/sources/design-system/product-palette.v2.css.rpr",
+      "status": "inventory",
+      "scope": "design-system",
+      "legacy_retained": true
+    },
+    {
+      "path": "design-system/sovereign-depth.v2.css",
+      "kind": "css",
+      "blob_sha": "3fc313b85fa5b54beff3957fce303a033964f560053a9ca4580d1d0f85ed1c82",
+      "target_path": "reaper-migration/sources/design-system/sovereign-depth.v2.css.rpr",
+      "status": "inventory",
+      "scope": "design-system",
+      "legacy_retained": true
+    },
+    {
+      "path": "design-system/sovereign-theme.css",
+      "kind": "css",
+      "blob_sha": "83bd4740d90e6c5dde2841cc18b297cc2e671b81311dd93b17d79310a939c6d9",
+      "target_path": "reaper-migration/sources/design-system/sovereign-theme.css.rpr",
+      "status": "inventory",
+      "scope": "design-system",
+      "legacy_retained": true
+    },
+    {
+      "path": "design-system/sovereign/sovereign.css",
+      "kind": "css",
+      "blob_sha": "b8b00af0552bde4138403c53273ee2e5df3bf5c47c6c003c3bbe127256fff942",
+      "target_path": "reaper-migration/sources/design-system/sovereign/sovereign.css.rpr",
+      "status": "inventory",
+      "scope": "design-system",
+      "legacy_retained": true
+    },
+    {
+      "path": "product-site/guides/alternatives.html",
+      "kind": "html",
+      "blob_sha": "1e354c12ca68221930ba16eeabf2303812eb8262913e62af71c12b442ca326c5",
+      "target_path": "reaper-migration/sources/product-site/guides/alternatives.html.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    },
+    {
+      "path": "product-site/guides/enterprise-evaluation.html",
+      "kind": "html",
+      "blob_sha": "49814358164a01cd3f86e33b3e9d197ad05ef2bac88fced87c2ca1ac982aa308",
+      "target_path": "reaper-migration/sources/product-site/guides/enterprise-evaluation.html.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    },
+    {
+      "path": "product-site/guides/quick-start.html",
+      "kind": "html",
+      "blob_sha": "27a4e723aaf6c676e9b95f2e0e885fa93aae894721bf7936e50d9ada79656fd5",
+      "target_path": "reaper-migration/sources/product-site/guides/quick-start.html.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    },
+    {
+      "path": "product-site/index.html",
+      "kind": "html",
+      "blob_sha": "761ca80e3b891b5bee91e3be90423898f7c5a0ec26766caa9499999395a44170",
+      "target_path": "reaper-migration/sources/product-site/index.html.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    },
+    {
+      "path": "product-site/site.css",
+      "kind": "css",
+      "blob_sha": "41ed0897a9ae3d9b54a31f602d15e6bf183d38a6c6648f821faa441d8670a51e",
+      "target_path": "reaper-migration/sources/product-site/site.css.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    }
+  ],
+  "policy": {
+    "status": "inventory_only",
+    "old_sources_must_remain_until_parity_verified": true,
+    "target_paths_are_reserved_not_yet_materialized": true,
+    "required_retirement_evidence": [
+      "source_inventory",
+      "parse",
+      "typed_ui_ir",
+      "behavior_parity",
+      "renderer_parity",
+      "interaction_parity",
+      "accessibility_parity",
+      "capability_audit",
+      "differential_tests",
+      "target_build",
+      "rollback"
+    ]
+  },
+  "audit": {
+    "method": "GitHub recursive git tree",
+    "tree_sha": "b5a22093c987d8213d09393e463fb06344d86a5c9d03a40b69b3813541e5a8b5",
+    "interpretation": "Includes screens, styles, JS/MJS, tests, tools, archives and vendored integrations; not a count of active UI screens."
+  }
+}
