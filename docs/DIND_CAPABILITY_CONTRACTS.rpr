@@ -1,0 +1,45 @@
+# Sovereign authority: Ivan-VHS/Reaper/SOVEREIGN-ROADMAP.md (DIND-001 through DIND-008).
+# This catalogue is a subordinate capability contract and does not schedule work.
+# DIND production capability and acceptance catalogue.
+# Portfolio task ordering is owned by the Reaper sovereign roadmap; this file defines capability and evidence classes only.
+# A Reaper contract or semantic UI surface is not proof of runtime capability.
+
+export craft capability_catalog() {
+    yield [
+        ["M0", "Repository and studio identity", "contract-present", "source policy / brand / product vision"],
+        ["M1", "Editorial Noir studio experience", "contract-present", "screens / workspaces / shortcuts / accessibility / UX QA"],
+        ["M2", "Project and frame-accurate timeline", "contract-present", "project model / rational timebase / tracks / clips"],
+        ["M3", "2D animation and shot direction", "contract-present", "drawings / exposure / interpolation / shot planning"],
+        ["M4", "AI generation orchestration", "contract-present", "brief / prompt / model routing / provider job envelopes"],
+        ["M5", "Media ingest and playback", "backend-required", "qualified decoders / proxy host / realtime viewer"],
+        ["M6", "Compositing and final rendering", "backend-required", "GPU graph runtime / frame evaluator / encoders"],
+        ["M7", "AI provider execution", "backend-required", "credential-safe dispatch / polling / download / retry"],
+        ["M8", "VentuSample audio integration", "contract-present", "approved stems / track metadata / delivery receipts; no local DSP or audio-production engine"],
+        ["M9", "Release and production hardening", "planned", "recovery / performance / packaging / compatibility"]
+    ]
+}
+
+export craft acceptance_rules() {
+    yield [
+        "A workflow must execute end to end using committed application code.",
+        "Project state must survive save, close and reopen.",
+        "Failure paths must be explicit and recoverable.",
+        "Automated tests must verify the primary behavior.",
+        "Supported formats and known limitations must be documented.",
+        "Performance and quality claims require reproducible measurements.",
+        "A backend is implemented only after integration and conformance tests pass."
+    ]
+}
+
+export craft catalogue_valid() {
+    make milestones := capability_catalog()
+    make rules := acceptance_rules()
+    when len(milestones) != 10 or len(rules) != 7 { yield false }
+
+    each item in milestones {
+        when kind(item) != "list" or size(item) != 4 { yield false }
+        when item[2] != "contract-present" and item[2] != "backend-required" and item[2] != "planned" { yield false }
+    }
+
+    yield true
+}
