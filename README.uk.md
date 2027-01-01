@@ -43,15 +43,15 @@ reaper --check dind_studio.rpr
 Запуск приймальних програм проєкту:
 
 ```bash
-python -m reaper tests/test_dind_studio.rpr
-python -m reaper tests/test_dind_imageforge.rpr
+reaper tests/test_dind_studio.rpr
+reaper tests/test_dind_imageforge.rpr
 ```
 
 Перевірка й запуск точки входу планування виробництва:
 
 ```bash
-python -m reaper --check DIND.rpr
-python -m reaper DIND.rpr
+reaper --check DIND.rpr
+reaper DIND.rpr
 ```
 
 Остання команда компілює та виводить виробничий план. Вона не означає, що відеофайли вже відрендерені.
