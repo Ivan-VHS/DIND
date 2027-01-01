@@ -29,7 +29,7 @@ export craft dind_chatgpt_motion_prompt(brief) {
     when not dind_chatgpt_motion_brief_valid(brief) {
         yield ""
     }
-    vary prompt := "# ChatGPT " ++ uppercase(brief.target) ++ " generation brief — " ++ brief.project ++ "\n\n"
+    vary prompt := "# ChatGPT " ++ brief.target ++ " generation brief — " ++ brief.project ++ "\n\n"
     change prompt := prompt ++ "Create the requested motion asset. Treat this brief as the single source of truth.\n"
     change prompt := prompt ++ "Output: " ++ uppercase(brief.target) ++ " | Duration: " ++ text(brief.duration_seconds) ++ "s | Aspect ratio: " ++ brief.aspect_ratio ++ "\n"
     change prompt := prompt ++ "Subject: " ++ brief.subject ++ "\n"
@@ -79,8 +79,8 @@ export craft dind_chatgpt_motion_save_prompt(brief, output_path) {
 export craft dind_chatgpt_motion_bundle_valid(bundle) {
     when kind(bundle) != "map" or size(bundle) != 9 { yield false }
     when bundle.schema != DIND_CHATGPT_MOTION_BUNDLE_SCHEMA { yield false }
-    when not core["dind_identifier"](bundle.project_id, 96) or
-         not core["dind_identifier"](bundle.sequence_id, 96) { yield false }
+    when not core["dind_identifier"](bundle.project_id, 40) or
+         not core["dind_identifier"](bundle.sequence_id, 32) { yield false }
     when not core["dind_integer"](bundle.fps_num, 1, 240000) or
          not core["dind_integer"](bundle.fps_den, 1, 100000) { yield false }
     when bundle.fps_num > 240 * bundle.fps_den { yield false }
@@ -129,7 +129,7 @@ export craft dind_chatgpt_motion_export_plan(bundle, target, output_path, provid
     when target == "mp4" { change required := push(required, "media.encode.mp4") }
     make admission := host["dind_host_admit"](provider, required)
     when admission[0] == "DENY" { yield admission }
-    make request_id := bundle.project_id ++ "-" ++ bundle.sequence_id ++ "-" ++ target
+    make request_id := "cgm-" ++ bundle.project_id ++ "-" ++ bundle.sequence_id ++ "-" ++ target
     make plan := {
         "schema": DIND_CHATGPT_MOTION_EXPORT_SCHEMA,
         "request_id": request_id,
