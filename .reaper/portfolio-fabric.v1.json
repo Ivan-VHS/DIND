@@ -1,0 +1,48 @@
+{
+  "schema": "ivan-vhs.reaper-portfolio-peer.v1",
+  "version": "1.0.0",
+  "repository": {
+    "id": "dind",
+    "full_name": "Ivan-VHS/DIND"
+  },
+  "reaper": {
+    "repository": "Ivan-VHS/Reaper",
+    "fabric_schema": "ivan-vhs.reaper-portfolio-fabric.v1",
+    "registry_revision": "81f9a3b8688e337fe5cdfa9fec817692ab048cd4"
+  },
+  "role": "Reaper-native video and animation production studio for projects, scenes, storyboards, shot plans, job graphs and delivery policy.",
+  "authority": "DIND owns production intent and job graphs; media providers own actual rendering and report output evidence.",
+  "exports": [
+    "dind.media-delivery-manifest.v1",
+    "dind.production-plan.v1",
+    "dind.audio-generation-request.v1"
+  ],
+  "imports": [
+    "reaper.project-context.v1",
+    "noi.media-review-receipt.v1",
+    "ventusample.offline-pack.v1",
+    "ventusample.render-receipt.v1"
+  ],
+  "routes": [
+    "hub-context-dind",
+    "hub-export-dind-audio-generation-request",
+    "hub-export-dind-media-delivery-manifest",
+    "hub-export-dind-production-plan",
+    "peer-dind-noi-media-delivery-manifest",
+    "peer-dind-ventusample-audio-generation-request",
+    "peer-noi-dind-media-review-receipt",
+    "peer-ventusample-dind-offline-pack"
+  ],
+  "guardrails": [
+    "A validated plan is not a completed render.",
+    "External media execution requires an explicit configured provider and authorization.",
+    "Media artifacts use local references and manifests; no implicit upload."
+  ],
+  "verification": {
+    "files": [
+      "README.md"
+    ],
+    "validator": "scripts/validate_portfolio_fabric.py",
+    "mode": "contract-only"
+  }
+}
