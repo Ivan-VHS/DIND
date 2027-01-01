@@ -1,0 +1,23 @@
+import "../provider_dispatch.rpr" as provider
+
+make production_frame_rate_supported := provider["provider_dispatch"]("production.frame_rate_supported", [24])
+assert(production_frame_rate_supported[0] == "reaper.provider-result.v1" and production_frame_rate_supported[3] == "ok" and production_frame_rate_supported[4] == true, "production.frame_rate_supported failed")
+make production_frame_size_valid := provider["provider_dispatch"]("production.frame_size_valid", [1920,1080,8294400])
+assert(production_frame_size_valid[0] == "reaper.provider-result.v1" and production_frame_size_valid[3] == "ok" and production_frame_size_valid[4] == true, "production.frame_size_valid failed")
+make production_chunk_count := provider["provider_dispatch"]("production.chunk_count", [241,120])
+assert(production_chunk_count[0] == "reaper.provider-result.v1" and production_chunk_count[3] == "ok" and production_chunk_count[4] == 3, "production.chunk_count failed")
+make production_timeline_order_valid := provider["provider_dispatch"]("production.timeline_order_valid", [100,100])
+assert(production_timeline_order_valid[0] == "reaper.provider-result.v1" and production_timeline_order_valid[3] == "ok" and production_timeline_order_valid[4] == true, "production.timeline_order_valid failed")
+make production_job_transition := provider["provider_dispatch"]("production.job_transition", ["queued","approved"])
+assert(production_job_transition[0] == "reaper.provider-result.v1" and production_job_transition[3] == "ok" and production_job_transition[4] == true, "production.job_transition failed")
+make production_render_dispatch_allowed := provider["provider_dispatch"]("production.render_dispatch_allowed", [true,true,true,true])
+assert(production_render_dispatch_allowed[0] == "reaper.provider-result.v1" and production_render_dispatch_allowed[3] == "ok" and production_render_dispatch_allowed[4] == true, "production.render_dispatch_allowed failed")
+make production_delivery_ready := provider["provider_dispatch"]("production.delivery_ready", [true,true,true,true,true])
+assert(production_delivery_ready[0] == "reaper.provider-result.v1" and production_delivery_ready[3] == "ok" and production_delivery_ready[4] == true, "production.delivery_ready failed")
+make production_master_claim_allowed := provider["provider_dispatch"]("production.master_claim_allowed", [true,true])
+assert(production_master_claim_allowed[0] == "reaper.provider-result.v1" and production_master_claim_allowed[3] == "ok" and production_master_claim_allowed[4] == true, "production.master_claim_allowed failed")
+make bad_arity := provider["provider_dispatch"]("production.frame_rate_supported", [])
+assert(bad_arity[3] == "error" and bad_arity[4] == "invalid-arity", "argument count must be checked")
+make unknown := provider["provider_dispatch"]("unknown.operation", [])
+assert(unknown[3] == "error" and unknown[4] == "unknown-operation", "unknown operation must fail closed")
+emit "DIND_REAPER_PROVIDER_DISPATCH_V1:PASS"

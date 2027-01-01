@@ -47,3 +47,8 @@ jobs:
       - name: Validate DIND prompt-to-video plan
         working-directory: .
         run: python -m src/reaper DIND.rpr
+
+      - name: Check DIND Reaper provider adapter
+        run: python -m src.reaper --check "$GITHUB_WORKSPACE/src/reaper-ports/v1/provider_dispatch.rpr"
+      - name: Execute DIND Reaper provider adapter conformance
+        run: python -m src.reaper "$GITHUB_WORKSPACE/src/reaper-ports/v1/tests/provider_dispatch_test.rpr"
