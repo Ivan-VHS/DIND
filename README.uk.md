@@ -1,6 +1,6 @@
 <!-- DIND README · Українська · top-tier repository identity v1 -->
 <div align="center">
-<img src="DIND_PRODUCTION_FLOW.svg" alt="DIND production planning and delivery flow" width="100%" />
+<img src="config/DIND_PRODUCTION_FLOW.svg" alt="DIND production planning and delivery flow" width="100%" />
 
 # DIND — студія виробництва відео й анімації на Reaper
 
@@ -56,13 +56,13 @@ Reaper відповідає за творчий задум, структуру �
 
 ## Документація
 
-- [Studio entry point](dind_studio.rpr)
+- [Studio entry point](scripts/dind_studio.rpr)
 - [Prompt-to-production module](src/dind_main.rpr)
-- [Reaper project definition](README.rpr)
+- [Reaper project definition](scripts/README.rpr)
 - [Documentation index](docs/README.md)
 - [Source modules](src/)
 - [Tests](tests/)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing](docs/CONTRIBUTING.md)
 
 ## Команди приймання
 
@@ -70,7 +70,7 @@ The checks above validate planning and application contracts. Render outputs, pr
 
 ## Участь і ліцензія
 
-Contributions should preserve the distinction between validated plans and completed media output. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions should preserve the distinction between validated plans and completed media output. See [CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ---
 
