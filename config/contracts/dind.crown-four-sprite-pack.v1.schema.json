@@ -14,7 +14,9 @@
     "board",
     "characters",
     "privacy",
-    "export"
+    "export",
+    "requested_assets",
+    "provenance"
   ],
   "properties": {
     "schema": {
@@ -212,6 +214,65 @@
           "minimum": 4
         },
         "asset_manifest_required": {
+          "const": true
+        }
+      }
+    },
+    "requested_assets": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "dimensions",
+          "frames"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dimensions": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generator",
+        "generator_version",
+        "seed_policy",
+        "hashes_required"
+      ],
+      "properties": {
+        "generator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generator_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seed_policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hashes_required": {
           "const": true
         }
       }
