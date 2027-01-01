@@ -1,0 +1,41 @@
+{
+  "schema": "hope-you-rise.ecosystem-adapter.v1",
+  "version": 1,
+  "product": "HopeYouRise",
+  "repository": "Ivan-VHS/DIND",
+  "role": "offline-scene-motion-and-visual-asset-authoring",
+  "status": "contract-only",
+  "capabilities": [
+    "scene-and-shot-planning",
+    "animation-clip-authoring",
+    "visual-resource-manifest-export",
+    "camera-and-motion-preview"
+  ],
+  "consumes": [
+    "Versioned HYR scene and animation descriptors",
+    "Potreby or generic motion-library briefs",
+    "Approved textures and LUT metadata"
+  ],
+  "produces": [
+    "Offline scene and motion manifests",
+    "Bounded asset bundles with stable identities",
+    "Preview renders for human approval"
+  ],
+  "authority_boundary": {
+    "world_authority": "none",
+    "can_mutate_hyr_world": false,
+    "can_execute_model_output": false,
+    "device_access": "none",
+    "network_access": false
+  },
+  "implementation": [
+    "integrations/visual/capability-map.v1.json",
+    "integrations/potreby/motion-library.v1.json",
+    "src/ai_video_v4/dind_animation.rpr",
+    "src/dind/domain/animation.rpr"
+  ],
+  "verification": [
+    "Run tests/dind_ai_acceptance.rpr",
+    "Validate generated manifests before import into a HYR runtime"
+  ]
+}
