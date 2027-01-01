@@ -1,59 +1,67 @@
 # DIND — Sovereign Roadmap 2027.1
 
-**Срез единого портфельного плана.** Самостоятельной дорожной картой этот файл не является.  
-**Канонический источник:** [Ivan-VHS/Reaper / SOVEREIGN-ROADMAP.md](https://github.com/Ivan-VHS/Reaper/blob/main/SOVEREIGN-ROADMAP.md)  
-**Машинный реестр:** [sovereign-roadmap.v1.json](https://github.com/Ivan-VHS/Reaper/blob/main/sovereign-roadmap.v1.json)  
-**Локальная привязка:** sovereign-roadmap.binding.v1.json  
-**Версия:** 2027.1 · **Репозиторий:** Ivan-VHS/DIND
+**Локальный срез единого портфельного плана, не самостоятельная дорожная карта.**  
+Канонический источник: [Reaper / SOVEREIGN-ROADMAP.md](https://github.com/Ivan-VHS/Reaper/blob/main/SOVEREIGN-ROADMAP.md)  
+Машинный реестр: [sovereign-roadmap.v1.json](https://github.com/Ivan-VHS/Reaper/blob/main/sovereign-roadmap.v1.json)  
+Локальная привязка: [sovereign-roadmap.binding.v1.json](sovereign-roadmap.binding.v1.json)  
+Репозиторий: Ivan-VHS/DIND · SHA источника `cb5c60fa3ab946dc2e64e5469577fb77295b810a`
 
-## Назначение и границы
+## Роль и ограничения
 
-**Роль:** Reaper-native video and animation production workflow.  
-**Фокус:** Creative brief, project, scene, storyboard, shot, typed production jobs, rendering and QC.
+**Reaper-native video and animation production workflow**  
+Creative brief, project, scene, storyboard, shot, typed production jobs, rendering and QC.
 
 - Use typed job manifests and explicit dependencies/outputs.
 - External render/provider execution requires host authorization, budgets and QC evidence.
 - Do not fork VentuSample audio-production modules.
 - Keep media asset provenance, cancellation and render recovery observable.
 
-## Порядок портфеля
+## Общая очередность
 
-- **S0:** единая инвентаризация, владение, binding и консолидация документов.
-- **S1:** семантика и toolchain Reaper.
-- **S2:** типизированные межрепозиторные контракты и безопасная автоматизация.
-- **S3:** нативная система, hardware и evidence.
-- **S4:** исследовательские и производственные workbenches.
-- **S5:** игровой движок и игра-клиент.
-- **S6:** релизы, совместимость и независимая проверка.
+S0 инвентаризация → S1 Reaper semantics/toolchain → S2 безопасная автоматизация → S3 OS/hardware → S4 research/workbenches → S5 engine/game → S6 release/independent verification.
 
-Локальный список ниже показывает только задачи-владельцы этого репозитория. Зависимости и статусы синхронизируются с каноническим JSON. Нельзя переупорядочивать задачи локально или считать зависимость выполненной без receipt.
-
-## Задачи репозитория
+## Задачи владельца
 
 ### DIND-001 — Freeze brief, project, scene, shot and production-job contracts
-**Фаза:** S4 · **Статус:** planned  
+**Фаза:** S4 · **Статус:** planned · **Риск:** medium  
 **Зависимости:** нет  
 **Приёмка:** validated schema and dependency-cycle rejection
 
 ### DIND-002 — Implement storyboard/timeline and asset-provenance workbench
-**Фаза:** S4 · **Статус:** planned  
+**Фаза:** S4 · **Статус:** planned · **Риск:** medium  
 **Зависимости:** DIND-001  
 **Приёмка:** project round-trip, ordering and bounded asset-import tests
 
 ### DIND-003 — Integrate render providers with explicit authorization and QC receipts
-**Фаза:** S4 · **Статус:** planned  
+**Фаза:** S4 · **Статус:** planned · **Риск:** medium  
 **Зависимости:** DIND-001, BUPT-003  
 **Приёмка:** provider timeouts, resource caps, output hashes and QC evidence
 
 ### DIND-004 — Package production studio and reproducible export pipeline
-**Фаза:** S6 · **Статус:** planned  
+**Фаза:** S6 · **Статус:** planned · **Риск:** medium  
 **Зависимости:** DIND-002, DIND-003  
 **Приёмка:** clean environment and media fixture release report
 
-## Критерий завершения
+### DIND-005 — Qualify media ingest, decoding and frame-accurate playback backends
+**Фаза:** S4 · **Статус:** planned · **Риск:** medium  
+**Зависимости:** DIND-001, DIND-002  
+**Приёмка:** supported media formats and decoders are named; malformed/truncated media fails safely; proxy and playback state are bounded; timebase/frame stepping, seek and project reopen are verified on declared targets; contract-only viewers are not claimed as a working playback backend
 
-Статус **verified** допустим только при наличии результата реализации на точном commit, свежих успешных обязательных checks и artifact/test evidence с SHA-256. Отсутствующие или устаревшие данные не являются PASS.
+### DIND-006 — Implement compositing graph, frame evaluator and final render pipeline
+**Фаза:** S4 · **Статус:** planned · **Риск:** medium  
+**Зависимости:** DIND-002, DIND-005  
+**Приёмка:** node graph rejects cycles and invalid types; deterministic CPU reference output exists before optional GPU acceleration; frame scheduling, cancellation, memory budgets, color management and encoders are tested; GPU support is reported only for tested devices
 
-## Исполнение
+### DIND-007 — Implement credential-safe AI provider dispatch and production job receipts
+**Фаза:** S4 · **Статус:** planned · **Риск:** medium  
+**Зависимости:** DIND-001, DIND-003  
+**Приёмка:** provider credentials never enter project files/logs; dispatch, polling, retry and download use bounded timeouts and output caps; artifacts carry hashes and provenance; cancellation and provider failure are recoverable
 
-Reaper формирует порядок и проверяет условия. Реализация производится в этом репозитории его нативными инструментами и языками. До прохождения S2 удалённое автономное изменение репозитория запрещено; локальные изменения — только на чистой topic branch с явным подтверждением, ограниченными путями и восстановлением.
+### DIND-008 — Integrate VentuSample audio deliverables by versioned contract without local DSP
+**Фаза:** S4 · **Статус:** planned · **Риск:** medium  
+**Зависимости:** DIND-001, VS-001, VS-002  
+**Приёмка:** DIND consumes only approved VentuSample exports, stems, track metadata and render receipts; no local audio-production or DSP engine is added; sync and frame-rate mapping are verified; missing/mismatched audio assets fail visibly
+
+## Правило завершения
+
+Статус verified требует реализации на точном commit, свежих успешных обязательных checks и artifact/test evidence с SHA-256. Пропуск, неизвестность или устаревшее подтверждение блокируют продвижение. Менять приоритеты, зависимости и объём можно только в каноническом реестре Reaper.
