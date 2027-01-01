@@ -159,8 +159,8 @@ export craft prepare_chatgpt_motion_prompt_save(brief, request_id, output_path, 
     yield chatgpt_motion["dind_chatgpt_motion_prompt_save_plan"](brief, request_id, output_path, provider, confirmed)
 }
 
-export craft build_chatgpt_motion_prompt_save_request(plan) {
-    yield chatgpt_motion["dind_chatgpt_motion_prompt_host_request"](plan)
+export craft build_chatgpt_motion_prompt_save_request(plan, provider, confirmed) {
+    yield chatgpt_motion["dind_chatgpt_motion_prompt_host_request"](plan, provider, confirmed)
 }
 
 export craft validate_chatgpt_motion_prompt_saved_result(plan, response) {
@@ -175,8 +175,8 @@ export craft prepare_chatgpt_motion_export(bundle, target, output_path, provider
     yield chatgpt_motion["dind_chatgpt_motion_export_plan"](bundle, target, output_path, provider, confirmed)
 }
 
-export craft build_chatgpt_motion_host_request(plan) {
-    yield chatgpt_motion["dind_chatgpt_motion_host_request"](plan)
+export craft build_chatgpt_motion_host_request(plan, provider, confirmed) {
+    yield chatgpt_motion["dind_chatgpt_motion_host_request"](plan, provider, confirmed)
 }
 
 export craft validate_chatgpt_motion_export_result(plan, response) {
