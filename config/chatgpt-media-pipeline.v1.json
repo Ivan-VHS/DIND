@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "project": "DIND",
+  "role": "Primary storyboard, shot-planning, animation and video-delivery production control plane",
+  "asset_domains": [
+    "Creative briefs, projects, scenes, storyboards, shots and camera plans",
+    "Character continuity, motion, keyframes, timelines and compositing",
+    "Typed render jobs, provider adapters, output manifests and quality-control evidence"
+  ],
+  "visual_identity": "cinematic production bible; controlled camera language; consistent character and set continuity",
+  "continuity_locks": [
+    "Keep one canonical identity sheet for each character, prop, wardrobe and location.",
+    "Preserve shot order, duration, camera axis, screen direction, lighting and scene geography.",
+    "A validated job plan is not a rendered video; only a verified output file is a completed render."
+  ],
+  "quality_gates": [
+    "Every shot has a prompt, duration, source assets, dependencies and expected output.",
+    "Transitions preserve spatial and temporal continuity across adjacent shots.",
+    "QC checks include frame dimensions, frame rate, duration, codec, visual defects and output provenance."
+  ],
+  "generation": {
+    "gif": {
+      "default_duration_seconds": 4,
+      "max_duration_seconds": 8,
+      "default_fps": 12,
+      "default_aspect_ratio": "1:1",
+      "aspect_ratios": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ]
+    },
+    "video": {
+      "default_duration_seconds": 30,
+      "max_duration_seconds": 180,
+      "default_fps": 24,
+      "default_aspect_ratio": "16:9",
+      "aspect_ratios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:5",
+        "21:9"
+      ]
+    }
+  },
+  "limits": {
+    "max_frames": 2400,
+    "max_dimension": 4096,
+    "max_output_bytes": 1073741824
+  }
+}
