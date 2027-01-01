@@ -280,7 +280,10 @@ void AnimationWorkspace::build_ui()
         button->setToolTip(QStringLiteral("%1\nShortcut: %2\nCapability: %3")
             .arg(qString(control.tooltip), qString(control.shortcut), qString(control.host_capability)));
         button->setObjectName(QStringLiteral("animationControlButton"));
-        button->setMinimumHeight(42);
+        button->setMinimumHeight(44);
+        button->setFocusPolicy(Qt::StrongFocus);
+        button->setAccessibleName(qString(control.caption));
+        button->setAccessibleDescription(qString(control.tooltip));
         button->setProperty("actionId", qString(control.action_id));
         const std::uint32_t group = control.group_index;
         const int current = grids[group]->count();
