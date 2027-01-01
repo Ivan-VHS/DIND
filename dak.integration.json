@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "repository": "Ivan-VHS/DIND",
+  "project": "DIND",
+  "role": "typed-production-job-validator",
+  "format_version": "1.0",
+  "payload_target": "wasm32-wasip1",
+  "runtime": {
+    "engine": "Wasmtime",
+    "launcher": "dak-exec verify / dak-exec run",
+    "host_policy": "least-privilege-wasi"
+  },
+  "host_compatibility": {
+    "DAK": "DABI64/WASI native adapter planned; not hardware-validated",
+    "Windows": "PE launcher and compatible Wasmtime required; matrix CI configured, remote result pending",
+    "Linux": "ELF launcher and compatible Wasmtime required; matrix CI configured, remote result pending",
+    "macOS": "Mach-O launcher and compatible Wasmtime required; matrix CI configured, remote result pending"
+  },
+  "contract": {
+    "inputs": [
+      "Project, scene, shot and job identifiers",
+      "Dependency graph plus approved production profile"
+    ],
+    "outputs": [
+      "Portable job validation worker",
+      "Job receipt and structured diagnostics"
+    ],
+    "capabilities": [
+      "wasi-preview1",
+      "preopened-project-read",
+      "preopened-output-write"
+    ],
+    "conformance": [
+      "verify DAKEXE v1.0 structure and SHA-256",
+      "apply only explicit preopened filesystem capabilities",
+      "reject network and device access unless a separate host contract grants it"
+    ]
+  },
+  "security": {
+    "native_payloads_allowed": false,
+    "hash_semantics": "integrity-only",
+    "publisher_authentication": "not-defined-in-v1",
+    "host_grants": "runtime-controlled"
+  },
+  "integration_state": "planned"
+}
