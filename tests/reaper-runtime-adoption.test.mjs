@@ -1,0 +1,3 @@
+import test from"node:test";import assert from"node:assert/strict";import{readFileSync}from"node:fs";const c=JSON.parse(readFileSync(new URL("../reaper-runtime.adoption.v1.json",import.meta.url),"utf8"));
+test("five required formats are governed by Reaper",()=>{assert.equal(c.runtime_authority.mandatory,true);assert.deepEqual(Object.keys(c.format_routes).sort(),[".gdr",".ka",".most",".opl",".ptl"]);});
+test("general runtime is excluded from frame-deadline callbacks",()=>{assert.equal(c.host_boundary.frame_deadline_callbacks_must_not_invoke_general_runtime,true);assert.equal(c.host_boundary.render_and_media_mutation_requires_explicit_host_job,true);});
