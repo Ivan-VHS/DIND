@@ -57,7 +57,7 @@ The canonical bundle schema is `config/chatgpt-motion-bundle.v1.schema.json`. Th
 - `width`, `height`, `loop`
 - `frames` — ordered entries with `index`, relative `path` and a 64-character SHA-256 field
 
-Frame indices must be zero-based, contiguous and ordered. Paths are project-relative and may not contain parent traversal. Each frame must be PNG, JPG, JPEG or WebP. The Reaper layer checks manifest shape and digest representation; the native host must calculate and compare each actual file hash before encoding. A user-supplied hash string alone is not integrity proof. Prompt file saving is also a host action and requires `filesystem.write` plus explicit confirmation; Reaper does not bypass the host boundary.
+Frame indices must be zero-based, contiguous and ordered. Paths are project-relative and may not contain parent traversal. Each frame must be PNG, JPG, JPEG or WebP. The Reaper layer checks manifest shape, digest length and safe relative paths; the native host must safely resolve each frame beneath the project root, reject missing files and symlink escapes, calculate and compare every actual file hash before encoding. A user-supplied hash string alone is not integrity proof. Prompt file saving is also a host action and requires `filesystem.write` plus explicit confirmation; Reaper does not bypass the host boundary.
 
 ## Export capability and state model
 
