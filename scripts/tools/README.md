@@ -1,6 +1,6 @@
 # tools — DIND
 
-> Developer utilities for validation, auditing, building, packaging, release preparation, and repository maintenance.
+> Developer utilities and Reaper-native tools for validation, auditing, building, packaging, release preparation, and repository maintenance.
 
 **Project:** DIND cinematic and AI-video production pipeline.
 
@@ -8,31 +8,34 @@
 
 This is one of the five standard entry areas for **DIND**: `docs/`, `src/`, `tests/`, `examples/`, and `tools/`. Existing nested folders and established project-specific paths remain authoritative.
 
+## ChatGPT motion media bridge
+
+The Reaper-native implementation is registered through the DIND AI Video facade:
+
+- Source: `src/ai_video_v4/dind_chatgpt_motion.rpr`
+- Public API: `src/ai_video_v4/dind_main.rpr`
+- Brief schema: `config/chatgpt-motion-brief.v1.schema.json`
+- Frame bundle schema: `config/chatgpt-motion-bundle.v1.schema.json`
+- Operator workflow: `docs/CHATGPT_MOTION_MEDIA_BRIDGE_V1.md`
+- Prompt pack: `prompts/CHATGPT_GIF_VIDEO_PROMPTS.md`
+
+Run the Reaper contract fixture from the repository root:
+
+```sh
+reaper tests/dind_chatgpt_motion_bridge.rpr
+```
+
+The bridge compiles prompts and validates bundles in Reaper. Actual per-frame SHA-256 calculation and GIF/MP4 encoding require a trusted native host advertising the declared capabilities. ChatGPT generation remains a manual UI handoff.
+
 ## Working rules
 
 - Use explicit arguments and actionable error messages.
 - Destructive operations should default to safe behavior and provide a dry-run mode when practical.
 - Do not embed credentials, tokens, or machine-specific paths.
+- Do not claim a media export is complete until the native host returns matching artifact evidence.
 
 ## Navigation
 
 - Start with the [repository overview](../README.md).
 - Follow existing module-level READMEs and contracts for component-specific guidance.
 - Keep this index current when the area gains a new major component.
-
-## ChatGPT motion media bridge
-
-- [Prompt, bundle validation and GIF/MP4 assembly](chatgpt_motion_bundle.py)
-- [Workflow and safety contract](../../docs/CHATGPT_MOTION_MEDIA_BRIDGE_V1.md)
-- [Reusable prompt pack](../../prompts/CHATGPT_GIF_VIDEO_PROMPTS.md)
-
-Commands:
-
-```sh
-python scripts/tools/chatgpt_motion_bundle.py prompt --brief motion/brief.json --output motion/prompt.md
-python scripts/tools/chatgpt_motion_bundle.py validate --bundle motion/sequence/bundle.json
-python scripts/tools/chatgpt_motion_bundle.py gif --bundle motion/sequence/bundle.json --output dist/preview.gif
-python scripts/tools/chatgpt_motion_bundle.py mp4 --bundle motion/sequence/bundle.json --output dist/preview.mp4
-```
-
-Prompt compilation and validation use the Python standard library. GIF export requires Pillow; MP4 export requires FFmpeg. ChatGPT generation itself is a manual step in the ChatGPT interface.
