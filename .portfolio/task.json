@@ -1,11 +1,23 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-reaper-runtime-expansion-v2",
+  "task_id": "2027-01-01-duck-zero-na-portfolio-gate",
   "repository": "Ivan-VHS/DIND",
-  "contribution": "Define deterministic animation/frame handoff receipts from HYR ticks into DIND shot/timeline orchestration, preserving tick IDs, rational animation rates and render-provider boundaries.",
+  "contribution": "Add an exact rational tick-to-frame handoff contract for DIND editorial timelines without allowing presentation time to mutate authoritative simulation state.",
   "deliverables": [
-    "docs/HYR_RUNTIME_V2_ANIMATION_FRAME_HANDOFF.md"
+    "schemas/duck-host-timeline-clock-handoff.v1.schema.json"
   ],
-  "evidence": "GitHub commit 1d2328bfbe0d90def3cf9d3582bc83ab6e6125e43926c4fe93c459fc1585ffa6 adds the handoff contract. No media render or encoder port is claimed.",
+  "evidence": "Artifact commit c39e1a3c4e4fa135008599b5971b849578c44039199a11140a437a3a2803561d on feat/2027-01-01-duck-zero-na-portfolio-gate; GitHub fetch and JSON.parse succeeded; 7 required top-level contract declarations were checked.",
+  "verification": {
+    "source_commit": "c39e1a3c4e4fa135008599b5971b849578c44039199a11140a437a3a2803561d",
+    "branch": "feat/2027-01-01-duck-zero-na-portfolio-gate",
+    "checks": [
+      {
+        "name": "artifact JSON parse and required-field assertions",
+        "command": "GitHub fetch_file + JSON.parse + required-field assertions",
+        "result": "passed"
+      }
+    ],
+    "portfolio_gate": "pending"
+  },
   "status": "implemented"
 }
