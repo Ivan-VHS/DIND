@@ -1,0 +1,26 @@
+# Reaper source inventory for DIND. Inventory only; no conversion or parity is claimed.
+make REAPER_WEB_SOURCE_INVENTORY_SCHEMA := "reaper.web.source-inventory.v1"
+make REAPER_WEB_SOURCE_RECORD_SCHEMA := "reaper.web.source-record.v1"
+make REPOSITORY_FULL_NAME := "Ivan-VHS/DIND"
+make REPOSITORY_ROLE := "Video and animation production planning studio"
+make SOURCE_RECORDS := [
+    ["reaper.web.source-record.v1", "app/main.js", "javascript", "0285a2b0645395849b89dac84853e3bf3c8d53006f338cd336c65fad6114bb6c", "reaper-migration/sources/app/main.js.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "assets/identity/tokens.css", "css", "a657a6dddc53958bf5bf41981854f916d472d1295a073f4029d7075618d266c1", "reaper-migration/sources/assets/identity/tokens.css.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "design-system/product-palette.v2.css", "css", "f89e5a8940accc905488afe7faac2d9e08794691ed57eea39e288d3cb0b94ba2", "reaper-migration/sources/design-system/product-palette.v2.css.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "design-system/sovereign-depth.v2.css", "css", "3fc313b85fa5b54beff3957fce303a033964f560053a9ca4580d1d0f85ed1c82", "reaper-migration/sources/design-system/sovereign-depth.v2.css.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "design-system/sovereign-theme.css", "css", "83bd4740d90e6c5dde2841cc18b297cc2e671b81311dd93b17d79310a939c6d9", "reaper-migration/sources/design-system/sovereign-theme.css.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "design-system/sovereign/sovereign.css", "css", "b8b00af0552bde4138403c53273ee2e5df3bf5c47c6c003c3bbe127256fff942", "reaper-migration/sources/design-system/sovereign/sovereign.css.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "product-site/guides/alternatives.html", "html", "1e354c12ca68221930ba16eeabf2303812eb8262913e62af71c12b442ca326c5", "reaper-migration/sources/product-site/guides/alternatives.html.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "product-site/guides/enterprise-evaluation.html", "html", "49814358164a01cd3f86e33b3e9d197ad05ef2bac88fced87c2ca1ac982aa308", "reaper-migration/sources/product-site/guides/enterprise-evaluation.html.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "product-site/guides/quick-start.html", "html", "27a4e723aaf6c676e9b95f2e0e885fa93aae894721bf7936e50d9ada79656fd5", "reaper-migration/sources/product-site/guides/quick-start.html.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "product-site/index.html", "html", "761ca80e3b891b5bee91e3be90423898f7c5a0ec26766caa9499999395a44170", "reaper-migration/sources/product-site/index.html.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "product-site/site.css", "css", "41ed0897a9ae3d9b54a31f602d15e6bf183d38a6c6648f821faa441d8670a51e", "reaper-migration/sources/product-site/site.css.rpr", "inventory", []]
+]
+
+export craft inspect_web_source_inventory() {
+    yield [REAPER_WEB_SOURCE_INVENTORY_SCHEMA, REPOSITORY_FULL_NAME, REPOSITORY_ROLE, SOURCE_RECORDS]
+}
+
+export craft web_source_count() {
+    yield size(SOURCE_RECORDS)
+}
