@@ -1,13 +1,16 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-dak-anthem-mobile-os-platform",
+  "task_id": "2027-01-01-application-modularization",
   "repository": "Ivan-VHS/DIND",
-  "contribution": "Define responsive creative-media delivery metadata for DAK Anthem, carrying device class, viewport, density, posture, safe areas, source hashes and derived asset provenance.",
+  "contribution": "Establish a repository-specific modular application target map for DIND: keep its complete user-facing product, give each internal capability one canonical module owner, preserve APIs and all persisted user/project records, and gate legacy deletion on caller inventory, compatibility, parity and rollback evidence.",
   "deliverables": [
-    "docs/DAK_ANTHEM_ADAPTIVE_MEDIA_DELIVERY_V1.md",
-    "docs/DAK_ANTHEM_MEDIA_DELIVERY_V1.schema.json",
+    "docs/APPLICATION_MODULARIZATION_V1.md",
+    "config/application-modules.v1.json",
+    ".portfolio/history/2027-01-01-dak-anthem-mobile-os-platform.json",
+    "config/.portfolio/history/2027-01-01-pre-application-modularization-2027-01-01-hyr-reaper-runtime-expansion-v2.json",
+    "config/.portfolio/task.json",
     ".portfolio/task.json"
   ],
-  "evidence": "Adaptive media delivery contract and schema committed to main: document d948d1c8eed82bad22ee3cbab141db51431ea2bffd34e5413e7165bff6adb744 and schema 3699c240aa72d60fe4a7d24a3c365f1262480f61d47956c69c98bb3a11ee9010. No media package was rendered or device-tested.",
+  "evidence": "The repository-specific module map, preservation contract and migration/cleanup gates are committed on feat/modular-apps-20270101. Previous portfolio task metadata is retained in the history archive. Source extraction, complete legacy alias inventory, parity verification and physical cleanup remain later gated phases. The previous config/.portfolio/task.json record is archived; this historical OmniRepo task path remains an active compatibility mirror of the root portfolio record until its local workflow is migrated.",
   "status": "implemented"
 }
