@@ -1,14 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
-project(DINDStudio VERSION 0.3.0 LANGUAGES C CXX)
+project(DINDStudio VERSION 0.2.0 LANGUAGES CXX)
 
-set(CMAKE_C_STANDARD 17)
-set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Widgets Multimedia MultimediaWidgets)
 
 option(DIND_ENABLE_NATIVE_EFFECTS "Enable trusted, hash-pinned native effect DLL/SO/dylib modules" OFF)
@@ -113,18 +109,9 @@ endif()
 
 add_executable(dind-studio
     native/src/main.cpp
-    native/src/animation_workspace.cpp
-    native/include/dind/animation_workspace.hpp
-)
-add_dependencies(dind-studio dind-animation-catalog)
-target_include_directories(dind-studio PRIVATE
-    native/include
-    native_gui
-    "${DIND_GENERATED_DIR}"
 )
 target_link_libraries(dind-studio PRIVATE
     dind_project_model
-    dind_animation_core
     Qt6::Widgets
     Qt6::Multimedia
     Qt6::MultimediaWidgets
@@ -163,23 +150,12 @@ endif()
 if(BUILD_TESTING)
     add_executable(dind-project-tests native/tests/project_tests.cpp)
     target_link_libraries(dind-project-tests PRIVATE dind_project_model Qt6::Core)
-    add_test(NAME dind.project-model COMMAND dind-project-tests)
-
-    add_executable(dind-animation-core-tests native_gui/tests/test_animation_core.c)
-    add_dependencies(dind-animation-core-tests dind-animation-catalog)
-    target_include_directories(dind-animation-core-tests PRIVATE
-        native_gui
-        "${DIND_GENERATED_DIR}"
-    )
-    target_link_libraries(dind-animation-core-tests PRIVATE dind_animation_core)
     if(MSVC)
-        target_compile_options(dind-animation-core-tests PRIVATE /W4 /UNDEBUG /utf-8)
+        target_compile_options(dind-project-tests PRIVATE /UNDEBUG /W4 /utf-8)
     else()
-        target_compile_options(dind-animation-core-tests PRIVATE
-            -Wall -Wextra -Wpedantic -Wconversion -Wshadow -UNDEBUG
-        )
+        target_compile_options(dind-project-tests PRIVATE -UNDEBUG -Wall -Wextra -Wpedantic -Wshadow)
     endif()
-    add_test(NAME dind.animation-core COMMAND dind-animation-core-tests)
+    add_test(NAME dind.project-model COMMAND dind-project-tests)
 endif()
 
 # Optional Zig rational-timebase validation for the Qt project model.
