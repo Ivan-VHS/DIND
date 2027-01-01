@@ -2,9 +2,10 @@
   "schema_version": 1,
   "task_id": "2027-01-01-hyr-zig-native-profile",
   "repository": "Ivan-VHS/DIND",
-  "contribution": "Define a deterministic frame-export job contract for future Zig-built utilities with bounded dimensions, validated paths and explicit frame-rate metadata.",
+  "contribution": "Add a machine-readable deterministic timeline/event interchange sample for HopeYouRise editor exports, preserving engine tick identity and assigning media/shot editing to DIND rather than the game runtime.",
   "deliverables": [
-    "docs/HYR_ZIG_FRAME_EXPORT_HANDOFF_V1.md"
+    "docs/HYR_ZIG_FRAME_EXPORT_HANDOFF_V1.md",
+    "docs/HYR_EDITOR_TIMELINE_EVENT_EXPORT_V1.json"
   ],
   "evidence": "GitHub commit 995aa4f98f7024604f76a486b8ce54705ce565c3b41faf78a4aa5a77eebb72d5 adds docs/HYR_ZIG_FRAME_EXPORT_HANDOFF_V1.md on the repository default branch. The local portfolio contribution is recorded; cross-repository Zig CI and final package verification remain pending.",
   "status": "implemented"

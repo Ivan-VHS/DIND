@@ -1,0 +1,61 @@
+{
+  "schema": "hyr.timeline.events.v1",
+  "producer": {
+    "repository": "Ivan-VHS/HopeYouRise",
+    "component": "HYR C17 runtime",
+    "editor": "HopeYouRise Studio"
+  },
+  "timebase": {
+    "kind": "simulation_tick",
+    "tick_hz": 60,
+    "wall_clock_is_authoritative": false
+  },
+  "source": {
+    "world_id": "0x0000000000002329",
+    "scene_id": "example-scene",
+    "state_hash": "replace-with-source-state-hash",
+    "engine_commit": "replace-with-exact-commit"
+  },
+  "events": [
+    {
+      "event_id": "marker-0001",
+      "tick": 0,
+      "sequence": 0,
+      "kind": "scene_marker",
+      "label": "scene-start",
+      "source_entity": null,
+      "payload": {
+        "color_argb": "0xFFFFD400"
+      }
+    },
+    {
+      "event_id": "marker-0002",
+      "tick": 60,
+      "sequence": 1,
+      "kind": "animation_marker",
+      "label": "clip-boundary",
+      "source_entity": {
+        "world_id": "0x0000000000002329",
+        "index": 0,
+        "generation": 1
+      },
+      "payload": {
+        "clip_id": "replace-with-authored-clip-id",
+        "frame_index": 60
+      }
+    }
+  ],
+  "ownership": {
+    "simulation_state": "HopeYouRise",
+    "shot_graph_and_media_timeline": "DIND",
+    "audio_assets_and_rendering": "VentuSample",
+    "events_are_read_only_after_export": true
+  },
+  "validation": {
+    "reject_unknown_schema": true,
+    "reject_negative_tick": true,
+    "reject_duplicate_event_id": true,
+    "sort_by_tick_then_sequence": true,
+    "preserve_world_and_entity_generations": true
+  }
+}
