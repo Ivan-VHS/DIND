@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-zig-native-profile",
+  "task_id": "2027-01-01-hyr-replay-zig-foundation",
   "repository": "Ivan-VHS/DIND",
-  "contribution": "Define a deterministic frame-export job contract for future Zig-built utilities with bounded dimensions, validated paths and explicit frame-rate metadata.",
+  "contribution": "Add a validated shot-handoff schema that maps confirmed simulation tick ranges to media frames and explicit pixel/output settings without feeding visual edits back into simulation.",
   "deliverables": [
-    "docs/HYR_ZIG_FRAME_EXPORT_HANDOFF_V1.md"
+    "schemas/hyr-replay-shot-handoff.v1.schema.json"
   ],
-  "evidence": "GitHub commit 995aa4f98f7024604f76a486b8ce54705ce565c3b41faf78a4aa5a77eebb72d5 adds docs/HYR_ZIG_FRAME_EXPORT_HANDOFF_V1.md on the repository default branch. The local portfolio contribution is recorded; cross-repository Zig CI and final package verification remain pending.",
+  "evidence": "Artifact commit 6cf4d85fc91dc4697e37a117e5ce8f05f01ecc84e5cfe3131f3ee5e917b68804 adds schemas/hyr-replay-shot-handoff.v1.schema.json on feat/hyr-replay-foundation-2027-01-01. This repository-specific contribution is implemented; repository-specific validation and the Reaper portfolio gate remain pending.",
   "status": "implemented"
 }
