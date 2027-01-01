@@ -1,69 +1,69 @@
-# DIND: Reaper-Native AI Video and Animation Studio
+# DIND — Reaper-Native AI Video & Animation Production Studio
 
-> **Shared style canon:** [Ivan-VHS / Infernal Systems](IVAN_VHS_STYLE_MANIFESTO.md) · [AI context](SYSTEM_CONTEXT.prompt)
+> A local-first production control plane that turns creative briefs into structured, reviewable plans for video, animation, storyboards, and cinematic work.
 
+[English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-> A local-first production control plane that turns creative briefs into structured, reviewable work plans for video, animation and cinematic production.
+DIND organizes the path from a creative brief to an executable production plan. It models projects, scenes, shots, timelines, characters, motion, compositing, and delivery as typed data with explicit dependencies. Reaper `.rpr` source is the canonical application and workflow definition.
 
-**English** · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+## Production workflow
 
-## What DIND does
-
-- Turns prompts and creative briefs into validated project, scene, storyboard and shot plans.
-- Organizes work orders for characters, keyframes, motion, compositing, rendering and delivery.
-- Defines typed job manifests, dependency graphs and production-stage contracts.
-- Keeps provider dispatch, received media and quality-control evidence as separate states.
-- Provides explicit host-bridge contracts for authorized local or external execution adapters.
-- Uses Reaper source files as the canonical application logic and workflow definition.
-
-## Important execution boundary
-
-A compiled or validated plan is not a rendered video. DIND does not bundle foundation-model weights, cloud credits or completed media. Actual generation and rendering require separately installed, explicitly configured and authorized host adapters and media providers. A job is complete only when the expected artifacts and quality-control evidence have been received.
+- **Brief-to-plan:** turn a prompt or creative brief into validated project, scene, storyboard, and shot plans.
+- **Production breakdown:** organize work for characters, keyframes, motion, camera, compositing, rendering, and delivery.
+- **Typed job manifests:** define job inputs, dependencies, expected outputs, and production-stage contracts.
+- **Media and asset records:** manage imports, asset manifests, timeline models, and render profiles.
+- **Provider boundaries:** keep provider dispatch, received media, and quality-control evidence as separate states.
+- **Host integrations:** expose explicit bridge contracts for authorized local or external execution adapters.
 
 ## Quick start
 
-Requirements: a compatible Reaper reference runtime and Python 3.10 or newer for supporting source tools.
+Requirements: a compatible Reaper reference runtime and Python 3.10+ for supporting source tools.
 
 Check the primary studio entry point:
 
-~~~bash
+```bash
 python -m reaper --check dind_studio.rpr
-~~~
+```
 
 Run the project acceptance programs:
 
-~~~bash
+```bash
 python -m reaper tests/test_dind_studio.rpr
 python -m reaper tests/test_dind_imageforge.rpr
-~~~
+```
 
-Inspect the prompt-to-video plan entry point:
+Inspect the prompt-to-video planning entry point:
 
-~~~bash
+```bash
 python -m reaper --check DIND.rpr
 python -m reaper DIND.rpr
-~~~
+```
 
-This last command compiles and reports a work plan; it does not claim that video media has already been generated.
+The final command compiles and reports a production plan. It does **not** mean that video files have already been generated or rendered.
+
+## Execution boundary
+
+A validated plan is not a finished video. DIND does not bundle model weights, cloud credits, or completed media. Actual generation and rendering require separately installed, explicitly configured, and authorized host adapters and media providers. A job is complete only after its expected artifacts and quality-control evidence have been received.
 
 ## Source organization
 
-The canonical product source is Reaper (.rpr). The repository includes:
+The canonical product source is Reaper (`.rpr`). The repository includes:
 
-- story, project, scene, shot and timeline models;
-- animation, motion, camera and compositing contracts;
-- media import, asset manifests and render profiles;
-- prompt and storyboard planning, provider routing and host-bridge interfaces;
+- project, story, scene, shot, and timeline models;
+- animation, motion, camera, and compositing contracts;
+- media import, asset manifests, and render profiles;
+- prompt and storyboard planning, provider routing, and host-bridge interfaces;
 - workflow tests and production examples.
 
-The root README.rpr file is a Reaper-native source/documentation artifact and is intentionally distinct from the four Markdown language entry points.
+The root [README.rpr](README.rpr) is a Reaper-native source/documentation artifact. It is intentionally separate from these four Markdown language entry points.
 
 ## Documentation
 
 - [Documentation index](docs/README.md)
-- [Reaper studio entry point](dind_studio.rpr)
+- [Studio entry point](dind_studio.rpr)
 - [Prompt-to-video module](src/dind_main.rpr)
+- [Contributing](CONTRIBUTING.md) · [License](LICENSE)
 
-## Contributing and license
+## Search terms
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE).
+AI video production workflow · animation production planning · prompt to storyboard · shot list generator · cinematic production pipeline · Reaper language · typed job manifest · render orchestration · local-first media workflow
