@@ -1,0 +1,105 @@
+{
+  "schema": "ivhs.sovereign-roadmap.binding.v1",
+  "roadmap_id": "ivhs.sovereign-roadmap",
+  "roadmap_version": "2027.1",
+  "canonical": {
+    "repository": "Ivan-VHS/Reaper",
+    "markdown": "SOVEREIGN-ROADMAP.md",
+    "machine_contract": "sovereign-roadmap.v1.json",
+    "url": "https://github.com/Ivan-VHS/Reaper/blob/main/sovereign-roadmap.v1.json"
+  },
+  "repository": {
+    "id": "dind",
+    "name": "DIND",
+    "full_name": "Ivan-VHS/DIND",
+    "role": "Reaper-native video and animation production workflow",
+    "focus": "Creative brief, project, scene, storyboard, shot, typed production jobs, rendering and QC.",
+    "first_work": "DIND-001"
+  },
+  "constraints": [
+    "Use typed job manifests and explicit dependencies/outputs.",
+    "External render/provider execution requires host authorization, budgets and QC evidence.",
+    "Do not fork VentuSample audio-production modules.",
+    "Keep media asset provenance, cancellation and render recovery observable."
+  ],
+  "phase_order": [
+    "S0",
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+  ],
+  "task_source": "canonical.tasks filtered by owner == repository.id",
+  "tasks": [
+    {
+      "id": "DIND-001",
+      "owner": "dind",
+      "phase": "S4",
+      "title": "Freeze brief, project, scene, shot and production-job contracts",
+      "dependencies": [],
+      "acceptance": "validated schema and dependency-cycle rejection",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "DIND-002",
+      "owner": "dind",
+      "phase": "S4",
+      "title": "Implement storyboard/timeline and asset-provenance workbench",
+      "dependencies": [
+        "DIND-001"
+      ],
+      "acceptance": "project round-trip, ordering and bounded asset-import tests",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "DIND-003",
+      "owner": "dind",
+      "phase": "S4",
+      "title": "Integrate render providers with explicit authorization and QC receipts",
+      "dependencies": [
+        "DIND-001",
+        "BUPT-003"
+      ],
+      "acceptance": "provider timeouts, resource caps, output hashes and QC evidence",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "DIND-004",
+      "owner": "dind",
+      "phase": "S6",
+      "title": "Package production studio and reproducible export pipeline",
+      "dependencies": [
+        "DIND-002",
+        "DIND-003"
+      ],
+      "acceptance": "clean environment and media fixture release report",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    }
+  ]
+}
