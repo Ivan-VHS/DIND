@@ -1,0 +1,64 @@
+{
+  "schema": "ivhs.reaper.runtime-consumer.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/DIND",
+  "runtime_authority": {
+    "name": "Reaper",
+    "mandatory": true,
+    "entrypoint": "Reaper Polyglot Fabric",
+    "source_of_truth": "https://github.com/Ivan-VHS/Reaper/blob/main/language/reaper-required-runtime-formats.v1.json",
+    "fallback": "forbidden"
+  },
+  "project_role": {
+    "id": "creative-production-workflow-authority",
+    "responsibility": "Owns DIND's Reaper-native video/animation production plans, shot and scene manifests, dependency graphs and delivery workflow. Reaper remains the mandatory language runtime and policy engine; codecs, frame processing, compositing and rendering remain bounded native/media providers."
+  },
+  "format_routes": {
+    ".ptl": {
+      "adapter": "pytyliki",
+      "profile": "pytyliki-c11",
+      "purpose": "Bounded numeric/media metadata workers and offline analysis support.",
+      "execution_boundary": "No Reaper/PTL evaluation inside frame-deadline callbacks; use a separately admitted native job interface with explicit buffers and budgets."
+    },
+    ".opl": {
+      "adapter": "opl",
+      "profile": "opl-v1-readonly",
+      "purpose": "Read-only inspection of media manifests, package metadata, shot evidence and delivery receipts.",
+      "execution_boundary": "No media mutation or renderer invocation; reports only unless an explicit separate capability is granted."
+    },
+    ".ka": {
+      "adapter": "reaper",
+      "profile": "ka",
+      "purpose": "Ukrainian Reaper source surface for production plans, typed job orchestration and content gates.",
+      "execution_boundary": "Canonical Reaper IR/runtime owns workflow policy; render execution remains an explicit host job."
+    },
+    ".gdr": {
+      "adapter": "godra",
+      "profile": "godra-0.1",
+      "purpose": "Mathematical timeline, transform and scheduling models with explicit proof obligations.",
+      "execution_boundary": "Syntax-only until typed Reaper IR lowering and a proof checker are available; parsed models are not correctness proofs."
+    },
+    ".most": {
+      "adapter": "reaper",
+      "profile": "most-ru",
+      "purpose": "Russian Reaper surface for production plans and localized pipeline automation.",
+      "execution_boundary": "Same Reaper IR/runtime as KA."
+    }
+  },
+  "host_boundary": {
+    "native_provider_is_not_semantic_authority": true,
+    "explicit_capability_grants": true,
+    "source_digest_binding_required": true,
+    "unsupported_constructs": "stable-diagnostic",
+    "unknown_formats": "reject",
+    "runtime_fallback": "none",
+    "render_and_media_mutation_requires_explicit_host_job": true,
+    "frame_deadline_callbacks_must_not_invoke_general_runtime": true
+  },
+  "release_gates": [
+    "Reaper owns source selection, validation, job graph and provenance.",
+    "Render, codec, compositing and frame processing remain host providers with explicit resource limits.",
+    "PTL media workers are bounded, buffer-explicit and excluded from deadline-critical callbacks.",
+    "All five formats pass the shared Reaper conformance corpus."
+  ]
+}
