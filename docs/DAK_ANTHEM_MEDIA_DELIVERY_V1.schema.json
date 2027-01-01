@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/DIND/blob/main/docs/DAK_ANTHEM_MEDIA_DELIVERY_V1.schema.json",
+  "title": "DAK Anthem Adaptive Media Delivery v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "delivery_id",
+    "target",
+    "assets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "delivery_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device_class",
+        "profile_id",
+        "orientation",
+        "logical_viewport"
+      ],
+      "properties": {
+        "device_class": {
+          "enum": [
+            "smartphone",
+            "tablet",
+            "foldable",
+            "rugged_handheld",
+            "mobile_pc",
+            "other_mobile"
+          ]
+        },
+        "profile_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orientation": {
+          "enum": [
+            "portrait",
+            "landscape",
+            "adaptive"
+          ]
+        },
+        "posture": {
+          "enum": [
+            "flat",
+            "book",
+            "tent",
+            "closed",
+            "unknown"
+          ]
+        },
+        "logical_viewport": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "width",
+            "height",
+            "density_dpi"
+          ],
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "density_dpi": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "safe_insets_px": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "properties": {
+            "top": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "right": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bottom": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "left": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "source_sha256",
+          "output_sha256",
+          "path",
+          "media_type"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "output_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "media_type": {
+            "type": "string",
+            "minLength": 3
+          },
+          "transform": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alt_text": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
