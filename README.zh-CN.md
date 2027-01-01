@@ -43,15 +43,15 @@ reaper --check dind_studio.rpr
 运行项目验收程序：
 
 ```bash
-python -m reaper tests/test_dind_studio.rpr
-python -m reaper tests/test_dind_imageforge.rpr
+reaper tests/test_dind_studio.rpr
+reaper tests/test_dind_imageforge.rpr
 ```
 
 检查并执行提示词到制作计划的入口：
 
 ```bash
-python -m reaper --check DIND.rpr
-python -m reaper DIND.rpr
+reaper --check DIND.rpr
+reaper DIND.rpr
 ```
 
 最后一条命令会编译并报告制作计划，并不表示视频文件已经完成渲染。
