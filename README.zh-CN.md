@@ -1,6 +1,6 @@
 <!-- DIND README · 简体中文 · top-tier repository identity v1 -->
 <div align="center">
-<img src="DIND_PRODUCTION_FLOW.svg" alt="DIND production planning and delivery flow" width="100%" />
+<img src="config/DIND_PRODUCTION_FLOW.svg" alt="DIND production planning and delivery flow" width="100%" />
 
 # DIND — Reaper 原生视频与动画制作工作室
 
@@ -56,13 +56,13 @@ Reaper 负责创意意图、项目结构、类型化任务图、验证和交付�
 
 ## 文档
 
-- [Studio entry point](dind_studio.rpr)
+- [Studio entry point](scripts/dind_studio.rpr)
 - [Prompt-to-production module](src/dind_main.rpr)
-- [Reaper project definition](README.rpr)
+- [Reaper project definition](scripts/README.rpr)
 - [Documentation index](docs/README.md)
 - [Source modules](src/)
 - [Tests](tests/)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing](docs/CONTRIBUTING.md)
 
 ## 验收命令
 
@@ -70,7 +70,7 @@ The checks above validate planning and application contracts. Render outputs, pr
 
 ## 参与贡献与许可
 
-Contributions should preserve the distinction between validated plans and completed media output. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions should preserve the distinction between validated plans and completed media output. See [CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ---
 
