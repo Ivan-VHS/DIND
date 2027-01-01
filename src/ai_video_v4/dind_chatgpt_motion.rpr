@@ -71,11 +71,17 @@ export craft dind_chatgpt_motion_prompt_save_plan(brief, request_id, output_path
     when kind(confirmed) != "boolean" {
         yield ["ERR", "DIND-CGM-0004", "user confirmation must be boolean"]
     }
+    when not host["dind_host_capabilities_known"](provider) {
+        yield ["DENY", "DIND-CGM-0007", "provider advertises an unknown host capability"]
+    }
     make admission := host["dind_host_admit"](provider, ["filesystem.write"])
     when admission[0] == "DENY" { yield admission }
     make plan := {
         "schema": "dind.chatgpt-motion-prompt-save-plan.v1",
         "request_id": request_id,
+        "provider_id": provider.provider_id,
+        "provider_generation": provider.generation,
+        "admission_status": admission[0],
         "output_path": output_path,
         "content": dind_chatgpt_motion_prompt(brief),
         "required_capabilities": ["filesystem.write"],
@@ -92,17 +98,28 @@ export craft dind_chatgpt_motion_prompt_save_plan(brief, request_id, output_path
     yield ["READY_TO_SUBMIT", [], plan]
 }
 
-export craft dind_chatgpt_motion_prompt_host_request(plan) {
+export craft dind_chatgpt_motion_prompt_host_request(plan, provider, confirmed) {
     when kind(plan) != "map" or plan.schema != "dind.chatgpt-motion-prompt-save-plan.v1" {
         yield ["ERR", "DIND-CGM-0005", "prompt-save plan is invalid"]
     }
-    when plan.plan_only != true or plan.dispatch_started != false {
-        yield ["ERR", "DIND-CGM-0006", "only a plan-only, not-yet-dispatched prompt save can be submitted"]
+    when kind(confirmed) != "boolean" or not confirmed or plan.user_confirmed != true {
+        yield ["DENY", "DIND-CGM-0006", "explicit user confirmation is required"]
     }
+    when plan.plan_only != true or plan.dispatch_started != false or plan.admission_status != "ADMITTED" {
+        yield ["DENY", "DIND-CGM-0008", "prompt-save plan is not admitted for submission"]
+    }
+    when not host["dind_host_capabilities_known"](provider) or
+         provider.provider_id != plan.provider_id or
+         provider.generation != plan.provider_generation {
+        yield ["DENY", "DIND-CGM-0009", "provider identity or generation changed after planning"]
+    }
+    make admission := host["dind_host_admit"](provider, plan.required_capabilities)
+    when admission[0] != "ADMITTED" { yield admission }
     yield host["dind_host_request_new"](
         plan.request_id,
         "filesystem.write_prompt",
-        {"path": plan.output_path, "content": plan.content}
+        {"path": plan.output_path, "content": plan.content,
+         "provider_id": plan.provider_id, "provider_generation": plan.provider_generation}
     )
 }
 
@@ -167,12 +184,18 @@ export craft dind_chatgpt_motion_export_plan(bundle, target, output_path, provid
     ]
     when target == "gif" { change required := push(required, "media.encode.gif") }
     when target == "mp4" { change required := push(required, "media.encode.mp4") }
+    when not host["dind_host_capabilities_known"](provider) {
+        yield ["DENY", "DIND-CGM-0016", "provider advertises an unknown host capability"]
+    }
     make admission := host["dind_host_admit"](provider, required)
     when admission[0] == "DENY" { yield admission }
     make request_id := "cgm-" ++ bundle.project_id ++ "-" ++ bundle.sequence_id ++ "-" ++ target
     make plan := {
         "schema": DIND_CHATGPT_MOTION_EXPORT_SCHEMA,
         "request_id": request_id,
+        "provider_id": provider.provider_id,
+        "provider_generation": provider.generation,
+        "admission_status": admission[0],
         "project_id": bundle.project_id,
         "sequence_id": bundle.sequence_id,
         "target": target,
@@ -197,13 +220,23 @@ export craft dind_chatgpt_motion_export_plan(bundle, target, output_path, provid
     yield ["READY_TO_SUBMIT", [], plan]
 }
 
-export craft dind_chatgpt_motion_host_request(plan) {
+export craft dind_chatgpt_motion_host_request(plan, provider, confirmed) {
     when kind(plan) != "map" or plan.schema != DIND_CHATGPT_MOTION_EXPORT_SCHEMA {
         yield ["ERR", "DIND-CGM-0020", "motion export plan is invalid"]
     }
-    when plan.plan_only != true or plan.dispatch_started != false {
-        yield ["ERR", "DIND-CGM-0021", "only a plan-only, not-yet-dispatched request can be submitted"]
+    when kind(confirmed) != "boolean" or not confirmed or plan.user_confirmed != true {
+        yield ["DENY", "DIND-CGM-0021", "explicit user confirmation is required"]
     }
+    when plan.plan_only != true or plan.dispatch_started != false or plan.admission_status != "ADMITTED" {
+        yield ["DENY", "DIND-CGM-0022", "motion export plan is not admitted for submission"]
+    }
+    when not host["dind_host_capabilities_known"](provider) or
+         provider.provider_id != plan.provider_id or
+         provider.generation != plan.provider_generation {
+        yield ["DENY", "DIND-CGM-0023", "provider identity or generation changed after planning"]
+    }
+    make admission := host["dind_host_admit"](provider, plan.required_capabilities)
+    when admission[0] != "ADMITTED" { yield admission }
     yield host["dind_host_request_new"](
         plan.request_id,
         "media.encode_chatgpt_motion_bundle",
@@ -217,7 +250,9 @@ export craft dind_chatgpt_motion_host_request(plan) {
             "fps_den": plan.fps_den,
             "width": plan.width,
             "height": plan.height,
-            "loop": plan.loop
+            "loop": plan.loop,
+            "provider_id": plan.provider_id,
+            "provider_generation": plan.provider_generation
         }
     )
 }
