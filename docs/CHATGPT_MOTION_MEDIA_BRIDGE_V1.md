@@ -1,38 +1,30 @@
 # DIND ChatGPT Motion Media Bridge v1
 
-**Status:** local prompt/ingest/export helper; ChatGPT generation remains a user-driven step in the ChatGPT interface.
+**Status:** Reaper-native prompt, bundle-validation and export-admission contract; ChatGPT generation remains a manual UI handoff.
 
-## Purpose
+## Purpose and ownership
 
-This bridge makes ChatGPT-generated motion assets usable in DIND without pretending that DIND has private access to the ChatGPT interface or an undocumented generation API. It standardizes the brief, continuity instructions, frame manifest, integrity checks and local GIF/MP4 assembly.
+DIND owns the production brief, shot identity, continuity review, frame-bundle contract, export request and quality gates. Reaper owns prompt compilation and validation policy. ChatGPT is the optional creative generation surface. A trusted native media host owns filesystem hashing and actual GIF/MP4 encoding.
 
-DIND remains the production authority for shot IDs, rational frame rate, timeline placement, continuity review, visual QC and final delivery. Reaper remains the owner of the existing provider-neutral generation and host-dispatch contracts. ChatGPT is an optional creative handoff, not a replacement for either layer.
+This bridge does not claim private ChatGPT API access. It never reports generation, dispatch or encoding as complete until the corresponding artifact and host evidence are returned.
 
 ## End-to-end workflow
 
-1. Describe the target in a brief that follows `ivhs.chatgpt-motion-brief.v1`.
-2. Compile a copy-ready prompt:
-   ```sh
-   python scripts/tools/chatgpt_motion_bundle.py prompt --brief motion/brief.json --output motion/chatgpt-prompt.md
-   ```
-3. Copy the prompt into ChatGPT. Attach only reference images that you are allowed to use. Ask for one coherent action, stable identity, stable scene geometry and explicit timing. For a GIF, ask for a seamless loop or a uniform sprite sheet with equally sized cells and no gutters/labels. For a video, prefer a single shot unless the shot list explicitly calls for cuts.
-4. Save returned frames under the bundle folder. Number them in display order; do not silently drop, duplicate or reorder frames.
-5. Create `bundle.json` using `ivhs.chatgpt-motion-bundle.v1`. Each frame path is relative to the manifest and every SHA-256 digest must match the saved bytes.
-6. Validate before using or sharing the package:
-   ```sh
-   python scripts/tools/chatgpt_motion_bundle.py validate --bundle motion/sequence/bundle.json
-   ```
-7. Assemble a GIF or MP4:
-   ```sh
-   python scripts/tools/chatgpt_motion_bundle.py gif --bundle motion/sequence/bundle.json --output dist/preview.gif
-   python scripts/tools/chatgpt_motion_bundle.py mp4 --bundle motion/sequence/bundle.json --output dist/preview.mp4
-   ```
-
-GIF assembly requires Pillow. MP4 assembly requires FFmpeg on PATH. The validation and prompt commands use the Python standard library only.
+1. Prepare a brief using `config/chatgpt-motion-brief.v1.schema.json`. Keep one primary action, an exact subject description, a stable continuity anchor, a camera description and explicit positive/negative constraints.
+2. Validate the brief and compile the prompt through the public DIND AI Video facade:
+   - `validate_chatgpt_motion_brief(brief)`
+   - `build_chatgpt_motion_prompt(brief)`
+   - `save_chatgpt_motion_prompt(brief, "motion/chatgpt-prompt.md")`
+3. Copy the generated prompt into ChatGPT and attach only authorized references. Ask for one coherent motion, stable scene geometry, stable identity and exact timing.
+4. For GIF output, request an actual animated GIF or a uniform sprite sheet with equal-sized cells and no gutters, borders, labels or numbers. For a video, request the actual clip or a numbered frame sequence. When ChatGPT returns a sprite sheet, split it into individual frame files before building the manifest.
+5. Save frames under the project media directory. Use zero-based contiguous indices and PNG/JPG/JPEG/WebP files.
+6. Build a bundle manifest matching `ivhs.chatgpt-motion-bundle.v1` and validate it with `validate_chatgpt_motion_bundle(bundle)`.
+7. Request an export plan with `prepare_chatgpt_motion_export(bundle, "gif" or "mp4", output_path, provider, confirmed)`.
+8. Dispatch only after the host has the required capabilities, the user explicitly confirms, and the returned plan is `READY_TO_SUBMIT`. Validate the final host response through `validate_chatgpt_motion_export_result(plan, response)`.
 
 ## Brief contract
 
-Required fields: `schema`, `project`, `target` (`gif` or `video`), `duration_seconds`, `subject`, `action`, `scene`, `camera`, `visual_style`, `palette` and `continuity_anchor`. Optional `preserve` and `avoid` arrays are compiled into separate positive and negative sections.
+Required fields: `schema`, `project`, `target` (`gif` or `video`), `duration_seconds`, `aspect_ratio`, `subject`, `action`, `scene`, `camera`, `visual_style`, `palette`, `continuity_anchor`, `preserve` and `avoid`.
 
 Example:
 
@@ -43,36 +35,54 @@ Example:
   "target": "gif",
   "duration_seconds": 3,
   "aspect_ratio": "1:1",
-  "subject": "A minimal geometric DIND mark",
-  "action": "three panels align, settle, and return to their starting position",
-  "scene": "a clean dark studio with generous negative space",
+  "subject": "A geometric product mark",
+  "action": "three panels align and return to their starting position",
+  "scene": "a clean dark studio",
   "camera": "locked frontal camera",
-  "visual_style": "precise motion-design, crisp edges, restrained glow",
+  "visual_style": "precise motion design",
   "palette": "black, white and signal yellow",
-  "continuity_anchor": "same mark geometry, spacing, stroke weight and background",
-  "preserve": ["no geometry warping", "smooth easing", "readable silhouette"],
-  "avoid": ["unrequested text", "watermarks", "extra logos", "flicker"]
+  "continuity_anchor": "same geometry, spacing and background",
+  "preserve": ["same mark geometry", "smooth easing"],
+  "avoid": ["unrequested text", "watermarks"]
 }
 ```
 
 ## Frame bundle contract
 
-The manifest schema is `config/chatgpt-motion-bundle.v1.schema.json`. A minimal manifest contains a project ID, sequence ID, rational FPS, canvas dimensions, loop flag and an ordered array of frames. Every frame has an integer index, a relative image path and a lowercase SHA-256 digest.
+The canonical bundle schema is `config/chatgpt-motion-bundle.v1.schema.json`. The Reaper-native validator requires the exact fields:
 
-The validator fails closed on an unknown schema, missing files, absolute paths, parent-directory traversal, symlink escapes, unsupported extensions, unordered/non-contiguous indices, invalid dimensions/rates or mismatched hashes. A valid manifest proves package integrity only; it does not prove visual quality, temporal coherence, ownership rights or model provenance.
+- `schema`, `project_id`, `sequence_id`
+- `fps_num`, `fps_den` (rational FPS; do not round fractional rates)
+- `width`, `height`, `loop`
+- `frames` — ordered entries with `index`, relative `path` and a 64-character SHA-256 field
+
+Frame indices must be zero-based, contiguous and ordered. Paths are project-relative and may not contain parent traversal. Each frame must be PNG, JPG, JPEG or WebP. The Reaper layer checks manifest shape and digest representation; the native host must calculate and compare each actual file hash before encoding. A user-supplied hash string alone is not integrity proof.
+
+## Export capability and state model
+
+The Reaper plan requires all of these trusted host capabilities:
+
+- `filesystem.read`
+- `filesystem.write`
+- `filesystem.sha256`
+- `media.frame.read`
+- `media.encode`
+- `media.encode.gif` for GIF or `media.encode.mp4` for MP4
+
+The corresponding capabilities are added to the DIND host catalogue. Their presence in the catalogue does not mean a provider implements them. A provider that does not advertise every required capability remains `BLOCKED`. A plan never starts dispatch: `plan_only=true` and `dispatch_started=false`. The host must return a matching completed response, output path, byte length, frame count and output SHA-256 before DIND accepts the export.
 
 ## Production quality gates
 
-- **Identity:** faces, body proportions, costume, typography and marks remain stable.
-- **Temporal coherence:** no accidental morphs, flicker, duplicated limbs, abrupt lighting changes or unexplained background movement.
-- **Motion:** anticipation, key pose, follow-through and settle are legible; camera movement has an intentional path.
+- **Identity:** faces, proportions, costume, typography and product marks remain stable.
+- **Temporal coherence:** no accidental morphs, flicker, duplicated details, lighting drift or unexplained background movement.
+- **Motion:** anticipation, key pose, follow-through and settle are legible; camera movement has a declared path.
 - **Loop:** first/last pose and motion phase connect without a visible seam.
-- **Technical:** all frames use the declared canvas; frame order and hashes verify; FPS is rational rather than rounded.
+- **Technical:** exact canvas, rational FPS, contiguous frame order, safe paths and verified hashes.
 - **Editorial:** no invented interface states, benchmark values, engine features or unsupported product claims.
-- **Provenance:** retain the source prompt, references, generation notes, timestamps and output hashes in the project record.
+- **Provenance:** retain the source prompt, approved references, generation notes, output hashes and human review.
 
-## Boundaries and security
+## Security and non-claims
 
-The tool does not call ChatGPT, store credentials, upload references, train models or run inference. It does not install or download model weights. Generated files are untrusted inputs: keep paths inside the bundle, review content before publishing and do not place secrets or private source media in prompt text. The helper uses argument arrays rather than a shell for FFmpeg execution.
+The bridge does not call ChatGPT, store credentials, upload references, train models, execute inference or perform media encoding itself. It uses the Reaper-native filesystem facade only to save a locally compiled prompt. Media hashing and encoding remain explicit native host capabilities.
 
-A `PASS` from the validator means the manifest and referenced bytes satisfy the local checks. It is not a claim that ChatGPT successfully generated or exported a GIF/video, or that DIND has rendered a final master.
+A valid Reaper brief or frame bundle is not proof of visual quality, temporal consistency, licensing or authorship. `READY_TO_SUBMIT` is an admitted request plan, not a completed render. Only a matching, verified host result can be accepted as an exported GIF or MP4.
