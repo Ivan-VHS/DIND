@@ -3,6 +3,7 @@ import "../core/contracts.rpr" as core
 import "../domain/project.rpr" as project
 import "../timeline/timeline.rpr" as timeline
 import "compositor.rpr" as compositor
+import "../quality/noir_render.rpr" as noir
 
 export make DIND_RENDER_PROFILE_SCHEMA := "dind.render-profile.v1"
 
@@ -132,4 +133,30 @@ export craft dind_render_execution_result(plan, host_result) {
         yield ["ERR", "DIND-RND-018", "completed render must identify its output artifact"]
     }
     yield ["OK", host_result]
+}
+
+
+# Compose the existing DIND render plan with Reaper's shared Noir rendering contract.
+# This adds admission metadata only; it does not execute a GPU command or render a frame.
+export craft dind_render_plan_with_noir(project_document, clips, track_count, nodes, edges,
+                                        render_profile, granted_capabilities,
+                                        noir_profile, hdr_metadata, telemetry, provider) {
+    make base_plan := dind_render_plan(
+        project_document, clips, track_count, nodes, edges,
+        render_profile, granted_capabilities
+    )
+    when base_plan[0] != "READY_TO_SUBMIT" { yield base_plan }
+    make noir_envelope := noir["dind_noir_render_envelope"](
+        noir_profile, hdr_metadata, telemetry, provider
+    )
+    when noir_envelope[0] != "ADMITTED" {
+        yield ["BLOCKED", noir_envelope, base_plan[2]]
+    }
+    yield ["READY_TO_SUBMIT", [], {
+        "schema": "dind.render-plan.noir.v1",
+        "base_plan": base_plan[2],
+        "noir": noir_envelope[1],
+        "state": "plan-only",
+        "render_started": false
+    }]
 }
