@@ -16,6 +16,7 @@ class AnimationWorkspaceAccessibilityTests(unittest.TestCase):
     def test_generated_action_buttons_meet_target_size(self) -> None:
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn("button->setMinimumHeight(44);", source)
+        self.assertNotIn("button->setMinimumHeight(42);", source)
         self.assertNotIn("button->setMinimumHeight(34);", source)
 
 
