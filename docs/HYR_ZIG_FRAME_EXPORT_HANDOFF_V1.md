@@ -16,3 +16,9 @@ HYR emits canonical draw commands and can render CPU ARGB8888 reference frames. 
 ## Python exclusion
 
 The HopeYouRise export profile excludes Python scripts and Python-only runtime artifacts. DIND retains its own declared tools and workflows; no unrelated source files are deleted.
+
+## Runtime expansion events
+
+HYR's tick-based animation and combat events may be projected into the DIND timeline as ordered immutable event records. Preserve source tick, clip/frame ID, entity generation and sequence. Camera shake and particle draw output belong to the presentation lane; they must not rewrite the authoritative animation clock or the combat result.
+
+DIND remains the owner of storyboard, keyframe authoring, exposure, timeline editing and media assembly. A C17 animation event is not a rendered frame until the media/render provider supplies a frame receipt.
