@@ -83,6 +83,8 @@ jobs:
         run: cmake --build build --config Release --parallel 2
       - name: Run native project-model and animation-core tests
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+      - name: Verify animation workspace accessibility contract
+        run: python -m unittest discover -s tests -p 'test_animation_workspace_accessibility.py' -v
       - name: Verify supported host platform
         shell: python
         run: |
