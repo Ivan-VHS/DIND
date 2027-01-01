@@ -93,6 +93,7 @@ export craft dind_chatgpt_motion_bundle_valid(bundle) {
         when kind(frame) != "map" or size(frame) != 3 { yield false }
         when not core["dind_integer"](frame.index, expected_index, expected_index) { yield false }
         when not core["dind_relative_path"](frame.path, 4096) { yield false }
+        when not (ends_with(frame.path, ".png") or ends_with(frame.path, ".jpg") or ends_with(frame.path, ".jpeg") or ends_with(frame.path, ".webp")) { yield false }
         when not core["dind_text"](frame.sha256, 64) or size(frame.sha256) != 64 { yield false }
         change expected_index := expected_index + 1
     }
