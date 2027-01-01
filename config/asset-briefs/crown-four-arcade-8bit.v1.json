@@ -1,0 +1,137 @@
+{
+  "schema": "dind.crown-four-sprite-pack.v1",
+  "project_id": "crown-four",
+  "source": {
+    "repository": "Ivan-VHS/DAK",
+    "branch": "feat/illidia-crown-four-2027-01",
+    "generated_assets_only": true
+  },
+  "style": "strict-8bit-pixel-art",
+  "canvas": {
+    "width": 320,
+    "height": 200,
+    "integer_scale_only": true,
+    "interpolation": "nearest-neighbor",
+    "antialiasing": false
+  },
+  "palette": [
+    "#08090D",
+    "#A62534",
+    "#511621",
+    "#F2E8CC",
+    "#FFD400",
+    "#1F706F",
+    "#26243F",
+    "#F0AE2B"
+  ],
+  "board": {
+    "width": 5,
+    "height": 5,
+    "tile_pixels": 16,
+    "piece_kinds": [
+      "king",
+      "tower"
+    ]
+  },
+  "characters": [
+    {
+      "id": "kairo",
+      "role": "player",
+      "sprite_canvas": {
+        "width": 32,
+        "height": 48
+      },
+      "poses": [
+        "idle",
+        "thinking",
+        "victory",
+        "defeat"
+      ],
+      "description": "New synthetic sprite with short asymmetric indigo crop, amber fringe, geometric visor and teal/charcoal jacket; no photo resemblance or personal markers."
+    },
+    {
+      "id": "madara",
+      "role": "opponent",
+      "sprite_canvas": {
+        "width": 32,
+        "height": 48
+      },
+      "poses": [
+        "idle",
+        "thinking",
+        "check",
+        "defeat"
+      ],
+      "description": "Compact red-armored anime rival sprite with spiked dark hair; stylized original pixel rendition."
+    }
+  ],
+  "privacy": {
+    "photographic_source_allowed": false,
+    "person_likeness_allowed": false,
+    "personal_metadata_allowed": false,
+    "exif_policy": "strip-all"
+  },
+  "export": {
+    "image_format": "png",
+    "metadata_format": "json",
+    "alpha": true,
+    "palette_limit": 16,
+    "asset_manifest_required": true
+  },
+  "requested_assets": [
+    {
+      "asset_id": "kairo-sprite",
+      "dimensions": [
+        32,
+        48
+      ],
+      "frames": 4
+    },
+    {
+      "asset_id": "madara-sprite",
+      "dimensions": [
+        32,
+        48
+      ],
+      "frames": 4
+    },
+    {
+      "asset_id": "board-tiles",
+      "dimensions": [
+        16,
+        16
+      ],
+      "frames": 1
+    },
+    {
+      "asset_id": "king-tower-glyphs",
+      "dimensions": [
+        16,
+        16
+      ],
+      "frames": 2
+    },
+    {
+      "asset_id": "arcade-victory-panel",
+      "dimensions": [
+        240,
+        64
+      ],
+      "frames": 1
+    },
+    {
+      "asset_id": "illidia-game-icon",
+      "dimensions": [
+        32,
+        32
+      ],
+      "frames": 1
+    }
+  ],
+  "provenance": {
+    "generator": "DIND ImageForge",
+    "generator_version": "v1-contract",
+    "seed_policy": "store-seed-if-generation-is-seeded",
+    "hashes_required": true
+  }
+}
