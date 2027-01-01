@@ -102,6 +102,14 @@ int main(int argc, char** argv)
     assert(!dind::ProjectDocument::load(malformedPath, &unchanged, &error));
     assert(unchanged.name == previousName);
 
+    malformedClip.insert(QStringLiteral("positionMs"), 9007199254740992.0);
+    QFile impreciseFile(malformedPath);
+    assert(impreciseFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    impreciseFile.write(QJsonDocument(malformedRoot).toJson());
+    impreciseFile.close();
+    assert(!dind::ProjectDocument::load(malformedPath, &unchanged, &error));
+    assert(unchanged.name == previousName);
+
     std::cout << "DIND_PROJECT_MODEL:PASS\n";
     return 0;
 }
