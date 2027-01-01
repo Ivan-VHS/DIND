@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "task_id": "2027-01-01-portfolio-roadmap-auto-realization",
+  "repository": "Ivan-VHS/DIND",
+  "contribution": "Define a production roadmap for brief manifests, dependency graphs, typed media jobs, authorized provider execution, output QC, provenance and delivery receipts.",
+  "deliverables": [
+    "docs/PORTFOLIO_ROADMAP_2027.md",
+    ".portfolio/task.json"
+  ],
+  "evidence": "Roadmap committed on feat/portfolio-roadmap-auto-realization-2027-01-01 at c99d32df068727ab43c5a71ef933ae60bb9c3fa39ae7630e7e6c60a8ad62d1b1. The task record is part of the same branch; local CI and remote main/global portfolio verification remain pending.",
+  "status": "implemented"
+}
