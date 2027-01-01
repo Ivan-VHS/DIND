@@ -71,4 +71,4 @@ python -m reaper DIND.rpr
 
 ## Керівник проєкту
 
-[ Ivan-VHS ](https://github.com/Ivan-VHS) · [Участь у розробці](CONTRIBUTING.md) · [Ліцензія](LICENSE)
+[ Ivan-VHS ](https://github.com/Ivan-VHS) · [Участь у розробці](CONTRIBUTING.md)
