@@ -71,4 +71,4 @@ Planning and orchestration are separate from provider execution, imported media 
 
 ## Maintainer
 
-[ Ivan-VHS ](https://github.com/Ivan-VHS) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
+[ Ivan-VHS ](https://github.com/Ivan-VHS) · [Contributing](CONTRIBUTING.md)
