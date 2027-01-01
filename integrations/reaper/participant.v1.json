@@ -1,0 +1,51 @@
+{
+  "schema": "ivan-vhs.reaper-participant.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/DIND",
+  "repository_id": "dind",
+  "coordinator": "Ivan-VHS/Reaper",
+  "coordinator_entrypoint": "reaper/portfolio_gateway.rpr",
+  "portfolio_registry": "ecosystem/portfolio.v1.json",
+  "protocol": "ivan-vhs.reaper-peer.v1",
+  "adapter_entrypoint": "integrations/reaper/adapter.rpr",
+  "conformance_entrypoint": "integrations/reaper/tests/adapter_conformance.rpr",
+  "role": "Video and animation production planning, shot graphs and delivery manifests",
+  "domain_authority": "This repository remains the authoritative owner of its domain implementation and data.",
+  "state": "contract-only",
+  "discovery_mode": "metadata-only",
+  "execution_enabled": false,
+  "default_effects": "deny",
+  "capabilities": [
+    {
+      "operation": "video.project.plan",
+      "summary": "Convert a brief into typed project, scene and shot plans.",
+      "provider": "rpr-production",
+      "required_effects": []
+    },
+    {
+      "operation": "video.shot.validate",
+      "summary": "Validate shot, timeline and asset dependency contracts.",
+      "provider": "rpr-production",
+      "required_effects": [
+        "filesystem.read"
+      ]
+    },
+    {
+      "operation": "video.render.plan",
+      "summary": "Build a bounded render/provider execution plan.",
+      "provider": "rpr-production",
+      "required_effects": [
+        "filesystem.read"
+      ]
+    },
+    {
+      "operation": "video.delivery.audit",
+      "summary": "Verify delivery manifests and quality-control evidence.",
+      "provider": "rpr-production",
+      "required_effects": [
+        "filesystem.read",
+        "artifact.write"
+      ]
+    }
+  ]
+}
