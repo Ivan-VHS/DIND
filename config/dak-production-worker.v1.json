@@ -1,0 +1,19 @@
+{
+  "schema": "dind.dak-production-worker.v1",
+  "worker": "typed-production-job-validator",
+  "payload_target": "wasm32-wasip1",
+  "input_contract": [
+    "project_id",
+    "scene_id",
+    "shot_id",
+    "job_id",
+    "dependency_ids"
+  ],
+  "output_contract": [
+    "job_receipt",
+    "validation_diagnostics",
+    "render_profile_id"
+  ],
+  "filesystem": "explicit preopened project and output directories",
+  "network": false
+}
