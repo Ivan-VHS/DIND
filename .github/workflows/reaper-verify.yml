@@ -23,10 +23,8 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Set up Python for the Reaper reference toolchain
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Restore SHA-1 Git object format for toolchain checkout
         run: git config --global init.defaultObjectFormat sha1

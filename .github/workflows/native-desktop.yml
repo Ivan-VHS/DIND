@@ -6,7 +6,7 @@ on:
       - "CMakeLists.txt"
       - "native/**"
       - "native_gui/**"
-      - "tools/build_native_animation.py"
+      - "tools/build_native_animation.rpr"
       - ".github/workflows/native-desktop.yml"
   push:
     branches: [main]
@@ -14,7 +14,7 @@ on:
       - "CMakeLists.txt"
       - "native/**"
       - "native_gui/**"
-      - "tools/build_native_animation.py"
+      - "tools/build_native_animation.rpr"
       - ".github/workflows/native-desktop.yml"
   workflow_dispatch:
 
@@ -48,9 +48,8 @@ jobs:
             qt_arch: clang_64
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install Linux native build tools
         if: runner.os == 'Linux'
         run: |
@@ -84,7 +83,7 @@ jobs:
       - name: Run native project-model and animation-core tests
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
       - name: Verify animation workspace accessibility contract
-        run: python -m unittest discover -s tests -p 'test_animation_workspace_accessibility.py' -v
+        run: python -m unittest discover -s tests -p 'test_animation_workspace_accessibility.rpr' -v
       - name: Verify supported host platform
         shell: python
         run: |

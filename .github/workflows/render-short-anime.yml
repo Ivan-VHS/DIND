@@ -53,14 +53,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python tools/assemble_source_bundle.py --extract
+          reaper-c tools/assemble_source_bundle.rpr --extract
           python -m unittest tests.test_dind_host_adapter -v
 
       - name: Compile production dispatch (dry-run only)
         shell: bash
         run: |
           set -euo pipefail
-          python tools/dind_host_adapter.py \
+          reaper-c tools/dind_host_adapter.rpr \
             --config "$DIND_HOST_CONFIG" \
             --source examples/short_anime.rpr \
             --dry-run
@@ -70,7 +70,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python tools/dind_host_adapter.py \
+          reaper-c tools/dind_host_adapter.rpr \
             --config "$DIND_HOST_CONFIG" \
             --source examples/short_anime.rpr \
             --approve

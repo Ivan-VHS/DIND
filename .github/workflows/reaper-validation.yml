@@ -37,12 +37,8 @@ jobs:
           ref: main
           path: Reaper
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: Reaper/pyproject.toml
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Install Reaper reference runtime
         run: python -m pip install --upgrade pip && python -m pip install -e ./Reaper

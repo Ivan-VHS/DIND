@@ -22,15 +22,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       
       - name: Validate runtime manifest
-        run: python polyglot/runtime/fabric.py validate
+        run: reaper-c polyglot/runtime/fabric.rpr validate
       - name: Exercise concurrent process supervision
-        run: python polyglot/runtime/fabric.py self-test
+        run: reaper-c polyglot/runtime/fabric.rpr self-test
       - name: Report available language runtimes
-        run: python polyglot/runtime/fabric.py doctor
+        run: reaper-c polyglot/runtime/fabric.rpr doctor
       - name: Run configured checks concurrently
-        run: python polyglot/runtime/fabric.py check
+        run: reaper-c polyglot/runtime/fabric.rpr check

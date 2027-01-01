@@ -53,7 +53,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          python tools/assemble_source_bundle.py --extract
+          reaper-c tools/assemble_source_bundle.rpr --extract
           if ($LASTEXITCODE -ne 0) { throw "Host adapter source bundle installation failed" }
           python -m unittest tests.test_dind_host_adapter -v
           if ($LASTEXITCODE -ne 0) { throw "Host adapter tests failed" }
@@ -62,7 +62,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          python tools/dind_host_adapter.py --config "$env:DIND_HOST_CONFIG" --source examples/short_anime.rpr --dry-run
+          reaper-c tools/dind_host_adapter.rpr --config "$env:DIND_HOST_CONFIG" --source examples/short_anime.rpr --dry-run
           if ($LASTEXITCODE -ne 0) { throw "DIND dry-run failed" }
 
       - name: Run local ComfyUI generation and assemble MP4
@@ -70,7 +70,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          python tools/dind_host_adapter.py --config "$env:DIND_HOST_CONFIG" --source examples/short_anime.rpr --approve
+          reaper-c tools/dind_host_adapter.rpr --config "$env:DIND_HOST_CONFIG" --source examples/short_anime.rpr --approve
           if ($LASTEXITCODE -ne 0) { throw "DIND host render failed" }
 
       - name: Export MP3 sidecar from the VentuSample master WAV

@@ -16,10 +16,8 @@ jobs:
     steps:
       - name: Checkout DIND
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Python for the Reaper reference runtime
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install canonical Reaper runtime
         run: python -m pip install "git+https://github.com/Ivan-VHS/Reaper.git"
       - name: Check DIND Reaper entry points

@@ -31,18 +31,16 @@ jobs:
             echo "::error::Checked out $actual, expected $EXPECTED_HEAD_SHA"
             exit 1
           }
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Reassemble and install host adapter sources
-        run: python tools/assemble_source_bundle.py --extract
+        run: reaper-c tools/assemble_source_bundle.rpr --extract
       - name: Compile Python tools
         run: python -m compileall -q tools tests
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Validate contracts and integration inventory
-        run: python tools/validate.py
+        run: reaper-c tools/validate.rpr
 
   reaper-syntax:
     name: Reaper source and delivery profile checks
@@ -75,10 +73,8 @@ jobs:
           ref: 275f7cd3a3dfdf5fb7cc1ce14944839d20e1ed3b
           path: .reaper-runtime
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install Reaper runtime
         working-directory: DIND
         run: |

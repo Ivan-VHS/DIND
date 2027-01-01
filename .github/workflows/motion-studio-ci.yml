@@ -4,13 +4,13 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "motion-studio/**"
-      - "tools/restore_motion_studio.py"
+      - "tools/restore_motion_studio.rpr"
       - "docs/MOTION_STUDIO_INTEGRATION.md"
       - ".github/workflows/motion-studio-ci.yml"
   pull_request:
     paths:
       - "motion-studio/**"
-      - "tools/restore_motion_studio.py"
+      - "tools/restore_motion_studio.rpr"
       - "docs/MOTION_STUDIO_INTEGRATION.md"
       - ".github/workflows/motion-studio-ci.yml"
   workflow_dispatch:
@@ -21,11 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Restore and verify pinned source archive
-        run: python tools/restore_motion_studio.py
+        run: reaper-c tools/restore_motion_studio.rpr
       - name: Install test dependencies
         working-directory: motion-studio/source/dind-motion-studio
         run: python -m pip install -e ".[test]"
