@@ -80,7 +80,8 @@ make provider := {
         "filesystem.write",
         "media.frame.read",
         "media.encode",
-        "media.encode.gif"
+        "media.encode.gif",
+        "media.encode.mp4"
     ],
     "limits": {}
 }
@@ -150,6 +151,14 @@ change stale_motion_provider["generation"] := 2
 make motion_stale := motion["dind_chatgpt_motion_host_request"](ready[2], stale_motion_provider, true)
 assert(motion_stale[0] == "DENY",
        "media export must reject a changed provider generation")
+make mp4_ready := motion["dind_chatgpt_motion_export_plan"](
+    bundle, "mp4", "exports/ident.mp4", provider, true
+)
+assert(mp4_ready[0] == "READY_TO_SUBMIT",
+       "MP4 export must be admitted when its codec capability is present")
+make mp4_action := motion["dind_chatgpt_motion_host_request"](mp4_ready[2], provider, true)
+assert(mp4_action[0] == "OK",
+       "MP4 export must produce a host request after confirmation")
 
 make response := {
     "schema": "dind.host-response.v1",
