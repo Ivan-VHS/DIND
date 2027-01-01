@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ivanhvs.dev/schemas/hyr-replay-shot-handoff.v1.schema.json",
+  "title": "HYR Replay Shot Handoff v1",
+  "description": "Presentation-only mapping from validated simulation ticks to a media frame range. This does not alter simulation state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "replay_sha256",
+    "game_revision",
+    "tick_rate_hz",
+    "frame_rate",
+    "range",
+    "output"
+  ],
+  "properties": {
+    "schema": {
+      "const": "hyr.replay-shot-handoff/v1"
+    },
+    "replay_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "game_revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "tick_rate_hz": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "frame_rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "properties": {
+        "numerator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240000
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1001
+        }
+      }
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_tick",
+        "end_tick",
+        "first_output_frame"
+      ],
+      "properties": {
+        "start_tick": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_tick": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_output_frame": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "pixel_format",
+        "color_transform"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "pixel_format": {
+          "enum": [
+            "ARGB8888",
+            "RGBA8",
+            "BGRA8"
+          ]
+        },
+        "color_transform": {
+          "enum": [
+            "none",
+            "display-only-grade"
+          ]
+        },
+        "output_uri": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
