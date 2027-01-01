@@ -1,0 +1,172 @@
+{
+  "schema": "reaper.portfolio-peer-bridge.v1",
+  "version": "1.0.0",
+  "peer": {
+    "id": "dind",
+    "repository": "Ivan-VHS/DIND",
+    "role": "Reaper-native video, animation and cinematic production planning and delivery workflow.",
+    "language_surfaces": [
+      "Reaper .rpr canonical application language",
+      "media provider adapters"
+    ]
+  },
+  "reaper": {
+    "repository": "Ivan-VHS/Reaper",
+    "entrypoint_header": "include/reaper/ecosystem_provider.h",
+    "entrypoint_symbol": "rpr_ecosystem_invoke",
+    "capability_dispatch_symbol": "rpr_ecosystem_invoke_capability",
+    "abi_version": 1,
+    "module_host_header": "include/reaper/ecosystem_module_host.h",
+    "module_load_symbol": "rpr_ecosystem_provider_module_load_v1",
+    "module_release_symbol": "rpr_ecosystem_module_host_release_v1",
+    "module_integrity": "absolute module path plus SHA-256 pin; pin is not publisher authentication or sandboxing",
+    "initializer_signature": "ReaperEcosystemStatus(void *host_context, ReaperEcosystemProviderDescriptorV1 *out_descriptor)"
+  },
+  "provider": {
+    "primary_capability": "dind.production",
+    "registration_symbol_required": "rpr_dind_provider_v1",
+    "registration": "explicit-startup-after-hash-and-owner-validation",
+    "status": "contract-only",
+    "runtime_registered": false,
+    "exports": [
+      {
+        "id": "production.brief.compile",
+        "summary": "Convert a brief into a typed project/scene/shot plan.",
+        "maturity": "contract-to-implement"
+      },
+      {
+        "id": "production.shot_plan.validate",
+        "summary": "Validate storyboard and shot dependencies.",
+        "maturity": "contract-to-implement"
+      },
+      {
+        "id": "production.job_graph.plan",
+        "summary": "Produce a deterministic media job graph without running providers.",
+        "maturity": "contract-to-implement"
+      },
+      {
+        "id": "production.qc.normalize",
+        "summary": "Normalize provider receipts, artifact and quality-control evidence.",
+        "maturity": "contract-to-implement"
+      }
+    ],
+    "allowed_effects": [
+      "filesystem.read"
+    ],
+    "module_initializer": "rpr_dind_provider_v1",
+    "sdk_header": "include/reaper/ecosystem_provider.h",
+    "required_owner_check": true,
+    "required_capability_ownership": true
+  },
+  "imports_through_reaper": [
+    {
+      "dependency": "Reaper typed execution/result contracts and provider ABI",
+      "route": "Reaper provider registry",
+      "availability": "requires-provider-registration"
+    },
+    {
+      "dependency": "Noi local media/look records",
+      "route": "Reaper provider registry",
+      "availability": "requires-provider-registration"
+    },
+    {
+      "dependency": "authorized native media/render providers",
+      "route": "Reaper provider registry",
+      "availability": "requires-provider-registration"
+    }
+  ],
+  "peer_routes": [
+    {
+      "repository_id": "pytyliki",
+      "capability": "pytyliki.profile",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "oplague",
+      "capability": "oplague.inspect",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "ventusample",
+      "capability": "ventusample.audio",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "dak",
+      "capability": "dak.system",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "kaskad",
+      "capability": "kaskad.research",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "sam",
+      "capability": "sam.delivery",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "kungen",
+      "capability": "kungen.knowledge",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "potreby",
+      "capability": "potreby.game",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "noi",
+      "capability": "noi.media",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "builder-upt",
+      "capability": "builder.build",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "hope-you-rise",
+      "capability": "hope-you-rise.engine",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    }
+  ],
+  "ownership_boundary": "DIND owns production-plan semantics and job acceptance. Actual rendering and external provider dispatch remain behind separately authorized host adapters.",
+  "security": {
+    "default_effect_grants": [],
+    "effects_are_per_invocation": true,
+    "unregistered_provider": "deny",
+    "unknown_abi": "deny",
+    "native_provider_isolation": "in-process trusted code; this ABI is not a sandbox"
+  },
+  "promotion_gates": [
+    "implement the exported provider callback against Reaper ABI v1",
+    "add owner-side positive, negative and malformed-input tests",
+    "enforce declared effects and bounded request/response sizes",
+    "verify target ABI and deterministic behavior",
+    "pass pair-level Reaper-to-provider runtime CI before setting maturity to verified"
+  ]
+}
