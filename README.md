@@ -1,16 +1,10 @@
 <!-- DIND README · English · top-tier repository identity v1 -->
+<!-- DIND / editorial README identity 2027 -->
 <div align="center">
-<img src="config/DIND_PRODUCTION_FLOW.svg" alt="DIND production planning and delivery flow" width="100%" />
-
-# DIND — Reaper-Native Video & Animation Production Studio
-
-**Turn a creative brief into a structured, reviewable production plan.**
-
-[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
-
-<img src="https://img.shields.io/badge/Workflow-Brief%20to%20production-171717?style=for-the-badge" alt="Brief to production workflow" />
-<img src="https://img.shields.io/badge/Source-Reaper%20.rpr-d4af37?style=for-the-badge" alt="Reaper source" />
-<img src="https://img.shields.io/badge/Planning-Typed%20job%20manifests-171717?style=for-the-badge" alt="Typed job manifests" />
+<img src="docs/brand/readme-cover-2027.svg" alt="DIND editorial identity cover" width="100%" />
+<h1>DIND — Reaper-Native Video &amp; Animation Production Studio</h1>
+<p><strong>Turn a creative brief into a structured, reviewable production plan.</strong></p>
+<p><a href="README.md">English</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a></p>
 </div>
 
 ## Overview
@@ -75,3 +69,11 @@ Contributions should preserve the distinction between validated plans and comple
 ---
 
 <sub>Maintained by [Ivan-VHS](https://github.com/Ivan-VHS). A valid production plan is not represented as a completed render.</sub>
+
+## Visual identity and evidence
+
+The cover is an editorial identity asset, not a captured production application. Storyboards, shot maps and pipeline diagrams are explanatory planning material. A genuine Studio capture must identify the application build, commit, media-provider version, scene or project fixture and capture environment. A validated job graph is not a rendered film, a completed animation or a passed quality-control review.
+
+---
+
+> 意在先，制有序。
