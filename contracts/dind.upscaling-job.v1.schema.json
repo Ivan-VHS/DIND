@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/DIND/blob/main/contracts/dind.upscaling-job.v1.schema.json",
+  "title": "DIND Upscaling Job v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "job_id",
+    "input",
+    "output",
+    "scale_factor",
+    "method",
+    "backend",
+    "resource_budget",
+    "safety"
+  ],
+  "properties": {
+    "schema": { "const": "dind.upscaling_job.v1" },
+    "job_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "kind"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "kind": {
+          "enum": ["image", "video_frame", "storyboard_plate", "compositing_plate", "sprite_atlas"]
+        },
+        "width": { "type": "integer", "minimum": 1, "maximum": 32768 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 32768 },
+        "frame_index": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "format"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "format": { "enum": ["png", "webp", "tiff", "exr"] },
+        "width": { "type": "integer", "minimum": 1, "maximum": 32768 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 32768 }
+      }
+    },
+    "scale_factor": { "type": "number", "exclusiveMinimum": 1.0, "maximum": 4.0 },
+    "method": {
+      "enum": ["nearest", "bilinear", "bicubic", "mitchell", "lanczos3", "ai_super_resolution"]
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "fallback"],
+      "properties": {
+        "kind": { "enum": ["cpu", "ai_provider"] },
+        "provider": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "protocol": { "type": "string", "const": "dind.upscale-provider.v1" },
+        "required_capability": {
+          "enum": ["super_resolution.image.v1", "super_resolution.video_frame.v1"]
+        },
+        "fallback": { "enum": ["cpu_lanczos", "fail_closed"] },
+        "real_time_required": { "type": "boolean", "default": false }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "ai_provider" } }, "required": ["kind"] },
+          "then": { "required": ["provider", "protocol", "required_capability"] }
+        }
+      ]
+    },
+    "resource_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_output_pixels", "max_memory_bytes", "timeout_ms"],
+      "properties": {
+        "max_output_pixels": { "type": "integer", "minimum": 1, "maximum": 100000000 },
+        "max_memory_bytes": { "type": "integer", "minimum": 1048576, "maximum": 4294967296 },
+        "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 3600000 }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preserve_aspect_ratio", "preserve_alpha", "no_in_place_overwrite", "require_provider_evidence"],
+      "properties": {
+        "preserve_aspect_ratio": { "type": "boolean" },
+        "preserve_alpha": { "type": "boolean" },
+        "no_in_place_overwrite": { "const": true },
+        "require_provider_evidence": { "type": "boolean" }
+      }
+    }
+  }
+}
