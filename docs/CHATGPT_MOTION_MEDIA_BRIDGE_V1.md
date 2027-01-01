@@ -14,7 +14,8 @@ This bridge does not claim private ChatGPT API access. It never reports generati
 2. Validate the brief and compile the prompt through the public DIND AI Video facade:
    - `validate_chatgpt_motion_brief(brief)`
    - `build_chatgpt_motion_prompt(brief)`
-   - `save_chatgpt_motion_prompt(brief, "motion/chatgpt-prompt.md")`
+   - `prepare_chatgpt_motion_prompt_save(brief, request_id, "motion/chatgpt-prompt.md", provider, confirmed)`
+   - `build_chatgpt_motion_prompt_save_request(plan)`
 3. Copy the generated prompt into ChatGPT and attach only authorized references. Ask for one coherent motion, stable scene geometry, stable identity and exact timing.
 4. For GIF output, request an actual animated GIF or a uniform sprite sheet with equal-sized cells and no gutters, borders, labels or numbers. For a video, request the actual clip or a numbered frame sequence. When ChatGPT returns a sprite sheet, split it into individual frame files before building the manifest.
 5. Save frames under the project media directory. Use zero-based contiguous indices and PNG/JPG/JPEG/WebP files.
@@ -56,7 +57,7 @@ The canonical bundle schema is `config/chatgpt-motion-bundle.v1.schema.json`. Th
 - `width`, `height`, `loop`
 - `frames` — ordered entries with `index`, relative `path` and a 64-character SHA-256 field
 
-Frame indices must be zero-based, contiguous and ordered. Paths are project-relative and may not contain parent traversal. Each frame must be PNG, JPG, JPEG or WebP. The Reaper layer checks manifest shape and digest representation; the native host must calculate and compare each actual file hash before encoding. A user-supplied hash string alone is not integrity proof.
+Frame indices must be zero-based, contiguous and ordered. Paths are project-relative and may not contain parent traversal. Each frame must be PNG, JPG, JPEG or WebP. The Reaper layer checks manifest shape and digest representation; the native host must calculate and compare each actual file hash before encoding. A user-supplied hash string alone is not integrity proof. Prompt file saving is also a host action and requires `filesystem.write` plus explicit confirmation; Reaper does not bypass the host boundary.
 
 ## Export capability and state model
 
@@ -83,6 +84,6 @@ The corresponding capabilities are added to the DIND host catalogue. Their prese
 
 ## Security and non-claims
 
-The bridge does not call ChatGPT, store credentials, upload references, train models, execute inference or perform media encoding itself. It uses the Reaper-native filesystem facade only to save a locally compiled prompt. Media hashing and encoding remain explicit native host capabilities.
+The bridge does not call ChatGPT, store credentials, upload references, train models, execute inference or perform media encoding itself. Prompt file writes are represented as explicit host requests; Reaper does not write around the host boundary. Media hashing and encoding remain explicit native host capabilities.
 
 A valid Reaper brief or frame bundle is not proof of visual quality, temporal consistency, licensing or authorship. `READY_TO_SUBMIT` is an admitted request plan, not a completed render. Only a matching, verified host result can be accepted as an exported GIF or MP4.
