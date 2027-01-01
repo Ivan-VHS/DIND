@@ -13,7 +13,7 @@ export craft rift_timeline_event_valid(event) {
          not rift_timeline_integer_between(event[1], 1, 9007199254740991) or
          not rift_timeline_integer_between(event[2], 0, 9007199254740991) or
          not contains(["orbit-ease", "phase-flash", "parry-freeze", "overheat-burst", "victory-finale"], event[3]) or
-         not rift_timeline_integer_between(event[4], event[2], event[2] + 9007199254740991) or
+         not rift_timeline_integer_between(event[4], 0, 9007199254740991) or event[4] < event[2] or
          not rift_timeline_integer_between(event[5], 1, 120) or
          not contains(["linear", "ease-out", "ease-in-out", "hold"], event[6]) {
         yield false
