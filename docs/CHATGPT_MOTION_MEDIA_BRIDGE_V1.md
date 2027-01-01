@@ -61,7 +61,7 @@ Frame indices must be zero-based, contiguous and ordered. Paths are project-rela
 
 ## Export capability and state model
 
-The Reaper plan requires all of these trusted host capabilities:
+Both prompt-save and export plans bind the exact provider ID and provider generation observed during admission. Immediately before creating a host request, the adapter validates the provider record again, confirms that the ID and generation have not changed, and re-evaluates the complete capability set. The user must explicitly confirm both planning and submission. A stale host generation, missing capability or absent confirmation fails closed.\n\nThe Reaper plan requires all of these trusted host capabilities:
 
 - `filesystem.read`
 - `filesystem.write`
@@ -86,4 +86,4 @@ The corresponding capabilities are added to the DIND host catalogue. Their prese
 
 The bridge does not call ChatGPT, store credentials, upload references, train models, execute inference or perform media encoding itself. Prompt file writes are represented as explicit host requests; Reaper does not write around the host boundary. Media hashing and encoding remain explicit native host capabilities.
 
-A valid Reaper brief or frame bundle is not proof of visual quality, temporal consistency, licensing or authorship. `READY_TO_SUBMIT` is an admitted request plan, not a completed render. Only a matching, verified host result can be accepted as an exported GIF or MP4.
+A valid Reaper brief or frame bundle is not proof of visual quality, temporal consistency, licensing or authorship. `READY_TO_SUBMIT` is an admitted request plan, not a completed render. Only a matching, verified host result can be accepted as an exported GIF or MP4. The capability catalogue describes what a provider may declare; it does not implement that provider or make it available automatically.
