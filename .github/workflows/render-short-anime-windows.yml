@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 jobs:
-  render:
-    name: ComfyUI render and FFmpeg delivery
+  src/render_alt2:
+    name: ComfyUI src/render_alt2 and FFmpeg delivery
     runs-on: [self-hosted, windows, x64, gpu]
     timeout-minutes: 720
     env:
@@ -30,7 +30,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Check local render host
+      - name: Check local src/render_alt2 host
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -44,16 +44,16 @@ jobs:
           if ($encoders -notmatch "libmp3lame") { throw "FFmpeg must include libmp3lame" }
           python --version
           if ($LASTEXITCODE -ne 0) { throw "Python is unavailable" }
-          python -m reaper --check examples/short_anime.rpr
+          python -m src/reaper --check config/examples/short_anime.rpr
           if ($LASTEXITCODE -ne 0) { throw "Reaper source check failed" }
-          python -m reaper --check examples/audio_export.rpr
+          python -m src/reaper --check config/examples/audio_export.rpr
           if ($LASTEXITCODE -ne 0) { throw "Reaper audio delivery check failed" }
 
       - name: Reassemble trusted host adapter and run its tests
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          reaper-c tools/assemble_source_bundle.rpr --extract
+          reaper-c scripts/tools/assemble_source_bundle.rpr --extract
           if ($LASTEXITCODE -ne 0) { throw "Host adapter source bundle installation failed" }
           python -m unittest tests.test_dind_host_adapter -v
           if ($LASTEXITCODE -ne 0) { throw "Host adapter tests failed" }
@@ -62,16 +62,16 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          reaper-c tools/dind_host_adapter.rpr --config "$env:DIND_HOST_CONFIG" --source examples/short_anime.rpr --dry-run
+          reaper-c scripts/tools/dind_host_adapter.rpr --config "$env:DIND_HOST_CONFIG" --source config/examples/short_anime.rpr --dry-run
           if ($LASTEXITCODE -ne 0) { throw "DIND dry-run failed" }
 
-      - name: Run local ComfyUI generation and assemble MP4
+      - name: Run local ComfyUI src/generation and assemble MP4
         if: ${{ inputs.approve_generation }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          reaper-c tools/dind_host_adapter.rpr --config "$env:DIND_HOST_CONFIG" --source examples/short_anime.rpr --approve
-          if ($LASTEXITCODE -ne 0) { throw "DIND host render failed" }
+          reaper-c scripts/tools/dind_host_adapter.rpr --config "$env:DIND_HOST_CONFIG" --source config/examples/short_anime.rpr --approve
+          if ($LASTEXITCODE -ne 0) { throw "DIND host src/render_alt2 failed" }
 
       - name: Export MP3 sidecar from the VentuSample master WAV
         if: ${{ inputs.approve_generation }}

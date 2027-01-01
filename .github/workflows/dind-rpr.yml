@@ -38,7 +38,7 @@ jobs:
       - name: Install pinned Reaper runtime
         working-directory: Reaper
         run: python -m pip install -e .
-      - name: Check out Duck / DAK Reaper contracts
+      - name: Check out Duck / DAK Reaper config/contracts
         uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/DAK
@@ -46,7 +46,7 @@ jobs:
           path: DAK
           sparse-checkout: |
             DAK/graphics/compositor.rpr
-            integrations/reaper/desktop_shell_profile.rpr
+            src/integrations/reaper/desktop_shell_profile.rpr
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Check out Pytyliki processor evidence contract
@@ -56,19 +56,19 @@ jobs:
           ref: 7c27676428a984ddb0f0e926e12d020eb348f827
           path: Pytyliki
           sparse-checkout: |
-            reaper/portfolio/processor/01_logical_threads.rpr
+            src/reaper/portfolio/processor/01_logical_threads.rpr
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - name: Check out VentuSample audio contracts
+      - name: Check out VentuSample audio config/contracts
         uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/VentuSample
           ref: e9eb52fde1b4eea283aebe00f5d7967a3ff9ab02
           path: VentuSample
           sparse-checkout: |
-            integrations/reaper/audio_orchestrator.rpr
-            integrations/reaper/audio_shell.rpr
-            integrations/reaper/saas_common.rpr
+            src/integrations/reaper/audio_orchestrator.rpr
+            src/integrations/reaper/audio_shell.rpr
+            src/integrations/reaper/saas_common.rpr
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Check out OPlague read-only evidence contract
@@ -78,7 +78,7 @@ jobs:
           ref: f3b173dffc2a2fa8d366c42b57e35d6f3175f516
           path: OPlague
           sparse-checkout: |
-            reaper/portfolio/read_only_guard/37_read_capability_count.rpr
+            src/reaper/portfolio/read_only_guard/37_read_capability_count.rpr
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Check out Kaskad chromatic harmony engine
@@ -88,17 +88,17 @@ jobs:
           ref: 7d77e0dae39070d4c41c2ee13a484ec894eec1e8
           path: Kaskad
           sparse-checkout: |
-            reaper/chromatic_harmony.rpr
+            src/reaper/chromatic_harmony.rpr
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - name: Check out Potreby presentation contracts
+      - name: Check out Potreby presentation config/contracts
         uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Potreby
           ref: b9e26d165d775fd6a1c8dc3f680f7eefdb483747505a30fdd516c89e3bb483eb
           path: Potreby
           sparse-checkout: |
-            reaper/presentation_contracts.rpr
+            src/reaper/presentation_contracts.rpr
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Check out SAM merge approval contract
@@ -108,7 +108,7 @@ jobs:
           ref: dffed03c6702ab5ff0c94fcff7f1e59fb3f80b33d0538aaa480758a881966522
           path: SAM
           sparse-checkout: |
-            reaper/portfolio/merge_gate/13_required_approvals.rpr
+            src/reaper/portfolio/merge_gate/13_required_approvals.rpr
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Check out Kungen learning provenance contract
@@ -118,39 +118,39 @@ jobs:
           ref: 3ef912e88976dcc36210b3f1d13e980c05764cee9d236d561f77b8e2bbaaa287
           path: Kungen
           sparse-checkout: |
-            reaper/portfolio/learning_materials/61_source_count.rpr
+            src/reaper/portfolio/learning_materials/61_source_count.rpr
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Parse-check DIND entry point and conformance fixtures
         working-directory: Reaper
         run: |
-          python -m reaper --check "$GITHUB_WORKSPACE/DIND.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/src/dind_app.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/src/dind_ai_video.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_conformance.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_studio_conformance.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_ai_video.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_media_hub.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/integrations/dind_ecosystem_hub.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_ecosystem_hub.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/integrations/peer_runtime.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/tests/dind_peer_runtime.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/src/animation/prompt.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/src/animation/generation.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/src/render/sequence.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/tests/ai_generation.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/examples/anime_generation.rpr"
-          python -m reaper --check "$GITHUB_WORKSPACE/examples/anime_short.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/DIND.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/src/dind_app.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/src/dind_ai_video.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/tests/dind_conformance.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/tests/dind_studio_conformance.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/tests/dind_ai_video.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/tests/dind_media_hub.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/integrations/dind_ecosystem_hub.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/tests/dind_ecosystem_hub.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/integrations/peer_runtime.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/tests/dind_peer_runtime.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/src/animation/prompt.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/src/animation/generation.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/src/render/sequence.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/tests/ai_generation.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/examples/anime_generation.rpr"
+          python -m src/reaper --check "$GITHUB_WORKSPACE/examples/anime_short.rpr"
       - name: Run DIND Reaper conformance suites
         working-directory: Reaper
         run: |
-          python -m reaper "$GITHUB_WORKSPACE/tests/dind_conformance.rpr"
-          python -m reaper "$GITHUB_WORKSPACE/tests/dind_studio_conformance.rpr"
-          python -m reaper "$GITHUB_WORKSPACE/tests/dind_ai_video.rpr"
-          python -m reaper "$GITHUB_WORKSPACE/tests/dind_media_hub.rpr"
-          python -m reaper "$GITHUB_WORKSPACE/tests/dind_ecosystem_hub.rpr"
-          python -m reaper "$GITHUB_WORKSPACE/tests/dind_peer_runtime.rpr"
-          python -m reaper "$GITHUB_WORKSPACE/tests/ai_generation.rpr"
+          python -m src/reaper "$GITHUB_WORKSPACE/tests/dind_conformance.rpr"
+          python -m src/reaper "$GITHUB_WORKSPACE/tests/dind_studio_conformance.rpr"
+          python -m src/reaper "$GITHUB_WORKSPACE/tests/dind_ai_video.rpr"
+          python -m src/reaper "$GITHUB_WORKSPACE/tests/dind_media_hub.rpr"
+          python -m src/reaper "$GITHUB_WORKSPACE/tests/dind_ecosystem_hub.rpr"
+          python -m src/reaper "$GITHUB_WORKSPACE/tests/dind_peer_runtime.rpr"
+          python -m src/reaper "$GITHUB_WORKSPACE/tests/ai_generation.rpr"
       - name: Check required source files
         run: |
           test -s DIND.rpr
@@ -159,15 +159,15 @@ jobs:
           test -s src/dind_ai_video.rpr
           test -s src/render/compositor.rpr
           test -s src/animation/exposure.rpr
-          test -s integrations/dind_ecosystem_hub.rpr
-          test -s integrations/ecosystem/capability-mesh.v1.json
+          test -s src/integrations/dind_ecosystem_hub.rpr
+          test -s src/integrations/ecosystem/capability-mesh.v1.json
           test -s tests/dind_ecosystem_hub.rpr
-          test -s integrations/peer_runtime.rpr
+          test -s src/integrations/peer_runtime.rpr
           test -s tests/dind_peer_runtime.rpr
           test -s src/animation/prompt.rpr
           test -s src/animation/generation.rpr
           test -s src/render/sequence.rpr
-          test -s examples/anime_generation.rpr
+          test -s config/examples/anime_generation.rpr
           test -s docs/AI_GENERATION_PIPELINE.md
           test -s tests/ai_generation.rpr
           test -s DAK/DAK/graphics/compositor.rpr

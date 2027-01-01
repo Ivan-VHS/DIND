@@ -3,18 +3,18 @@ name: Native DIND Desktop
 on:
   pull_request:
     paths:
-      - "CMakeLists.txt"
-      - "native/**"
-      - "native_gui/**"
-      - "tools/build_native_animation.rpr"
+      - "scripts/CMakeLists.txt"
+      - "src/native/**"
+      - "src/native_gui/**"
+      - "scripts/tools/build_native_animation.rpr"
       - ".github/workflows/native-desktop.yml"
   push:
     branches: [main]
     paths:
-      - "CMakeLists.txt"
-      - "native/**"
-      - "native_gui/**"
-      - "tools/build_native_animation.rpr"
+      - "scripts/CMakeLists.txt"
+      - "src/native/**"
+      - "src/native_gui/**"
+      - "scripts/tools/build_native_animation.rpr"
       - ".github/workflows/native-desktop.yml"
   workflow_dispatch:
 
@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   native-desktop:
-    name: DIND Qt desktop / ${{ matrix.platform }}
+    name: DIND Qt src/desktop / ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
-      - name: Install Linux native build tools
+      - name: Install Linux src/native build scripts/tools
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -58,31 +58,31 @@ jobs:
       - name: Configure MSVC for the Windows Qt kit
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
-      - name: Install Qt 6.8.3 desktop modules
+      - name: Install Qt 6.8.3 src/desktop modules
         uses: jurplel/install-qt-action@v4
         with:
           version: "6.8.3"
           host: ${{ matrix.qt_host }}
-          target: desktop
+          target: src/desktop
           arch: ${{ matrix.qt_arch }}
           cache: true
-      - name: Configure native desktop project
+      - name: Configure src/native src/desktop src/project
         if: runner.os != 'Windows'
         shell: bash
         run: |
           set -euo pipefail
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
-      - name: Configure native desktop project (MSVC)
+      - name: Configure src/native src/desktop src/project (MSVC)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           cmake -S . -B build -A x64 -DBUILD_TESTING=ON "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
           if ($LASTEXITCODE -ne 0) { throw "CMake configure failed." }
-      - name: Build native editor and generated catalog
+      - name: Build src/native editor and generated catalog
         run: cmake --build build --config Release --parallel 2
-      - name: Run native project-model and animation-core tests
+      - name: Run src/native project-model and animation-core tests
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
-      - name: Verify animation workspace accessibility contract
+      - name: Verify src/animation_alt2 workspace accessibility contract
         run: python -m unittest discover -s tests -p 'test_animation_workspace_accessibility.rpr' -v
       - name: Verify supported host platform
         shell: python

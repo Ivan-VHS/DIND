@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 jobs:
-  render:
-    name: ComfyUI render and FFmpeg delivery
+  src/render_alt2:
+    name: ComfyUI src/render_alt2 and FFmpeg delivery
     runs-on: [self-hosted, linux, x64, gpu]
     timeout-minutes: 720
     env:
@@ -30,7 +30,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Check local render host
+      - name: Check local src/render_alt2 host
         shell: bash
         run: |
           set -euo pipefail
@@ -46,33 +46,33 @@ jobs:
           command -v ffprobe
           ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libmp3lame
           python --version
-          python -m reaper --check examples/short_anime.rpr
-          python -m reaper --check examples/audio_export.rpr
+          python -m src/reaper --check config/examples/short_anime.rpr
+          python -m src/reaper --check config/examples/audio_export.rpr
 
       - name: Reassemble trusted host adapter and run its tests
         shell: bash
         run: |
           set -euo pipefail
-          reaper-c tools/assemble_source_bundle.rpr --extract
+          reaper-c scripts/tools/assemble_source_bundle.rpr --extract
           python -m unittest tests.test_dind_host_adapter -v
 
       - name: Compile production dispatch (dry-run only)
         shell: bash
         run: |
           set -euo pipefail
-          reaper-c tools/dind_host_adapter.rpr \
+          reaper-c scripts/tools/dind_host_adapter.rpr \
             --config "$DIND_HOST_CONFIG" \
-            --source examples/short_anime.rpr \
+            --source config/examples/short_anime.rpr \
             --dry-run
 
-      - name: Run local ComfyUI generation and assemble MP4
+      - name: Run local ComfyUI src/generation and assemble MP4
         if: ${{ inputs.approve_generation }}
         shell: bash
         run: |
           set -euo pipefail
-          reaper-c tools/dind_host_adapter.rpr \
+          reaper-c scripts/tools/dind_host_adapter.rpr \
             --config "$DIND_HOST_CONFIG" \
-            --source examples/short_anime.rpr \
+            --source config/examples/short_anime.rpr \
             --approve
 
       - name: Export MP3 sidecar from the VentuSample master WAV

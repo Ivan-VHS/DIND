@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate:
-    name: Python contracts and tests
+    name: Python config/contracts and tests
     runs-on: ubuntu-latest
     steps:
       - name: Configure SHA-256 Git object format
@@ -34,13 +34,13 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Reassemble and install host adapter sources
-        run: reaper-c tools/assemble_source_bundle.rpr --extract
-      - name: Compile Python tools
-        run: python -m compileall -q tools tests
+        run: reaper-c scripts/tools/assemble_source_bundle.rpr --extract
+      - name: Compile Python scripts/tools
+        run: python -m compileall -q scripts/tools tests
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
-      - name: Validate contracts and integration inventory
-        run: reaper-c tools/validate.rpr
+      - name: Validate config/contracts and integration inventory
+        run: reaper-c scripts/tools/validate.rpr
 
   reaper-syntax:
     name: Reaper source and delivery profile checks
@@ -80,8 +80,8 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ../.reaper-runtime
-      - name: Check Reaper production and audio delivery examples
+      - name: Check Reaper production and audio delivery config/examples
         working-directory: DIND
         run: |
-          python -m reaper --check examples/short_anime.rpr
-          python -m reaper --check examples/audio_export.rpr
+          python -m src/reaper --check config/examples/short_anime.rpr
+          python -m src/reaper --check config/examples/audio_export.rpr

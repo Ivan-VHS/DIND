@@ -3,9 +3,9 @@ name: Reaper toolchain conformance
 on:
   push:
     branches: [main]
-    paths: ["reaper-ecosystem.integration.v1.json", "ecosystem/Reaper/**", "**/*.rpr", ".github/workflows/reaper-toolchain-conformance.yml"]
+    paths: ["config/reaper-ecosystem.integration.v1.json", "ecosystem/Reaper/**", "**/*.rpr", ".github/workflows/reaper-toolchain-conformance.yml"]
   pull_request:
-    paths: ["reaper-ecosystem.integration.v1.json", "ecosystem/Reaper/**", "**/*.rpr", ".github/workflows/reaper-toolchain-conformance.yml"]
+    paths: ["config/reaper-ecosystem.integration.v1.json", "ecosystem/Reaper/**", "**/*.rpr", ".github/workflows/reaper-toolchain-conformance.yml"]
   workflow_dispatch:
 
 permissions:
@@ -29,21 +29,21 @@ jobs:
       - name: Install pinned Reaper reference toolchain
         run: python -m pip install --no-deps -e .
       - name: Check canonical Reaper example
-        run: python -m reaper --check examples/flow.rpr
+        run: python -m src/reaper --check config/examples/flow.rpr
       - name: Check Repository Fabric
-        run: python -m reaper --check tests/repository_fabric_v1.rpr
+        run: python -m src/reaper --check tests/repository_fabric_v1.rpr
       - name: Execute Repository Fabric conformance
-        run: python -m reaper ecosystem/Reaper/tests/repository_fabric_v1.rpr
+        run: python -m src/reaper ecosystem/Reaper/tests/repository_fabric_v1.rpr
       - name: Check DIND application entrypoints
         working-directory: .
         run: |
-          python -m reaper --check DIND.rpr
-          python -m reaper --check dind_studio.rpr
+          python -m src/reaper --check DIND.rpr
+          python -m src/reaper --check scripts/dind_studio.rpr
       - name: Run DIND acceptance programs
         working-directory: .
         run: |
-          python -m reaper tests/test_dind_studio.rpr
-          python -m reaper tests/test_dind_imageforge.rpr
+          python -m src/reaper tests/test_dind_studio.rpr
+          python -m src/reaper tests/test_dind_imageforge.rpr
       - name: Validate DIND prompt-to-video plan
         working-directory: .
-        run: python -m reaper DIND.rpr
+        run: python -m src/reaper DIND.rpr

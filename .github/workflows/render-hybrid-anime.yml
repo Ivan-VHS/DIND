@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 jobs:
-  render:
-    name: Reaper request, ComfyUI hybrid render and FFmpeg master
+  src/render_alt2:
+    name: Reaper request, ComfyUI hybrid src/render_alt2 and FFmpeg master
     runs-on: [self-hosted, linux, x64, gpu]
     timeout-minutes: 720
     defaults:
@@ -56,9 +56,9 @@ jobs:
       - name: Compile and validate Reaper production request
         run: |
           set -euo pipefail
-          python -m reaper --check examples/hybrid_anime.rpr
-          python -m reaper examples/hybrid_anime.rpr > "$RUNNER_TEMP/hybrid_request.json"
-          python -m compileall -q tools tests
+          python -m src/reaper --check config/examples/hybrid_anime.rpr
+          python -m src/reaper config/examples/hybrid_anime.rpr > "$RUNNER_TEMP/hybrid_request.json"
+          python -m compileall -q scripts/tools tests
           python -m unittest tests.test_dind_hybrid_pipeline -v
 
       - name: Validate local GPU host and ComfyUI workflow bindings
@@ -66,7 +66,7 @@ jobs:
           set -euo pipefail
           test -r "$DIND_HYBRID_CONFIG"
           test -d "$DIND_HYBRID_PROJECT_ROOT"
-          reaper-c tools/dind_hybrid_pipeline.rpr \
+          reaper-c scripts/tools/dind_hybrid_pipeline.rpr \
             --manifest "$RUNNER_TEMP/hybrid_request.json" \
             --config "$DIND_HYBRID_CONFIG" \
             --dry-run
@@ -75,7 +75,7 @@ jobs:
         if: ${{ inputs.approve_generation }}
         run: |
           set -euo pipefail
-          reaper-c tools/dind_hybrid_pipeline.rpr \
+          reaper-c scripts/tools/dind_hybrid_pipeline.rpr \
             --manifest "$RUNNER_TEMP/hybrid_request.json" \
             --config "$DIND_HYBRID_CONFIG" \
             --run-id "github-$GITHUB_RUN_ID" \
