@@ -1,5 +1,7 @@
 # DIND — Product Completion Profile (2027)
 
+
+> **Portfolio baseline:** [Free Toolchain and Product Quality Standard — 2027](https://github.com/Ivan-VHS/Reaper/blob/docs/free-toolchain-standard-2027/docs/FREE_TOOLCHAIN_AND_PRODUCT_QUALITY_2027.md). The shared contract owns default free toolchains, release evidence and common security gates; this profile defines the product-specific implementation.
 **Product boundary:** Reaper-native local-first production control plane for video, animation and cinematic work. DIND owns briefs, typed production plans, work orders, dependencies, adapter contracts and QC evidence. A validated plan is not a rendered video or generated asset.
 
 ## Approved free stack
