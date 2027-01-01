@@ -1,0 +1,43 @@
+# Reaper native provider for DIND's real C17 animation core.
+# Build: cmake -S src/native_gui -B build/dind-provider
+# This provider does not route around DIND's bounded animation state/validation.
+
+export craft provider_open(library_path) {
+    make library := ffi_open(library_path)
+    make abi_check := ffi_bind(library, "dind_reaper_provider_abi_compatible_v1", "u32", "u32")
+    make canvas_validate := ffi_bind(library, "dind_reaper_canvas_validate_default_v1", "i32", "")
+    make canvas_tick := ffi_bind(library, "dind_reaper_canvas_tick_v1", "i32", "u32")
+    make tool_valid := ffi_bind(library, "dind_reaper_tool_valid_v1", "i32", "u32")
+    make blend_valid := ffi_bind(library, "dind_reaper_blend_valid_v1", "i32", "u32")
+    when abi_check(1) != 1 {
+        ffi_close(library)
+        yield ["ERR", "DIND-REAPER-ABI-0001", "DIND provider ABI v1 is unavailable"]
+    }
+    yield ["OK", library, canvas_validate, canvas_tick, tool_valid, blend_valid]
+}
+
+export craft provider_call(provider, operation, arguments) {
+    when kind(arguments) != "list" { yield ["ERR", "DIND-REAPER-ABI-0002", "arguments must be a list"] }
+    when operation == "canvas.validate_default" {
+        when size(arguments) != 0 { yield ["ERR", "DIND-REAPER-ABI-0003", "canvas.validate_default expects no arguments"] }
+        yield ["OK", provider[2]()]
+    }
+    when operation == "canvas.tick" {
+        when size(arguments) != 1 { yield ["ERR", "DIND-REAPER-ABI-0004", "canvas.tick expects 1 argument"] }
+        yield ["OK", provider[3](arguments[0])]
+    }
+    when operation == "canvas.tool_valid" {
+        when size(arguments) != 1 { yield ["ERR", "DIND-REAPER-ABI-0005", "canvas.tool_valid expects 1 argument"] }
+        yield ["OK", provider[4](arguments[0])]
+    }
+    when operation == "canvas.blend_valid" {
+        when size(arguments) != 1 { yield ["ERR", "DIND-REAPER-ABI-0006", "canvas.blend_valid expects 1 argument"] }
+        yield ["OK", provider[5](arguments[0])]
+    }
+    yield ["ERR", "DIND-REAPER-ABI-0007", "unknown DIND provider operation"]
+}
+
+export craft provider_close(provider) {
+    ffi_close(provider[1])
+    yield ["OK"]
+}

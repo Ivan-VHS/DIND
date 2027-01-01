@@ -1,0 +1,36 @@
+name: DIND Reaper Native Provider
+
+on:
+  pull_request:
+    paths:
+      - "src/native_gui/**"
+      - ".github/workflows/dind-reaper-native-provider.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/native_gui/**"
+      - ".github/workflows/dind-reaper-native-provider.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provider:
+    name: C17 animation provider ABI
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Configure
+        run: cmake -S src/native_gui -B build/dind-provider -DCMAKE_BUILD_TYPE=Release
+      - name: Build provider and tests
+        run: cmake --build build/dind-provider --config Release --parallel 2
+      - name: Test provider
+        run: ctest --test-dir build/dind-provider --build-config Release --output-on-failure -R '^dind-reaper-provider-abi-v1$'
