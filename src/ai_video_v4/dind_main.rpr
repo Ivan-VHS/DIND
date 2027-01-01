@@ -146,3 +146,31 @@ export craft validate_rendered_clip(expected, result) {
 export craft validate_temporal_output(expected, report) {
     yield temporal["validate_temporal_report"](expected, report)
 }
+
+export craft validate_chatgpt_motion_brief(brief) {
+    yield chatgpt_motion["dind_chatgpt_motion_brief_valid"](brief)
+}
+
+export craft build_chatgpt_motion_prompt(brief) {
+    yield chatgpt_motion["dind_chatgpt_motion_prompt"](brief)
+}
+
+export craft save_chatgpt_motion_prompt(brief, output_path) {
+    yield chatgpt_motion["dind_chatgpt_motion_save_prompt"](brief, output_path)
+}
+
+export craft validate_chatgpt_motion_bundle(bundle) {
+    yield chatgpt_motion["dind_chatgpt_motion_bundle_valid"](bundle)
+}
+
+export craft prepare_chatgpt_motion_export(bundle, target, output_path, provider, confirmed) {
+    yield chatgpt_motion["dind_chatgpt_motion_export_plan"](bundle, target, output_path, provider, confirmed)
+}
+
+export craft build_chatgpt_motion_host_request(plan) {
+    yield chatgpt_motion["dind_chatgpt_motion_host_request"](plan)
+}
+
+export craft validate_chatgpt_motion_export_result(plan, response) {
+    yield chatgpt_motion["dind_chatgpt_motion_export_result_valid"](plan, response)
+}
