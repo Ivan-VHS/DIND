@@ -1,0 +1,46 @@
+# Reaper operation router over this repository's existing domain functions.
+# Source dispatch has no implicit host authority or OS/device side effects.
+import "production_pipeline.rpr" as media
+
+export make PROVIDER_ID := "dind.local"
+export make PROVIDER_RESULT_SCHEMA := "reaper.provider-result.v1"
+export make PROVIDER_ADAPTER_STATE := "partial"
+
+export craft provider_dispatch(operation, arguments) {
+    when kind(operation) != "text" or size(operation) == 0 or kind(arguments) != "list" {
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, "invalid", "error", "invalid-request"]
+    }
+    when operation == "production.frame_rate_supported" {
+        when size(arguments) != 1 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", media["frame_rate_supported"](arguments[0])]
+    }
+    when operation == "production.frame_size_valid" {
+        when size(arguments) != 3 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", media["frame_size_valid"](arguments[0], arguments[1], arguments[2])]
+    }
+    when operation == "production.chunk_count" {
+        when size(arguments) != 2 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", media["chunk_count"](arguments[0], arguments[1])]
+    }
+    when operation == "production.timeline_order_valid" {
+        when size(arguments) != 2 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", media["timeline_order_valid"](arguments[0], arguments[1])]
+    }
+    when operation == "production.job_transition" {
+        when size(arguments) != 2 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", media["job_transition_allowed"](arguments[0], arguments[1])]
+    }
+    when operation == "production.render_dispatch_allowed" {
+        when size(arguments) != 4 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", media["render_dispatch_allowed"](arguments[0], arguments[1], arguments[2], arguments[3])]
+    }
+    when operation == "production.delivery_ready" {
+        when size(arguments) != 5 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", media["delivery_ready"](arguments[0], arguments[1], arguments[2], arguments[3], arguments[4])]
+    }
+    when operation == "production.master_claim_allowed" {
+        when size(arguments) != 2 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", media["master_claim_allowed"](arguments[0], arguments[1])]
+    }
+    yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "unknown-operation"]
+}
