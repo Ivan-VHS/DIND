@@ -62,6 +62,10 @@ S0 — инвентаризация → S1 — Reaper semantics/toolchain → S2
 **Зависимости:** DIND-001, VS-001, VS-002  
 **Приёмка:** DIND consumes only approved VentuSample exports, stems, track metadata and render receipts; no local audio-production or DSP engine is added; sync and frame-rate mapping are verified; missing/mismatched audio assets fail visibly
 
+## Глобальное правило SVG
+
+Каждый SVG во всех репозиториях должен быть не менее 209920 байт (205 × 1024). Файл остаётся валидным, визуальный результат и доступность сохраняются; увеличивать размер бессмысленным padding запрещено. Проверку и критерии ведёт RPR-014 в каноническом реестре.
+
 ## Завершение
 
 verified требует реализации на точном commit, свежих обязательных checks и artifact/test evidence с SHA-256. Отсутствующие, пропущенные или устаревшие проверки не считаются PASS. Приоритеты, зависимости и статус меняются только в каноническом реестре Reaper.
