@@ -54,11 +54,99 @@ def parse_nvidia_smi_rows(output: str) -> list[dict[str, Any]]:
             continue
         rows.append({
             "name": name.strip(),
+            "vendor": "nvidia",
+            "provider": "nvidia-smi",
             "memory_total_mib": int(total.strip()),
             "memory_free_mib": int(free.strip()),
         })
     return rows
 
+
+def _amd_path_value(record: dict[str, Any], *paths: str) -> Any:
+    for path in paths:
+        value: Any = record
+        for part in path.split("."):
+            if not isinstance(value, dict):
+                value = None
+                break
+            key = next((item for item in value if str(item).casefold() == part.casefold()), None)
+            value = value.get(key) if key is not None else None
+        if value is not None:
+            return value
+    return None
+
+
+def _amd_memory_mib(value: Any) -> int | None:
+    unit = ""
+    if isinstance(value, dict):
+        unit = str(value.get("unit") or "").strip().casefold()
+        value = value.get("value")
+    try:
+        amount = float(value)
+    except (TypeError, ValueError):
+        return None
+    if amount < 0:
+        return None
+    factors = {
+        "b": 1.0 / (1024.0 * 1024.0),
+        "byte": 1.0 / (1024.0 * 1024.0),
+        "bytes": 1.0 / (1024.0 * 1024.0),
+        "kib": 1.0 / 1024.0,
+        "mib": 1.0,
+        "mb": 1_000_000.0 / (1024.0 * 1024.0),
+        "gib": 1024.0,
+        "gb": 1_000_000_000.0 / (1024.0 * 1024.0),
+    }
+    factor = factors.get(unit)
+    if factor is None:
+        return None
+    return int(amount * factor)
+
+
+def _amd_gpu_records(payload: Any) -> list[dict[str, Any]]:
+    if isinstance(payload, dict):
+        nested = next((payload[key] for key in payload if str(key).casefold() in {"gpus", "gpu"} and isinstance(payload[key], list)), None)
+        payload = nested if nested is not None else [payload]
+    if not isinstance(payload, list):
+        return []
+    return [row for row in payload if isinstance(row, dict)][:16]
+
+
+def parse_amd_smi_rows(static_output: str, metric_output: str) -> list[dict[str, Any]]:
+    """Parse AMD SMI JSON while refusing to guess VRAM units or free-memory values."""
+    try:
+        static_rows = _amd_gpu_records(json.loads(static_output))
+        metric_rows = _amd_gpu_records(json.loads(metric_output))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"AMD SMI returned invalid JSON: {exc}") from exc
+
+    metric_by_id = {}
+    for row in metric_rows:
+        gpu_id = _amd_path_value(row, "gpu", "gpu_id", "id")
+        if gpu_id is not None:
+            metric_by_id[str(gpu_id)] = row
+
+    rows: list[dict[str, Any]] = []
+    for index, static in enumerate(static_rows):
+        gpu_id = _amd_path_value(static, "gpu", "gpu_id", "id")
+        if gpu_id is None:
+            continue
+        metric = metric_by_id.get(str(gpu_id), {})
+        name = _amd_path_value(static, "asic.market_name", "asic.name", "name", "product_name")
+        total = _amd_memory_mib(_amd_path_value(
+            metric, "mem_usage.total_vram", "vram.total_vram", "memory.total"))
+        free = _amd_memory_mib(_amd_path_value(
+            metric, "mem_usage.free_vram", "vram.free_vram", "memory.free"))
+        if total is None or free is None or total <= 0 or free > total:
+            continue
+        rows.append({
+            "name": str(name or f"AMD GPU {gpu_id or index}").strip(),
+            "vendor": "amd",
+            "provider": "amd-smi",
+            "memory_total_mib": total,
+            "memory_free_mib": free,
+        })
+    return rows
 
 def inspect_model_files(
     models_root: Path,
@@ -131,26 +219,52 @@ def inspect_workflows(project_root: Path, config: dict[str, Any], required_ops: 
 
 
 def inspect_gpu() -> tuple[list[dict[str, Any]], str | None]:
-    executable = shutil.which("nvidia-smi")
-    if not executable:
-        return [], "nvidia-smi is not installed or NVIDIA GPU is not exposed to this runner"
-    result = subprocess.run(
-        [executable, "--query-gpu=name,memory.total,memory.free", "--format=csv,noheader,nounits"],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
-    if result.returncode != 0:
-        return [], result.stderr.strip() or "nvidia-smi failed"
-    try:
-        rows = parse_nvidia_smi_rows(result.stdout)
-    except (ValueError, csv.Error) as exc:
-        return [], f"cannot parse nvidia-smi output: {exc}"
-    if not rows:
-        return [], "nvidia-smi returned no visible GPU devices"
-    return rows, None
+    nvidia = shutil.which("nvidia-smi")
+    if nvidia:
+        result = subprocess.run(
+            [nvidia, "--query-gpu=name,memory.total,memory.free",
+             "--format=csv,noheader,nounits"],
+            check=False, capture_output=True, text=True, timeout=15,
+        )
+        if result.returncode == 0:
+            try:
+                rows = parse_nvidia_smi_rows(result.stdout)
+            except (ValueError, csv.Error) as exc:
+                rows = []
+                nvidia_error = f"cannot parse nvidia-smi output: {exc}"
+            else:
+                nvidia_error = None
+            if rows:
+                return rows, None
+            if nvidia_error is None:
+                nvidia_error = "nvidia-smi returned no visible GPU devices"
+        else:
+            nvidia_error = result.stderr.strip() or "nvidia-smi failed"
+    else:
+        nvidia_error = "nvidia-smi is not installed"
 
+    amd = shutil.which("amd-smi")
+    if amd:
+        static_result = subprocess.run(
+            [amd, "static", "--json"],
+            check=False, capture_output=True, text=True, timeout=15,
+        )
+        metric_result = subprocess.run(
+            [amd, "metric", "--json"],
+            check=False, capture_output=True, text=True, timeout=15,
+        )
+        if static_result.returncode == 0 and metric_result.returncode == 0:
+            try:
+                rows = parse_amd_smi_rows(static_result.stdout, metric_result.stdout)
+            except ValueError as exc:
+                return [], f"cannot parse AMD SMI output: {exc}"
+            if rows:
+                return rows, None
+            return [], "AMD SMI did not expose bounded total/free VRAM metrics with explicit units"
+        error = (static_result.stderr or metric_result.stderr or "AMD SMI query failed").strip()
+        return [], error
+
+    return [], f"{nvidia_error}; amd-smi is not installed or AMD GPU is not exposed to this runner"
 
 def check_comfyui(base_url: str, timeout: float = 5.0) -> tuple[bool, str]:
     url = base_url.rstrip("/") + "/system_stats"
