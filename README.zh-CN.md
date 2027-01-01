@@ -1,16 +1,10 @@
 <!-- DIND README · 简体中文 · top-tier repository identity v1 -->
+<!-- DIND / editorial README identity 2027 -->
 <div align="center">
-<img src="config/DIND_PRODUCTION_FLOW.svg" alt="DIND production planning and delivery flow" width="100%" />
-
-# DIND — Reaper 原生视频与动画制作工作室
-
-**将创意简报转化为结构化、可审查的制作计划。**
-
-[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
-
-<img src="https://img.shields.io/badge/Workflow-Brief%20to%20production-171717?style=for-the-badge" alt="Brief to production workflow" />
-<img src="https://img.shields.io/badge/Source-Reaper%20.rpr-d4af37?style=for-the-badge" alt="Reaper source" />
-<img src="https://img.shields.io/badge/Planning-Typed%20job%20manifests-171717?style=for-the-badge" alt="Typed job manifests" />
+<img src="docs/brand/readme-cover-2027.svg" alt="DIND editorial identity cover" width="100%" />
+<h1>DIND — Reaper 原生视频与动画制作工作室</h1>
+<p><strong>将创意简报转化为结构化、可审查的制作计划。</strong></p>
+<p><a href="README.md">English</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a></p>
 </div>
 
 ## 项目概览
@@ -75,3 +69,11 @@ Contributions should preserve the distinction between validated plans and comple
 ---
 
 <sub>Maintained by [Ivan-VHS](https://github.com/Ivan-VHS). A valid production plan is not represented as a completed render.</sub>
+
+## 视觉识别与证据
+
+封面是品牌编辑视觉，并非正在运行的制作软件截图。分镜、镜头图和管线图属于规划说明材料。真实的 Studio 截图必须注明应用构建版本、提交、媒体提供程序版本、场景或项目测试夹具以及采集环境。通过验证的任务图并不等于影片已经渲染、动画已经完成或质量检查已经通过。
+
+---
+
+> 意在先，制有序。
