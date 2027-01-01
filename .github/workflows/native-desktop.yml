@@ -32,3 +32,5 @@ jobs:
         run: cmake --build build --parallel 2
       - name: Run project-model tests
         run: ctest --test-dir build --output-on-failure
+      - name: Verify native animation workspace accessibility
+        run: python3 -m unittest discover -s tests -p 'test_animation_workspace_accessibility.py' -v
