@@ -1,6 +1,6 @@
 # Reaper-native ChatGPT motion bridge contract tests.
-# Run with the Reaper runtime from the DIND repository root:
-#   reaper tests/dind_chatgpt_motion_bridge.rpr
+# The CI workflow parse-checks and runs this fixture using the pinned Reaper reference runtime.
+# Local invocation: python -m src/reaper ../DIND/tests/dind_chatgpt_motion_bridge.rpr
 
 import "../src/ai_video_v4/dind_chatgpt_motion.rpr" as motion
 
