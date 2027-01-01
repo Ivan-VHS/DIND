@@ -89,9 +89,17 @@ make prompt_save := motion["dind_chatgpt_motion_prompt_save_plan"](
 )
 assert(prompt_save[0] == "READY_TO_SUBMIT",
        "prompt saving must be host-gated and require explicit confirmation")
-make prompt_action := motion["dind_chatgpt_motion_prompt_host_request"](prompt_save[2])
+make prompt_action := motion["dind_chatgpt_motion_prompt_host_request"](prompt_save[2], provider, true)
 assert(prompt_action[0] == "OK",
        "prompt save plan must produce a validated host request")
+make prompt_unconfirmed := motion["dind_chatgpt_motion_prompt_host_request"](prompt_save[2], provider, false)
+assert(prompt_unconfirmed[0] == "DENY",
+       "prompt save must require confirmation again at dispatch")
+make stale_prompt_provider := provider
+change stale_prompt_provider["generation"] := 2
+make prompt_stale := motion["dind_chatgpt_motion_prompt_host_request"](prompt_save[2], stale_prompt_provider, true)
+assert(prompt_stale[0] == "DENY",
+       "prompt save must reject a changed provider generation")
 assert(prompt_action[1].operation == "filesystem.write_prompt",
        "prompt content must be saved only through the native filesystem host")
 
@@ -125,6 +133,23 @@ assert(not ready[2]["dispatch_started"],
        "preparing a plan must not claim the host has started")
 assert(ready[2]["plan_only"],
        "export plans must remain plans until an explicit host action")
+assert(ready[2]["provider_id"] == provider.provider_id,
+       "export plan must bind the approved provider identity")
+assert(ready[2]["provider_generation"] == provider.generation,
+       "export plan must bind the approved provider generation")
+make motion_action := motion["dind_chatgpt_motion_host_request"](ready[2], provider, true)
+assert(motion_action[0] == "OK",
+       "confirmed plan with the same admitted provider must produce a host request")
+assert(motion_action[1].operation == "media.encode_chatgpt_motion_bundle",
+       "host request must route to the declared motion encoder")
+make motion_unconfirmed := motion["dind_chatgpt_motion_host_request"](ready[2], provider, false)
+assert(motion_unconfirmed[0] == "DENY",
+       "media export must require confirmation again at dispatch")
+make stale_motion_provider := provider
+change stale_motion_provider["generation"] := 2
+make motion_stale := motion["dind_chatgpt_motion_host_request"](ready[2], stale_motion_provider, true)
+assert(motion_stale[0] == "DENY",
+       "media export must reject a changed provider generation")
 
 make response := {
     "schema": "dind.host-response.v1",
