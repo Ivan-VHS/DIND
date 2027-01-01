@@ -1,0 +1,38 @@
+{
+  "schema": "vhs.upscaling.profile.v1",
+  "profile_id": "dind-production-media",
+  "project": "DIND",
+  "purpose": "Storyboard plates, generated stills, compositing inputs and video-frame enhancement jobs.",
+  "integration": "CPU fallback plus optional capability-gated AI provider",
+  "entrypoint": "tools/upscale_assets.py",
+  "default_scale": 2,
+  "default_method": "lanczos",
+  "max_scale": 4,
+  "max_dimension": 32768,
+  "max_output_pixels": 100000000,
+  "supported_methods": [
+    "nearest",
+    "bilinear",
+    "bicubic",
+    "lanczos"
+  ],
+  "supported_formats": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "bmp",
+    "tif",
+    "tiff"
+  ],
+  "targets": [
+    "storyboards",
+    "image-generation outputs",
+    "compositing plates",
+    "extracted video frames"
+  ],
+  "source_policy": "read-only",
+  "output_policy": "sidecar-or-explicit-output; atomic-write; no in-place replacement",
+  "ai_policy": "optional-capability-gated; CPU-Lanczos fallback; never claim AI output without provider evidence",
+  "notes": "Use the project-native renderer or vector source when available; this tool handles offline raster assets."
+}
