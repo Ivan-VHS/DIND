@@ -84,6 +84,30 @@ make provider := {
     ],
     "limits": {}
 }
+make prompt_save := motion["dind_chatgpt_motion_prompt_save_plan"](
+    gif_brief, "cgm-save-ident", "prompts/ident.md", provider, true
+)
+assert(prompt_save[0] == "READY_TO_SUBMIT",
+       "prompt saving must be host-gated and require explicit confirmation")
+make prompt_action := motion["dind_chatgpt_motion_prompt_host_request"](prompt_save[2])
+assert(prompt_action[0] == "OK",
+       "prompt save plan must produce a validated host request")
+assert(prompt_action[1].operation == "filesystem.write_prompt",
+       "prompt content must be saved only through the native filesystem host")
+
+make prompt_response := {
+    "schema": "dind.host-response.v1",
+    "request_id": prompt_save[2]["request_id"],
+    "state": "completed",
+    "error_code": "",
+    "result": {
+        "path": "prompts/ident.md",
+        "bytes_written": size(prompt_save[2]["content"])
+    }
+}
+assert(motion["dind_chatgpt_motion_prompt_saved_result_valid"](prompt_save[2], prompt_response),
+       "a matching prompt-save host result must pass")
+
 make blocked_provider := provider
 change blocked_provider["capabilities"] := ["filesystem.read"]
 make blocked := motion["dind_chatgpt_motion_export_plan"](
