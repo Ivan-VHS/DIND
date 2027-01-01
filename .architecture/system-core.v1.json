@@ -1,0 +1,160 @@
+{
+  "schema": "ivhs.system-core.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/DIND",
+  "product": "DIND",
+  "domain": "Reaper-native AI video and animation plans, temporal sequencing, compositing and delivery integrity",
+  "runtime": "Reaper policy/runtime contracts with authorized native and media-provider adapters",
+  "architecture": {
+    "entrypoint": "composition",
+    "modules": [
+      {
+        "id": "project-contracts",
+        "kind": "contract-core",
+        "maturity": "implemented",
+        "sources": [
+          "src/core.rpr",
+          "core/result.rpr",
+          "src/core/contracts.rpr"
+        ],
+        "tests": [
+          "tests/core_smoke.rpr"
+        ],
+        "depends": [],
+        "owns": "Stable result envelope, project identity and validated source/shot contracts."
+      },
+      {
+        "id": "temporal-graph",
+        "kind": "timeline-core",
+        "maturity": "partial",
+        "sources": [
+          "src/engines/foundation.rpr",
+          "src/engines/simulation.rpr",
+          "src/engines/engine_registry.rpr"
+        ],
+        "tests": [
+          "tests/ai_generation.rpr"
+        ],
+        "depends": [
+          "project-contracts"
+        ],
+        "owns": "Shot graph, frame ranges, keyframes, simulation and deterministic ordering."
+      },
+      {
+        "id": "host-and-provider-boundary",
+        "kind": "adapter-core",
+        "maturity": "partial",
+        "sources": [
+          "src/engines/host_abi.rpr",
+          "src/engines/host_dispatch.rpr",
+          "media/import_policy.rpr"
+        ],
+        "tests": [
+          "reaper-ops/test_delivery_integrity.rpr"
+        ],
+        "depends": [
+          "temporal-graph"
+        ],
+        "owns": "Capability-gated host and provider operations; no hidden execution."
+      },
+      {
+        "id": "delivery-integrity",
+        "kind": "verification-core",
+        "maturity": "partial",
+        "sources": [
+          "src/engines/delivery.rpr",
+          "storage/manifest.rpr"
+        ],
+        "tests": [
+          "reaper-ports/v1/tests/production_pipeline_test.rpr"
+        ],
+        "depends": [
+          "project-contracts",
+          "temporal-graph"
+        ],
+        "owns": "Artifact provenance, checksum, media validation and final QC."
+      },
+      {
+        "id": "composition",
+        "kind": "composition",
+        "maturity": "implemented",
+        "sources": [
+          "src/dind/application_core.rpr",
+          "src/dind/core.rpr"
+        ],
+        "tests": [
+          "tests/core_smoke.rpr"
+        ],
+        "depends": [
+          "host-and-provider-boundary",
+          "delivery-integrity"
+        ],
+        "owns": "Single DIND project-to-delivery plan and orchestration entrypoint."
+      }
+    ],
+    "lifecycle": {
+      "initial": "cold",
+      "states": [
+        "cold",
+        "validating",
+        "ready",
+        "degraded",
+        "stopping",
+        "stopped",
+        "failed"
+      ],
+      "transitions": {
+        "cold": [
+          "validating",
+          "failed"
+        ],
+        "validating": [
+          "ready",
+          "degraded",
+          "failed"
+        ],
+        "ready": [
+          "degraded",
+          "stopping",
+          "failed"
+        ],
+        "degraded": [
+          "ready",
+          "stopping",
+          "failed"
+        ],
+        "failed": [
+          "validating",
+          "stopping"
+        ],
+        "stopping": [
+          "stopped"
+        ],
+        "stopped": []
+      },
+      "readiness_rule": "ready is emitted only after every required dependency has completed its own initialization and verification"
+    }
+  },
+  "invariants": [
+    "A plan, submitted generation job, rendered media and verified final artifact are distinct lifecycle states.",
+    "Job dependencies, source paths, frame ranges and keyframe order are validated before dispatch.",
+    "Provider, host and filesystem effects require explicit capabilities and bounded permissions.",
+    "Delivery requires provenance, checksums, media inspection and quality evidence."
+  ],
+  "boundaries": [
+    "The composition root orchestrates owned modules; it does not duplicate their domain algorithms.",
+    "Cross-repository capabilities are consumed through versioned contracts and explicit adapters, never shared mutable state.",
+    "A declared capability is not evidence of execution, hardware access, safety, or production readiness."
+  ],
+  "migration": {
+    "supersedes": [
+      "docs/ANIMATION_CORE_5_1.md"
+    ],
+    "policy": "The architecture graph is the active source of subsystem ownership and dependency truth. Legacy numeric registers remain historical evidence only; they are not runtime backlogs, completion scores, or independent authorities."
+  },
+  "verification": {
+    "validator": "tools/validate_system_core.py",
+    "command": "python tools/validate_system_core.py",
+    "ci_status": "pending"
+  }
+}
