@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-dak-anthem-mobile-os-platform",
+  "task_id": "2027-01-01-hyr-cinematic-render-graph-v1",
   "repository": "Ivan-VHS/DIND",
-  "contribution": "Define responsive creative-media delivery metadata for DAK Anthem, carrying device class, viewport, density, posture, safe areas, source hashes and derived asset provenance.",
+  "contribution": "Add a typed cinematic shot handoff for frame ranges, camera keyframes, rack focus, shot LUT/grade and source revision so editorial sequences can request HYR render profiles without owning runtime execution.",
   "deliverables": [
-    "docs/DAK_ANTHEM_ADAPTIVE_MEDIA_DELIVERY_V1.md",
-    "docs/DAK_ANTHEM_MEDIA_DELIVERY_V1.schema.json",
+    "config/contracts/hyr-cinematic-shot.v1.schema.json",
+    "docs/HYR_CINEMATIC_SHOT_HANDOFF_V1.md",
     ".portfolio/task.json"
   ],
-  "evidence": "Adaptive media delivery contract and schema committed to main: document d948d1c8eed82bad22ee3cbab141db51431ea2bffd34e5413e7165bff6adb744 and schema 3699c240aa72d60fe4a7d24a3c365f1262480f61d47956c69c98bb3a11ee9010. No media package was rendered or device-tested.",
-  "status": "implemented"
+  "status": "implemented",
+  "evidence": "Added a shot handoff schema and timeline/runtime boundary documentation. Schema validation and actual render integration remain pending."
 }
