@@ -170,6 +170,66 @@ AnimationWorkspace::~AnimationWorkspace()
 
 void AnimationWorkspace::build_ui()
 {
+    setObjectName(QStringLiteral("dindAnimationWorkspace"));
+    setStyleSheet(QStringLiteral(R"(
+        QWidget#dindAnimationWorkspace {
+            background: #07090C;
+            color: #F0F2F4;
+            font-family: "Segoe UI", "Noto Sans", sans-serif;
+            font-size: 10pt;
+        }
+        QSplitter::handle { background: #343B45; width: 3px; }
+        QSplitter::handle:hover { background: #E4D24A; }
+        QScrollArea { border: 0; background: transparent; }
+        QGroupBox {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 #1C232D, stop:0.12 #151A22, stop:1 #11151B);
+            border: 1px solid #465260;
+            border-top: 2px solid #707C89;
+            border-radius: 10px;
+            margin-top: 13px;
+            padding-top: 10px;
+            color: #E4D24A;
+            font-weight: 700;
+        }
+        QPushButton#animationControlButton {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 #303B48, stop:1 #1B222B);
+            color: #F0F2F4;
+            border: 1px solid #536171;
+            border-top: 1px solid #8B98A6;
+            border-radius: 8px;
+            min-height: 40px;
+            padding: 7px 10px;
+            font-weight: 650;
+        }
+        QPushButton#animationControlButton:hover {
+            background: #333D49;
+            border-color: #E4D24A;
+            color: #FFFFFF;
+        }
+        QPushButton#animationControlButton:pressed {
+            background: #11161D;
+            border-top-color: #343B45;
+            padding-top: 9px;
+        }
+        QPushButton#animationControlButton:focus {
+            border: 2px solid #E4D24A;
+        }
+        QSlider::groove:horizontal {
+            height: 6px; background: #303A46; border-radius: 3px;
+        }
+        QSlider::sub-page:horizontal { background: #E4D24A; border-radius: 3px; }
+        QSlider::handle:horizontal {
+            width: 18px; margin: -7px 0; border-radius: 9px;
+            background: #F5F6F7; border: 2px solid #E4D24A;
+        }
+        QComboBox {
+            min-height: 38px; background: #171D25; color: #F0F2F4;
+            border: 1px solid #465260; border-radius: 7px; padding: 5px 9px;
+        }
+        QComboBox:focus { border: 2px solid #E4D24A; }
+    )"));
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(12, 12, 12, 12);
     root->setSpacing(10);
@@ -201,8 +261,8 @@ void AnimationWorkspace::build_ui()
     for (std::uint32_t group = 0; group < DIND_ANIMATION_GROUP_COUNT; ++group) {
         groups[group] = new QGroupBox(qString(DIND_ANIMATION_GROUPS[group]), control_host);
         groups[group]->setStyleSheet(QStringLiteral(
-            "QGroupBox{border:1px solid #343a42;border-radius:8px;margin-top:10px;"
-            "padding-top:8px;color:#e4d24a;font-weight:700;}"
+            "QGroupBox{background:#151A22;border:1px solid #465260;border-top:2px solid #707C89;"
+            "border-radius:10px;margin-top:13px;padding-top:10px;color:#E4D24A;font-weight:700;}"
             "QGroupBox::title{subcontrol-origin:margin;left:10px;padding:0 4px;}"));
         grids[group] = new QGridLayout(groups[group]);
         grids[group]->setContentsMargins(9, 13, 9, 9);
@@ -219,7 +279,8 @@ void AnimationWorkspace::build_ui()
         auto* button = new QPushButton(qString(control.caption), groups[control.group_index]);
         button->setToolTip(QStringLiteral("%1\nShortcut: %2\nCapability: %3")
             .arg(qString(control.tooltip), qString(control.shortcut), qString(control.host_capability)));
-        button->setMinimumHeight(34);
+        button->setObjectName(QStringLiteral("animationControlButton"));
+        button->setMinimumHeight(42);
         button->setProperty("actionId", qString(control.action_id));
         const std::uint32_t group = control.group_index;
         const int current = grids[group]->count();
@@ -244,7 +305,8 @@ void AnimationWorkspace::build_ui()
     right_layout->addLayout(info);
 
     canvas_ = new AnimationCanvas(right);
-    canvas_->setStyleSheet(QStringLiteral("background:#07090c;border:1px solid #343a42;"));
+    canvas_->setStyleSheet(QStringLiteral(
+        "background:#07090C;border:1px solid #536171;border-top:2px solid #7C8997;border-radius:8px;"));
     canvas_->setPointerHandler([this](int phase, const QPoint& point) {
         handle_pointer(phase, point);
     });
@@ -254,6 +316,8 @@ void AnimationWorkspace::build_ui()
     auto* timeline_label = new QLabel(QStringLiteral("FRAME"));
     timeline->addWidget(timeline_label);
     frame_slider_ = new QSlider(Qt::Horizontal, right);
+    frame_slider_->setAccessibleName(QStringLiteral("Current animation frame"));
+    frame_slider_->setMinimumHeight(44);
     frame_slider_->setRange(0, static_cast<int>(DIND_MAX_FRAMES) - 1);
     timeline->addWidget(frame_slider_, 1);
     connect(frame_slider_, &QSlider::valueChanged, this, [this](int frame) {
