@@ -1,14 +1,11 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-all-repositories-zero-na-rollout",
+  "task_id": "2027-01-01-hyr-engine-consolidation",
   "repository": "Ivan-VHS/DIND",
-  "contribution": "Translate each portfolio task into a structured creative production plan, scene/shot/job manifest, dependency contract, media hand-off adapter or execution-boundary validation.",
+  "contribution": "Define a versioned HYR animation clip and event handoff into DIND's integer-frame animation pipeline, with explicit tick-rate conversion, ordering, digest and render-provider boundaries.",
   "deliverables": [
-    "ALL_REPOSITORIES_EXECUTION_STANDARD.md",
-    "SYSTEM_CONTEXT.prompt",
-    ".portfolio/task.json",
-    ".github/workflows/portfolio-task.yml"
+    "integrations/hope-you-rise/hyr-animation-handoff.v1.json"
   ],
-  "evidence": "GitHub Contents API write/read verification; the local GitHub Action validates the task record, role-fit contribution and referenced deliverable paths on every pull request and push.",
+  "evidence": "GitHub artifact commit 2cf0d7064967236e4451eb7ccd0871f1b3065fb9790a4d615132eb11f0804223 created integrations/hope-you-rise/hyr-animation-handoff.v1.json on the repository default branch; task manifest is updated separately. Local task CI and the global portfolio gate have not yet been observed.",
   "status": "implemented"
 }
