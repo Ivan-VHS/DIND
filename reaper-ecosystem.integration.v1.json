@@ -1,0 +1,54 @@
+{
+  "schema": "reaper.ecosystem.integration.v1",
+  "version": "1.0.0",
+  "updated_at": "2026-12-30",
+  "toolchain": {
+    "repository": "Ivan-VHS/Reaper",
+    "pinned_commit": "feb5293fcedcd3c987ce2ec32b7ffb8259902f6e",
+    "source_extension": ".rpr",
+    "flow_operator": "::",
+    "minimum_python": "3.10",
+    "install": "cd ecosystem/Reaper && python -m pip install --no-deps -e .",
+    "check": "cd ecosystem/Reaper && python -m reaper --check tests/repository_fabric_v1.rpr",
+    "conformance": "cd ecosystem/Reaper && python -m reaper tests/repository_fabric_v1.rpr",
+    "checkout_mode": "separate-pinned-checkout",
+    "path": "ecosystem/Reaper"
+  },
+  "integration_model": "canonical-reaper-source-with-versioned-domain-adapters",
+  "project": {
+    "id": "dind",
+    "role": "Reaper-native AI video, animation and cinematic production workflow studio",
+    "namespaces": [
+      "std.media",
+      "std.animation",
+      "std.pipeline",
+      "std.generation"
+    ],
+    "adapter_state": "partial",
+    "native_boundaries": [
+      "existing Reaper .rpr application entrypoints and acceptance programs",
+      "authorized media-provider and render-host execution adapters"
+    ],
+    "reaper_targets": [
+      "story, project, scene, shot, timeline and typed job manifests",
+      "prompt/storyboard planning, dependency graphs and production-stage validation",
+      "provider dispatch contracts, artifact receipts and quality-control evidence"
+    ],
+    "constraints": [
+      "a compiled or validated plan is not a rendered video",
+      "no foundation-model weights, remote provider, cloud credit or completed media is implied",
+      "provider dispatch and rendering require separately configured and authorized host adapters",
+      "preserve existing .rpr entrypoints and their acceptance fixtures"
+    ]
+  },
+  "migration": {
+    "target": "repository-owned executable studio, CLI, GUI workflows, validators, generators, tests and automation authored in Reaper .rpr",
+    "method": "vertical slices with existing DIND acceptance programs, deterministic plan fixtures, invalid job manifests and host-dispatch boundary checks",
+    "legacy_retirement": "blocked until all evidence gates pass",
+    "third_party": "retain third-party code and licenses; do not copy or rewrite it"
+  },
+  "effects": {
+    "default": "pure",
+    "rendering": "explicit media/render-host capability and receipt; never implicit"
+  }
+}
