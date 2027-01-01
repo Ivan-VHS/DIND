@@ -108,3 +108,23 @@ These are documentation-derived candidate lanes. Verify target existence and exa
 ## 9. Maintenance
 
 Maintain one canonical project store and versioned migration path. Every provider call has identity, input/output schema, limits, authorization, idempotency and receipt. A plan, storyboard, mock preview or source-level composition rule never becomes a completed render by wording alone.
+
+## 11. Complete legacy planning-source inventory
+
+The following source paths were present in this repository tree when this master was rebuilt. Their requirements, decisions, lists, acceptance constraints and historical context are integrated in the master sections above. The files remain available as subordinate technical sources and provenance; their original status words are not implementation evidence. When a source changes, reconcile both the affected master requirement and this inventory.
+
+- docs/ARCHITECTURE.md
+- docs/ARCHITECTURE_2.md
+- docs/MULTIMEDIA_ENGINE_IMPLEMENTATION.md
+- docs/NATIVE_PROJECT_STORE_V1.md
+- docs/POLYGLOT_FABRIC.md
+- docs/PROJECT_ATLAS.md
+- docs/REAPER_FIRST_ARCHITECTURE_V1.md
+- docs/RELEASE_TRUST.md
+- docs/ROADMAP.md
+- docs/VISUAL_HELP_ATLAS.md
+- docs/architecture/CORE_FUNCTION_ARCHITECTURE.md
+- docs/design-system/ivan-vhs-project-profile.v1.json
+- docs/engineering/CHANGE_PLAN_IMPLEMENTATION_V1.md
+- docs/project-atlas/atlas.json
+- docs/roadmap.rpr
