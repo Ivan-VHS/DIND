@@ -292,4 +292,9 @@ Set a measurable budget and name the measurement environment
 
 ---
 
-> 意在先，制有序。
+## Repository motto
+
+- **Русский:** «Сильный медиапроцесс соединяет замысел, производство и проверяемое качество.»
+- **Українська:** «Сильний медіапроцес поєднує задум, виробництво та якість, яку можна перевірити.»
+- **English:** “A strong media workflow connects creative intent, production, and verifiable quality.”
+- **中文：**「优秀的媒体流程将创意构想、制作过程与可验证的品质连接起来。」
