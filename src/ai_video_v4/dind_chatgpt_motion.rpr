@@ -1,0 +1,197 @@
+# DIND / ChatGPT motion bridge v1.
+# Reaper owns the prompt contract, frame-bundle validation and export admission.
+# ChatGPT generation is a manual UI handoff; trusted native media hosts own file hashing and encoding.
+import "../../Reaper/stdlib/io.rpr" as io
+import "../core/contracts.rpr" as core
+import "../engines/host_abi.rpr" as host
+
+export make DIND_CHATGPT_MOTION_BRIEF_SCHEMA := "ivhs.chatgpt-motion-brief.v1"
+export make DIND_CHATGPT_MOTION_BUNDLE_SCHEMA := "ivhs.chatgpt-motion-bundle.v1"
+export make DIND_CHATGPT_MOTION_EXPORT_SCHEMA := "dind.chatgpt-motion-export-plan.v1"
+export make DIND_CHATGPT_MOTION_RESULT_SCHEMA := "dind.chatgpt-motion-export-result.v1"
+
+export craft dind_chatgpt_motion_brief_valid(brief) {
+    when kind(brief) != "map" or size(brief) != 14 { yield false }
+    when brief.schema != DIND_CHATGPT_MOTION_BRIEF_SCHEMA { yield false }
+    when not core["dind_text"](brief.project, 128) { yield false }
+    when not contains(["gif", "video"], brief.target) { yield false }
+    when not core["dind_number"](brief.duration_seconds, 0.1, 180) { yield false }
+    when not contains(["16:9", "9:16", "1:1", "4:5", "3:2", "2:3"], brief.aspect_ratio) { yield false }
+    each field in ["subject", "action", "scene", "camera", "visual_style", "palette", "continuity_anchor"] {
+        when not core["dind_text"](brief[field], 2048) { yield false }
+    }
+    when not core["dind_unique_text_list"](brief.preserve, 64, 512) { yield false }
+    when not core["dind_unique_text_list"](brief.avoid, 64, 512) { yield false }
+    yield true
+}
+
+export craft dind_chatgpt_motion_prompt(brief) {
+    when not dind_chatgpt_motion_brief_valid(brief) {
+        yield ""
+    }
+    vary prompt := "# ChatGPT " ++ uppercase(brief.target) ++ " generation brief — " ++ brief.project ++ "\n\n"
+    change prompt := prompt ++ "Create the requested motion asset. Treat this brief as the single source of truth.\n"
+    change prompt := prompt ++ "Output: " ++ uppercase(brief.target) ++ " | Duration: " ++ text(brief.duration_seconds) ++ "s | Aspect ratio: " ++ brief.aspect_ratio ++ "\n"
+    change prompt := prompt ++ "Subject: " ++ brief.subject ++ "\n"
+    change prompt := prompt ++ "Action: " ++ brief.action ++ "\n"
+    change prompt := prompt ++ "Scene: " ++ brief.scene ++ "\n"
+    change prompt := prompt ++ "Camera: " ++ brief.camera ++ "\n"
+    change prompt := prompt ++ "Visual style: " ++ brief.visual_style ++ "\n"
+    change prompt := prompt ++ "Palette: " ++ brief.palette ++ "\n"
+    change prompt := prompt ++ "Continuity anchor: " ++ brief.continuity_anchor ++ "\n\n"
+    change prompt := prompt ++ "## Required continuity\n"
+    change prompt := prompt ++ "Keep identity, proportions, costume, materials, lighting direction, palette, background geometry and camera geography stable unless the action explicitly changes them.\n"
+    each item in brief.preserve {
+        change prompt := prompt ++ "- " ++ item ++ "\n"
+    }
+    change prompt := prompt ++ "\n## NEGATIVE CONSTRAINTS\n"
+    each item in brief.avoid {
+        change prompt := prompt ++ "- Do not include: " ++ item ++ ".\n"
+    }
+    change prompt := prompt ++ "\n## Motion and delivery rules\n"
+    change prompt := prompt ++ "Use one readable primary action, clear anticipation, a controlled key pose, follow-through and a stable settle. Avoid accidental cuts, extra subjects, flicker, morphing anatomy and invented text.\n"
+    when brief.target == "gif" {
+        change prompt := prompt ++ "For a seamless loop, make the final motion phase connect naturally to the first frame. If direct animated-GIF output is unavailable, return a uniform sprite sheet with equal-sized cells and no gutters, borders, labels or cell numbers.\n"
+    } otherwise {
+        change prompt := prompt ++ "Prefer one coherent shot unless the brief explicitly lists cuts. If direct video output is unavailable, state the limitation and provide a numbered frame sequence plan with exact timing.\n"
+    }
+    change prompt := prompt ++ "Do not claim that a file was exported unless it is actually attached. Do not invent metadata, model versions or measurements.\n"
+    yield prompt
+}
+
+export craft dind_chatgpt_motion_save_prompt(brief, output_path) {
+    when not dind_chatgpt_motion_brief_valid(brief) {
+        yield ["ERR", "DIND-CGM-0001", "ChatGPT motion brief is invalid"]
+    }
+    when not core["dind_relative_path"](output_path, 512) {
+        yield ["ERR", "DIND-CGM-0002", "prompt output path must be a safe project-relative path"]
+    }
+    make prompt := dind_chatgpt_motion_prompt(brief)
+    when size(prompt) == 0 {
+        yield ["ERR", "DIND-CGM-0003", "prompt compiler returned no content"]
+    }
+    when not io["io_write_file"](output_path, prompt) {
+        yield ["ERR", "DIND-CGM-0004", "native Reaper host could not write the prompt file"]
+    }
+    yield ["OK", output_path, size(prompt)]
+}
+
+export craft dind_chatgpt_motion_bundle_valid(bundle) {
+    when kind(bundle) != "map" or size(bundle) != 9 { yield false }
+    when bundle.schema != DIND_CHATGPT_MOTION_BUNDLE_SCHEMA { yield false }
+    when not core["dind_identifier"](bundle.project_id, 96) or
+         not core["dind_identifier"](bundle.sequence_id, 96) { yield false }
+    when not core["dind_integer"](bundle.fps_num, 1, 240000) or
+         not core["dind_integer"](bundle.fps_den, 1, 100000) { yield false }
+    when bundle.fps_num > 240 * bundle.fps_den { yield false }
+    when not core["dind_integer"](bundle.width, 1, 16384) or
+         not core["dind_integer"](bundle.height, 1, 16384) { yield false }
+    when kind(bundle.loop) != "boolean" { yield false }
+    when kind(bundle.frames) != "list" or size(bundle.frames) < 1 or size(bundle.frames) > 100000 { yield false }
+    vary expected_index := 0
+    each frame in bundle.frames {
+        when kind(frame) != "map" or size(frame) != 3 { yield false }
+        when not core["dind_integer"](frame.index, expected_index, expected_index) { yield false }
+        when not core["dind_relative_path"](frame.path, 4096) { yield false }
+        when not core["dind_text"](frame.sha256, 64) or size(frame.sha256) != 64 { yield false }
+        change expected_index := expected_index + 1
+    }
+    yield true
+}
+
+export craft dind_chatgpt_motion_export_plan(bundle, target, output_path, provider, confirmed) {
+    when not dind_chatgpt_motion_bundle_valid(bundle) {
+        yield ["ERR", "DIND-CGM-0010", "frame bundle is invalid"]
+    }
+    when not contains(["gif", "mp4"], target) {
+        yield ["ERR", "DIND-CGM-0011", "export target must be gif or mp4"]
+    }
+    when not core["dind_relative_path"](output_path, 512) {
+        yield ["ERR", "DIND-CGM-0012", "export path must be a safe project-relative path"]
+    }
+    when target == "gif" and not ends_with(output_path, ".gif") {
+        yield ["ERR", "DIND-CGM-0013", "GIF export path must end in .gif"]
+    }
+    when target == "mp4" and not ends_with(output_path, ".mp4") {
+        yield ["ERR", "DIND-CGM-0014", "MP4 export path must end in .mp4"]
+    }
+    when kind(confirmed) != "boolean" {
+        yield ["ERR", "DIND-CGM-0015", "user confirmation must be boolean"]
+    }
+    vary required := [
+        "filesystem.read",
+        "filesystem.write",
+        "filesystem.sha256",
+        "media.frame.read",
+        "media.encode"
+    ]
+    when target == "gif" { change required := push(required, "media.encode.gif") }
+    when target == "mp4" { change required := push(required, "media.encode.mp4") }
+    make admission := host["dind_host_admit"](provider, required)
+    when admission[0] == "DENY" { yield admission }
+    make request_id := bundle.project_id ++ "-" ++ bundle.sequence_id ++ "-" ++ target
+    make plan := {
+        "schema": DIND_CHATGPT_MOTION_EXPORT_SCHEMA,
+        "request_id": request_id,
+        "project_id": bundle.project_id,
+        "sequence_id": bundle.sequence_id,
+        "target": target,
+        "output_path": output_path,
+        "frame_count": size(bundle.frames),
+        "fps_num": bundle.fps_num,
+        "fps_den": bundle.fps_den,
+        "width": bundle.width,
+        "height": bundle.height,
+        "loop": bundle.loop,
+        "required_capabilities": required,
+        "plan_only": true,
+        "dispatch_started": false,
+        "user_confirmed": confirmed
+    }
+    when admission[0] != "ADMITTED" {
+        yield ["BLOCKED", admission[1], plan]
+    }
+    when not confirmed {
+        yield ["AWAITING_CONFIRMATION", [], plan]
+    }
+    yield ["READY_TO_SUBMIT", [], plan]
+}
+
+export craft dind_chatgpt_motion_host_request(plan) {
+    when kind(plan) != "map" or plan.schema != DIND_CHATGPT_MOTION_EXPORT_SCHEMA {
+        yield ["ERR", "DIND-CGM-0020", "motion export plan is invalid"]
+    }
+    when plan.plan_only != true or plan.dispatch_started != false {
+        yield ["ERR", "DIND-CGM-0021", "only a plan-only, not-yet-dispatched request can be submitted"]
+    }
+    yield host["dind_host_request_new"](
+        plan.request_id,
+        "media.encode_chatgpt_motion_bundle",
+        {
+            "project_id": plan.project_id,
+            "sequence_id": plan.sequence_id,
+            "target": plan.target,
+            "output_path": plan.output_path,
+            "frame_count": plan.frame_count,
+            "fps_num": plan.fps_num,
+            "fps_den": plan.fps_den,
+            "width": plan.width,
+            "height": plan.height,
+            "loop": plan.loop
+        }
+    )
+}
+
+export craft dind_chatgpt_motion_export_result_valid(plan, response) {
+    when kind(plan) != "map" or plan.schema != DIND_CHATGPT_MOTION_EXPORT_SCHEMA { yield false }
+    when not host["dind_host_response_valid"](response, plan.request_id) { yield false }
+    when response.state != "completed" { yield false }
+    make result := response.result
+    when result.schema != DIND_CHATGPT_MOTION_RESULT_SCHEMA { yield false }
+    when result.target != plan.target or result.artifact_path != plan.output_path { yield false }
+    when not core["dind_relative_path"](result.artifact_path, 512) { yield false }
+    when not core["dind_text"](result.sha256, 64) or size(result.sha256) != 64 { yield false }
+    when not core["dind_integer"](result.bytes_written, 1, 9223372036854775807) { yield false }
+    when not core["dind_integer"](result.frame_count, 1, 100000) or result.frame_count != plan.frame_count { yield false }
+    yield true
+}
