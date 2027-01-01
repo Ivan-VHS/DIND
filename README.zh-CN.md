@@ -32,12 +32,12 @@ DIND 是一套本地优先的制作控制平台，面向视频、动画、分镜
 
 ## 快速开始
 
-要求：兼容的 Reaper 参考运行环境，以及用于辅助源代码工具的 Python 3.10+。
+要求：运行 `.rpr` 模块需要 Reaper CLI/runtime；原生媒体提供程序单独安装。
 
 检查 Studio 主定义：
 
 ```bash
-python -m reaper --check dind_studio.rpr
+reaper --check dind_studio.rpr
 ```
 
 运行项目验收程序：
