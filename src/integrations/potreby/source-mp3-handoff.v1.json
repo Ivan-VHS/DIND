@@ -70,5 +70,15 @@
     "source_offset_unit": "audio_samples",
     "transcode": false,
     "sync_to_combat_ticks": false
-  }
+  },
+  "playback_scope": "active-Fight-screen-only",
+  "non_gameplay_screens": [
+    "Title",
+    "Select",
+    "Plan",
+    "Result",
+    "Training lobby",
+    "Gallery"
+  ],
+  "training_gameplay_context": "active Training match only"
 }
