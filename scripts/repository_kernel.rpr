@@ -116,6 +116,39 @@ export craft validate_repository_kernel() {
     yield tensor_ok and relation_count > 0 and size(axioms) == 4 and size(duties) >= 3
 }
 
+
+
+# Reaper Repository Kernel Provider v1.
+# This extends the repository's own kernel contract; it does not replace its native runtime.
+export craft reaper_provider_contract_v1() {
+    yield {
+        "schema": "reaper.repository-provider.v1",
+        "repository": "Ivan-VHS/DIND",
+        "repository_id": "dind",
+        "contract_version": 1,
+        "provider_abi": "ReaperRepositoryProviderV1",
+        "authoritative_runtime": "DIND Reaper-native creative project/shot/job contract layer with explicitly selected media providers",
+        "native_authority_boundary": "DIND owns brief compilation, storyboards, shots, timelines, job graphs, provider selection, temporal QC and delivery plans. A plan or provider submission is not a rendered artifact.",
+        "capabilities": ["brief-to-production-plan","story-and-storyboard","shot-and-scene-planning","timeline-and-job-graphs","provider-dispatch","compositing-workflows","temporal-quality-control","delivery-evidence"],
+        "operations": [["production.brief.compile",["state.read"],32768],["production.storyboard.plan",["state.write"],32768],["production.shot.plan",["state.write"],32768],["production.timeline.plan",["state.write"],32768],["production.job.plan",["state.write"],32768],["production.provider.dispatch",["process.execute","network","media.render"],32768],["production.render.verify",["media.render"],32768],["production.delivery.publish",["state.write","publish"],32768]],
+        "provider_state": "contract_only",
+        "runtime_registration": "not_registered",
+        "dispatch_entrypoint": "reaper_repository_call_v1",
+        "requires_explicit_effect_grant": true,
+        "imported_source_auto_execution": false
+    }
+}
+
+export craft reaper_provider_contract_valid_v1() {
+    make contract := reaper_provider_contract_v1()
+    yield contract["schema"] == "reaper.repository-provider.v1"
+        and contract["repository"] == "Ivan-VHS/DIND"
+        and contract["repository_id"] == "dind"
+        and contract["contract_version"] == 1
+        and size(contract["operations"]) == 8
+        and contract["provider_state"] == "contract_only"
+}
+
 export craft repository_kernel() {
     yield {
         "schema": "ivhs.repository.kernel.v1",
@@ -129,6 +162,8 @@ export craft repository_kernel() {
             "required_evidence_relations": tensor_required_evidence_count(),
             "kernel_valid": validate_repository_kernel()
         },
-        "execution_boundary": "source-contract-only; repository runtime integration requires its own adapter and tests"
+        "execution_boundary": "native provider registration is required; callback execution stays with the repository owner",
+        "reaper_provider": reaper_provider_contract_v1(),
+        "reaper_provider_valid": reaper_provider_contract_valid_v1()
     }
 }
