@@ -1,12 +1,11 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-replay-zig-foundation",
+  "task_id": "2027-01-01-hyr-reaper-runtime-expansion-v2",
   "repository": "Ivan-VHS/DIND",
-  "contribution": "Add a machine-readable deterministic timeline/event interchange sample for HopeYouRise editor exports, preserving engine tick identity and assigning media/shot editing to DIND rather than the game runtime.",
+  "contribution": "Define deterministic animation/frame handoff receipts from HYR ticks into DIND shot/timeline orchestration, preserving tick IDs, rational animation rates and render-provider boundaries.",
   "deliverables": [
-    "docs/HYR_ZIG_FRAME_EXPORT_HANDOFF_V1.md",
-    "docs/HYR_EDITOR_TIMELINE_EVENT_EXPORT_V1.json"
+    "docs/HYR_RUNTIME_V2_ANIMATION_FRAME_HANDOFF.md"
   ],
-  "evidence": "Artifact commit 6cf4d85fc91dc4697e37a117e5ce8f05f01ecc84e5cfe3131f3ee5e917b68804 adds schemas/hyr-replay-shot-handoff.v1.schema.json on feat/hyr-replay-foundation-2027-01-01. This repository-specific contribution is implemented; repository-specific validation and the Reaper portfolio gate remain pending.",
+  "evidence": "GitHub commit 1d2328bfbe0d90def3cf9d3582bc83ab6e6125e43926c4fe93c459fc1585ffa6 adds the handoff contract. No media render or encoder port is claimed.",
   "status": "implemented"
 }
