@@ -1,0 +1,25 @@
+import "../reaper-migration/production_jobs.v1.rpr" as dind
+
+make brief := dind["job_record"]("brief-1", "brief", [], "local-planner", false)
+make shot := dind["job_record"]("shot-1", "shot", ["brief-1"], "render-provider-a", true)
+assert(brief[0] and shot[0], "production job records validate")
+assert(not dind["job_record"]("job-1", "unknown-stage", [], "provider", true)[0], "unknown production stages are rejected")
+make plan := dind["validate_plan"]([brief[1], shot[1]])
+assert(plan[0], "plan structure and dependency references validate")
+make missing := dind["job_record"]("orphan", "render", ["absent"], "provider", true)
+assert(not dind["validate_plan"]([missing[1]])[0], "missing dependencies are rejected")
+
+assert(not dind["provider_dispatch_request"](shot[1], false, true)[0], "provider host must be allowlisted")
+make dispatch := dind["provider_dispatch_request"](shot[1], true, true)
+assert(dispatch[0] and dispatch[1][0] == "reaper.web.host-action.v1", "approved provider dispatch is explicit")
+assert(not dind["provider_dispatch_request"](brief[1], true, true)[0], "unapproved job cannot dispatch")
+
+make receipt := dind["validate_receipt"](shot[1], [
+    "dind.provider-receipt.v1", "shot-1", "provider-run-0001", "received"
+])
+assert(receipt[0], "provider receipt matches the dispatch job")
+assert(not dind["validate_receipt"](shot[1], [
+    "dind.provider-receipt.v1", "different-job", "provider-run-0002", "received"
+])[0], "receipt for another job is rejected")
+
+emit "DIND Reaper production job checks passed"

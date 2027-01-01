@@ -1,0 +1,79 @@
+# DIND — Reaper-owned production plan and guarded provider dispatch.
+export make JOB_SCHEMA := "dind.production-job.v1"
+export make PLAN_SCHEMA := "dind.production-plan.v1"
+export make STAGES := ["brief", "storyboard", "shot", "asset", "animation", "composite", "render", "delivery"]
+export make MAX_JOBS := 256
+
+export craft job_record(job_id, stage, dependencies, provider, approved) {
+    when kind(job_id) != "text" or size(trim(job_id)) == 0 or size(job_id) > 96 {
+        yield [false, [], "job-id-invalid"]
+    }
+    when not contains(STAGES, stage) { yield [false, [], "job-stage-invalid"] }
+    when kind(dependencies) != "list" or size(dependencies) > MAX_JOBS {
+        yield [false, [], "job-dependencies-invalid"]
+    }
+    when kind(provider) != "text" or size(trim(provider)) == 0 or size(provider) > 128 {
+        yield [false, [], "provider-id-required"]
+    }
+    when approved != true and approved != false { yield [false, [], "approval-flag-invalid"] }
+    each dependency in dependencies {
+        when kind(dependency) != "text" or dependency == job_id {
+            yield [false, [], "dependency-id-invalid"]
+        }
+    }
+    yield [true, [JOB_SCHEMA, job_id, stage, dependencies, provider, approved, "planned"], "ok"]
+}
+
+export craft validate_plan(jobs) {
+    when kind(jobs) != "list" or size(jobs) < 1 or size(jobs) > MAX_JOBS {
+        yield [false, [], "plan-job-count"]
+    }
+    vary ids := []
+    each job in jobs {
+        when kind(job) != "list" or size(job) != 7 or job[0] != JOB_SCHEMA {
+            yield [false, [], "job-record-invalid"]
+        }
+        when contains(ids, job[1]) { yield [false, [], "duplicate-job-id"] }
+        change ids := push(ids, job[1])
+    }
+    each job in jobs {
+        each dependency in job[3] {
+            when not contains(ids, dependency) { yield [false, [], "missing-job-dependency"] }
+        }
+    }
+    yield [true, [PLAN_SCHEMA, jobs, "dependency-ids-resolved", "cycle-check-required"], "structurally-valid"]
+}
+
+export craft provider_dispatch_request(job, host_allowed, user_approved) {
+    when kind(job) != "list" or size(job) != 7 or job[0] != JOB_SCHEMA {
+        yield [false, [], "job-record-invalid"]
+    }
+    when job[5] != true or user_approved != true {
+        yield [false, [], "provider-dispatch-approval-required"]
+    }
+    when host_allowed != true { yield [false, [], "provider-host-not-allowlisted"] }
+    yield [true, [
+        "reaper.web.host-action.v1",
+        "dind.provider.dispatch",
+        "dind.production.provider-dispatch",
+        true,
+        job[1], job[2], job[4],
+        "provider-receipt-required-before-completion"
+    ], "ready-for-provider-host"]
+}
+
+export craft validate_receipt(job, receipt) {
+    when kind(job) != "list" or size(job) != 7 or job[0] != JOB_SCHEMA {
+        yield [false, [], "job-record-invalid"]
+    }
+    when kind(receipt) != "list" or size(receipt) != 4 or receipt[0] != "dind.provider-receipt.v1" {
+        yield [false, [], "provider-receipt-invalid"]
+    }
+    when receipt[1] != job[1] or kind(receipt[2]) != "text" or size(receipt[2]) == 0 {
+        yield [false, [], "provider-receipt-provenance-invalid"]
+    }
+    when receipt[3] != "received" and receipt[3] != "failed" {
+        yield [false, [], "provider-receipt-state-invalid"]
+    }
+    yield [true, receipt, "receipt-recorded"]
+}
