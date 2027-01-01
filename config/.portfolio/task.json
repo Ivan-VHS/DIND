@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-reaper-runtime-expansion-v2",
+  "task_id": "2027-01-01-potreby-voicebank-workstream",
   "repository": "Ivan-VHS/DIND",
-  "contribution": "Define deterministic animation/frame handoff receipts from HYR ticks into DIND shot/timeline orchestration, preserving tick IDs, rational animation rates and render-provider boundaries.",
+  "contribution": "Define a production-timeline handoff for Potreby's voice phrase manifest, preserving source offsets, paired pitch variants, combat event sequence and dual-mono channel metadata.",
   "deliverables": [
-    "docs/HYR_RUNTIME_V2_ANIMATION_FRAME_HANDOFF.md"
+    "docs/integrations/POTREBY_VOICE_CUE_TIMELINE.md",
+    "schemas/voice-cue-timeline.v1.schema.json"
   ],
-  "evidence": "GitHub commit 1d2328bfbe0d90def3cf9d3582bc83ab6e6125e43926c4fe93c459fc1585ffa6 adds the handoff contract. No media render or encoder port is claimed.",
+  "evidence": "Branch feature/potreby-voicebank-support-2027-01-01 adds the cue timeline contract and JSON Schema. No rendered film timeline or audio edit is claimed.",
   "status": "implemented"
 }

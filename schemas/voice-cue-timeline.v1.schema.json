@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ivhs.example/schemas/voice-cue-timeline.v1.schema.json",
+  "title": "Voice cue timeline handoff",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project",
+    "audio_format",
+    "phrases"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1
+    },
+    "audio_format": {
+      "type": "object",
+      "required": [
+        "sample_rate_hz",
+        "channels",
+        "layout"
+      ],
+      "properties": {
+        "sample_rate_hz": {
+          "const": 48000
+        },
+        "channels": {
+          "const": 2
+        },
+        "layout": {
+          "const": "dual_mono"
+        }
+      }
+    },
+    "phrases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "source_recording",
+          "source_in_seconds",
+          "source_out_seconds",
+          "variants"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^line_[0-9]{3}$"
+          },
+          "source_recording": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "source_in_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "source_out_seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "event_cue": {
+            "enum": [
+              "unassigned",
+              "impact",
+              "counter",
+              "guard_break",
+              "signature",
+              "ultimate",
+              "victory",
+              "defeat"
+            ]
+          },
+          "variants": {
+            "type": "object",
+            "required": [
+              "low",
+              "high"
+            ],
+            "properties": {
+              "low": {
+                "type": "string"
+              },
+              "high": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
