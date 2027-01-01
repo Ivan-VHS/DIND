@@ -1,7 +1,6 @@
 # DIND / ChatGPT motion bridge v1.
 # Reaper owns the prompt contract, frame-bundle validation and export admission.
 # ChatGPT generation is a manual UI handoff; trusted native media hosts own file hashing and encoding.
-import "../../Reaper/stdlib/io.rpr" as io
 import "../core/contracts.rpr" as core
 import "../engines/host_abi.rpr" as host
 
@@ -59,21 +58,61 @@ export craft dind_chatgpt_motion_prompt(brief) {
     yield prompt
 }
 
-export craft dind_chatgpt_motion_save_prompt(brief, output_path) {
+export craft dind_chatgpt_motion_prompt_save_plan(brief, request_id, output_path, provider, confirmed) {
     when not dind_chatgpt_motion_brief_valid(brief) {
         yield ["ERR", "DIND-CGM-0001", "ChatGPT motion brief is invalid"]
     }
-    when not core["dind_relative_path"](output_path, 512) {
-        yield ["ERR", "DIND-CGM-0002", "prompt output path must be a safe project-relative path"]
+    when not core["dind_identifier"](request_id, 96) {
+        yield ["ERR", "DIND-CGM-0002", "prompt-save request ID must be a safe identifier"]
     }
-    make prompt := dind_chatgpt_motion_prompt(brief)
-    when size(prompt) == 0 {
-        yield ["ERR", "DIND-CGM-0003", "prompt compiler returned no content"]
+    when not core["dind_relative_path"](output_path, 512) or not ends_with(output_path, ".md") {
+        yield ["ERR", "DIND-CGM-0003", "prompt output must be a safe project-relative Markdown path"]
     }
-    when not io["io_write_file"](output_path, prompt) {
-        yield ["ERR", "DIND-CGM-0004", "native Reaper host could not write the prompt file"]
+    when kind(confirmed) != "boolean" {
+        yield ["ERR", "DIND-CGM-0004", "user confirmation must be boolean"]
     }
-    yield ["OK", output_path, size(prompt)]
+    make admission := host["dind_host_admit"](provider, ["filesystem.write"])
+    when admission[0] == "DENY" { yield admission }
+    make plan := {
+        "schema": "dind.chatgpt-motion-prompt-save-plan.v1",
+        "request_id": request_id,
+        "output_path": output_path,
+        "content": dind_chatgpt_motion_prompt(brief),
+        "required_capabilities": ["filesystem.write"],
+        "plan_only": true,
+        "dispatch_started": false,
+        "user_confirmed": confirmed
+    }
+    when admission[0] != "ADMITTED" {
+        yield ["BLOCKED", admission[1], plan]
+    }
+    when not confirmed {
+        yield ["AWAITING_CONFIRMATION", [], plan]
+    }
+    yield ["READY_TO_SUBMIT", [], plan]
+}
+
+export craft dind_chatgpt_motion_prompt_host_request(plan) {
+    when kind(plan) != "map" or plan.schema != "dind.chatgpt-motion-prompt-save-plan.v1" {
+        yield ["ERR", "DIND-CGM-0005", "prompt-save plan is invalid"]
+    }
+    when plan.plan_only != true or plan.dispatch_started != false {
+        yield ["ERR", "DIND-CGM-0006", "only a plan-only, not-yet-dispatched prompt save can be submitted"]
+    }
+    yield host["dind_host_request_new"](
+        plan.request_id,
+        "filesystem.write_prompt",
+        {"path": plan.output_path, "content": plan.content}
+    )
+}
+
+export craft dind_chatgpt_motion_prompt_saved_result_valid(plan, response) {
+    when kind(plan) != "map" or plan.schema != "dind.chatgpt-motion-prompt-save-plan.v1" { yield false }
+    when not host["dind_host_response_valid"](response, plan.request_id) { yield false }
+    when response.state != "completed" { yield false }
+    when response.result.path != plan.output_path { yield false }
+    when response.result.bytes_written != size(plan.content) { yield false }
+    yield true
 }
 
 export craft dind_chatgpt_motion_bundle_valid(bundle) {
