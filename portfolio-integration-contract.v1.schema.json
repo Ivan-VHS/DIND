@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/DIND/portfolio-integration-contract.v1.schema.json",
+  "title": "DIND media production job and render QC evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "project_id",
+    "shot_id",
+    "frame_start",
+    "frame_end",
+    "fps",
+    "width",
+    "height",
+    "color_space",
+    "provider_id",
+    "state",
+    "job_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "dind.media-job/v1"
+    },
+    "repository": {
+      "const": "Ivan-VHS/DIND"
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "shot_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frame_start": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "frame_end": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "fps": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 240
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16384
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16384
+    },
+    "color_space": {
+      "enum": [
+        "srgb",
+        "rec709",
+        "rec2020",
+        "acescg",
+        "unknown"
+      ]
+    },
+    "provider_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "enum": [
+        "planned",
+        "approved",
+        "dispatched",
+        "rendered",
+        "qc_passed",
+        "failed"
+      ]
+    },
+    "output_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40,64}$"
+    },
+    "rendered_frame_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "qc_report_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40,64}$"
+    },
+    "job_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40,64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "rendered",
+              "qc_passed"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "output_sha256",
+          "rendered_frame_count"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "qc_passed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "qc_report_sha256"
+        ]
+      }
+    }
+  ]
+}
