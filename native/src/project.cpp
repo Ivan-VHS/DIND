@@ -37,11 +37,14 @@ bool readJsonInteger(const QJsonValue& value, qint64* output)
     if (output == nullptr || !value.isDouble()) return false;
     const double number = value.toDouble();
     const long double widened = static_cast<long double>(number);
-    const long double upperBound =
-        -static_cast<long double>(std::numeric_limits<qint64>::min());
+    /* QJsonValue stores JSON numbers as IEEE-754 doubles. Above 2^53-1,
+       adjacent integers are not all exactly representable. Reject them rather
+       than silently rounding a project timestamp or video setting. */
+    constexpr double MaxExactJsonInteger = 9007199254740991.0;
     if (!std::isfinite(number) || std::trunc(number) != number ||
+        number < -MaxExactJsonInteger || number > MaxExactJsonInteger ||
         widened < static_cast<long double>(std::numeric_limits<qint64>::min()) ||
-        widened >= upperBound) {
+        widened >= -static_cast<long double>(std::numeric_limits<qint64>::min())) {
         return false;
     }
     *output = static_cast<qint64>(number);
