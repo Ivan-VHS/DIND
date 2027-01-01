@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "project": "DIND",
+  "creative_focus": "A production-grade visual pipeline from brief to image, GIF, storyboard, video and finished sound, with shot continuity and verifiable delivery.",
+  "modalities": {
+    "image": {
+      "min_long_edge_px": 1536,
+      "preferred_formats": [
+        "png",
+        "webp"
+      ],
+      "preferred_quality": "xhigh or max for finals",
+      "alpha_policy": "preserve when required"
+    },
+    "gif": {
+      "min_frames": 8,
+      "max_frames": 16,
+      "min_short_edge_px": 720,
+      "frame_duration_ms": 80,
+      "loop_policy": "seamless when requested"
+    },
+    "video": {
+      "min_width_px": 1920,
+      "min_height_px": 1080,
+      "min_fps": 24,
+      "preferred_video_codecs": [
+        "h264",
+        "hevc",
+        "prores"
+      ],
+      "require_audio": false,
+      "inspect_with": "ffprobe"
+    },
+    "audio": {
+      "min_sample_rate_hz": 48000,
+      "min_channels": 2,
+      "min_bit_depth": 24,
+      "preferred_format": "wav",
+      "peak_ceiling_dbfs": -1,
+      "inspect_with": "ffprobe or Python wave for WAV"
+    }
+  },
+  "provider_capabilities": {
+    "image": "GPT Image 2.6: Sunburst for precise/detail-heavy finals; Flare for fast iterations. Images API supports high-quality still images and edits.",
+    "gif": "GPT Image 2.6 supports animated GIF output with 2–16 frames and 20–2,000 ms frame duration.",
+    "video": "Sora Web/App and API were discontinued in 2026. Use a separately approved video provider or local renderer; retain provenance.",
+    "audio": "ChatGPT Work sound generation is interactive, not a public API. It supports instrumental music, SFX, ambience and speech; not standalone sung songs or artist-style imitation."
+  },
+  "modality_directions": {
+    "image": "Lock character sheets, set references, lens, lighting and palette before a sequence. Use Sunburst for detail-sensitive final frames and Flare for iteration.",
+    "gif": "Plan 8–16 readable frames around one action arc; keep camera and character identity stable; align first/last poses for requested loops; reject flicker and morphing.",
+    "video": "Break the brief into shot cards with subject, action beats, lens, camera path, lighting, set continuity, transitions and sound cues. Render through an approved non-Sora provider or local pipeline.",
+    "audio": "Separate dialogue, ambience, foley, effects and instrumental score. Keep layers synchronized with the shot timeline, leave headroom and preserve clean transients."
+  },
+  "project_guardrails": [
+    "A planned job is not a rendered result; mark completion only after the media exists and technical plus human QC gates pass.",
+    "Record prompt, provider, model, timestamp, rights note, review state and SHA-256 for every shipped asset.",
+    "Technical checks cannot prove creative correctness; human review is mandatory before delivery."
+  ],
+  "privacy": {
+    "default": "local-first",
+    "upload": "only through an explicit provider action",
+    "secrets": "environment variables or secret storage only; never in the asset manifest"
+  }
+}
