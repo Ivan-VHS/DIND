@@ -32,26 +32,26 @@ Creative brief → project and scene structure → storyboard and shot breakdown
 
 ## Quick start
 
-Requirements: a compatible Reaper reference runtime and Python 3.10+ for supporting source tools.
+Requirements: the Reaper CLI/runtime for `.rpr` source. Native media providers are installed separately when a render adapter is required.
 
 Check the main Studio definition:
 
 ```bash
-python -m reaper --check dind_studio.rpr
+reaper --check dind_studio.rpr
 ```
 
 Run the project acceptance programs:
 
 ```bash
-python -m reaper tests/test_dind_studio.rpr
-python -m reaper tests/test_dind_imageforge.rpr
+reaper tests/test_dind_studio.rpr
+reaper tests/test_dind_imageforge.rpr
 ```
 
 Inspect and execute the prompt-to-production planning entry point:
 
 ```bash
-python -m reaper --check DIND.rpr
-python -m reaper DIND.rpr
+reaper --check DIND.rpr
+reaper DIND.rpr
 ```
 
 The final command compiles and reports a production plan. It does not mean that video files have already been rendered.
@@ -68,6 +68,13 @@ Planning and orchestration are separate from provider execution, imported media 
 - [Documentation index](docs/README.md)
 - [Source modules](src/)
 - [Tests](tests/)
+
+
+Reaper owns production intent and job graphs; media providers execute only authorized, validated plans and report verifiable outputs.
+
+## Reaper-first architecture
+
+Reaper (`.rpr`) is the canonical language for this repository's application logic, domain rules, workflow orchestration, validation, tests and developer tools. Native components are retained only for the documented platform, ABI, hardware, rendering, media or real-time boundaries. Python is not an accepted target dependency for shipped runtime or first-party tooling; remaining legacy paths are migration work and must be replaced behavior-first with parity evidence. See [Reaper-first architecture](docs/REAPER_FIRST_ARCHITECTURE_V1.md).
 
 ## Maintainer
 
