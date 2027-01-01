@@ -5,16 +5,16 @@ import "../studio/brand.rpr" as brand
 export craft native_theme() {
     yield [
         "dind.native-theme.v1",
-        ["canvas", "#08090B"],
-        ["surface", "#111417"],
-        ["elevated", "#171B1F"],
-        ["text", "#F5F6F4"],
-        ["muted", "#A4ACB0"],
-        ["accent", "#F4D34E"],
-        ["border", "#343A40"],
-        ["button-text", "#101113"],
-        ["danger", "#E17D75"],
-        ["success", "#85C99A"],
+        ["canvas", "#080808"],
+        ["surface", "#151515"],
+        ["elevated", "#202020"],
+        ["text", "#FFFFFF"],
+        ["muted", "#A7A7A7"],
+        ["accent", "#FFE500"],
+        ["border", "#363636"],
+        ["button-text", "#080808"],
+        ["danger", "#D64A4A"],
+        ["success", "#79C49A"],
         ["warning", "#E6B968"]
     ]
 }

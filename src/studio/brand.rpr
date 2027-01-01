@@ -10,7 +10,7 @@
 # - Timelines, frame borders and exposure geometry provide visual rhythm.
 # - Never let status color be the only signal for state.
 #
-# Color tokens are intentionally aligned with the existing Duck / Mora shell.
+# Color tokens are owned by DIND; the shared system supplies geometry, component behavior and accessibility contracts.
 
 export craft brand_identity() {
     yield [
