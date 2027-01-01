@@ -1,0 +1,45 @@
+{
+  "schema": "potreby.hyr.animation-events.v1",
+  "producer": {
+    "repository": "Ivan-VHS/Potreby",
+    "simulation": "Potreby C17 combat runtime",
+    "presentation": "HopeYouRise C17"
+  },
+  "timebase": {
+    "kind": "simulation_tick",
+    "tick_hz": 60,
+    "wall_clock_authoritative": false,
+    "tick_order": "monotonic"
+  },
+  "source": {
+    "match_id": "replace-with-match-id",
+    "state_digest": "replace-with-match-state-digest",
+    "engine_commit": "replace-with-exact-commit"
+  },
+  "events": [
+    {
+      "event_id": "animation-0001",
+      "tick": 0,
+      "sequence": 0,
+      "kind": "clip_state",
+      "fighter_slot": 0,
+      "clip_id": "fighter-idle",
+      "frame_index": 0,
+      "presentation_only": true
+    }
+  ],
+  "ownership": {
+    "combat_state": "Potreby",
+    "entity_and_render_runtime": "HopeYouRise",
+    "shot_graph_and_media_timeline": "DIND",
+    "audio_assets_and_DSP": "VentuSample"
+  },
+  "validation": {
+    "reject_unknown_schema": true,
+    "reject_negative_tick": true,
+    "reject_duplicate_event_id": true,
+    "sort_by_tick_then_sequence": true,
+    "preserve_match_and_fighter_identity": true,
+    "events_cannot_adjudicate_combat": true
+  }
+}
