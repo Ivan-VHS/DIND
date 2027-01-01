@@ -1,60 +1,63 @@
 # ChatGPT Motion Media Bridge Implementation Plan
 
-> **For agentic workers:** this plan was executed on `feat/chatgpt-motion-media-v1`; use it as the implementation record, not as permission to rewrite unrelated pipelines.
+> **For agentic workers:** this plan records the Reaper-native contract delivery on `feat/chatgpt-motion-media-v1`.
 
-**Goal:** Add a reliable ChatGPT-to-DIND workflow for preparing motion prompts, validating generated frame bundles and assembling GIF/MP4 previews.
+**Goal:** Add a reliable ChatGPT-to-DIND workflow for compiling visual prompts, validating returned frame bundles and requesting verified GIF/MP4 exports.
 
-**Architecture:** DIND owns shot/storyboard intent, continuity review and delivery. ChatGPT is a manual creative handoff; a local standard-library tool compiles prompts and validates frame bundles, while Pillow and FFmpeg remain optional export dependencies.
+**Architecture:** Reaper owns prompt compilation, manifest validation and host admission. ChatGPT is a manual creative handoff. A trusted native media host must compute file hashes and encode GIF/MP4; no unimplemented provider is represented as available.
 
-**Tech Stack:** Python 3.11+, JSON Schema 2020-12, unittest, optional Pillow and FFmpeg.
+**Tech Stack:** Reaper (.rpr), DIND host ABI, versioned JSON Schemas, native stdlib I/O.
 
 **Spec:** `docs/CHATGPT_MOTION_MEDIA_BRIDGE_V1.md`
 
 ## Global Constraints
 
-- Do not claim direct ChatGPT API access; generation is initiated in the ChatGPT interface.
-- Keep user media and credentials local; never embed secrets or private references in prompts or manifests.
-- Reject path traversal, symlink escapes, malformed digests and non-contiguous frame indices.
-- Preserve exact rational FPS and declared canvas dimensions.
-- Keep generated output in candidate review until human approval.
+- No claim of private ChatGPT API access; generation is performed in the ChatGPT interface.
+- Reaper remains the source of truth for first-party DIND tools and media workflow policy.
+- User media and credentials remain local; no secrets are embedded in prompts or manifests.
+- Frame paths must be relative and traversal-safe; indices must be contiguous and ordered.
+- The native host must verify actual SHA-256 values and complete the requested codec operation.
+- Export plans remain plans until explicit dispatch and matching host response.
 
 ## Review Focus
 
-- A symlink that resolves outside the manifest directory must be rejected.
-- A boolean must not be accepted as an integer frame index or dimension.
-- A frame whose bytes change after manifest creation must fail SHA-256 validation.
-- A negative prompt constraint must not be merged into the positive subject description.
-- Missing optional Pillow/FFmpeg must produce an actionable error without breaking validation.
+- A path containing parent traversal must fail bundle validation.
+- A frame index gap or duplicate must fail bundle validation.
+- A provider without SHA-256 or the selected encoder capability must remain blocked.
+- A host response for a different request or artifact path must be rejected.
+- A generated prompt must keep negative constraints separate and ask for a seamless loop for GIF output.
 
 ---
 
-### Task 1: Bundle validation tests
+### Task 1: Reaper-native contract fixture
 
-**Files:** `tests/test_chatgpt_motion_bundle.py`
+**Files:** `tests/dind_chatgpt_motion_bridge.rpr`
 
-- [x] Add tests for valid bundles, path traversal, digest mismatch, frame ordering and prompt exclusion handling.
-- [x] Verify the test fails before the implementation exists.
-- [x] Verify the suite after implementation.
+- [x] Add brief validation and prompt separation tests.
+- [x] Add bundle path/order/hash-shape validation tests.
+- [x] Add capability-blocked, plan-only and host-result verification tests.
+- [ ] Execute the Reaper fixture in GitHub CI; no local Reaper runtime was available in the authoring environment.
 
-### Task 2: Prompt compiler and local export helper
+### Task 2: Reaper-native implementation and public API
 
-**Files:** `scripts/tools/chatgpt_motion_bundle.py`
+**Files:** `src/ai_video_v4/dind_chatgpt_motion.rpr`, `src/ai_video_v4/dind_main.rpr`, `src/ai_video_v4/dind_manifest.rpr`, `src/engines/host_abi.rpr`
 
-- [x] Implement brief validation and copy-ready GIF/video prompts.
-- [x] Validate relative frame paths, file presence, contiguous ordering, canvas/FPS bounds and SHA-256.
-- [x] Add optional GIF assembly with Pillow and MP4 assembly with FFmpeg.
-- [x] Keep subprocess calls argument-based; do not invoke a shell.
+- [x] Compile and optionally save copy-ready ChatGPT prompts using Reaper I/O.
+- [x] Validate the versioned brief and frame-bundle contract.
+- [x] Require explicit file-hash and GIF/MP4 encoding host capabilities.
+- [x] Expose the contract through the DIND AI Video facade and package manifest.
+- [x] Keep host dispatch and export completion evidence separate.
 
-### Task 3: Contracts and operator guidance
+### Task 3: Schemas and operator guidance
 
-**Files:** `config/chatgpt-motion-bundle.v1.schema.json`, `config/chatgpt-motion-profile.v1.json`, `docs/CHATGPT_MOTION_MEDIA_BRIDGE_V1.md`, `prompts/CHATGPT_GIF_VIDEO_PROMPTS.md`
+**Files:** `config/chatgpt-motion-brief.v1.schema.json`, `config/chatgpt-motion-bundle.v1.schema.json`, `config/chatgpt-motion-profile.v1.json`, `docs/CHATGPT_MOTION_MEDIA_BRIDGE_V1.md`, `prompts/CHATGPT_GIF_VIDEO_PROMPTS.md`
 
-- [x] Publish the versioned bundle schema and DIND profile.
-- [x] Document manual ChatGPT handoff, integrity checks, assembly and quality gates.
-- [x] Add cinematic, loop, continuity and review prompts.
+- [x] Publish schemas aligned with the Reaper-native field names and bounds.
+- [x] Document manual ChatGPT handoff, bundle integrity, capability gates and quality review.
+- [x] Add cinematic, seamless-loop, character-continuity and review prompts.
 
 ### Verification
 
-- [x] `python -m unittest discover -s tests -v` — local implementation fixture: 5 tests passed.
-- [x] `python -m py_compile scripts/tools/chatgpt_motion_bundle.py` — passed.
-- [ ] Full DIND CI and Reaper conformance — pending execution by GitHub Actions after the branch is pushed.
+- [x] JSON syntax for both schemas checked after retrieval from the feature branch.
+- [ ] Reaper syntax/fixture and full DIND CI pending GitHub Actions on this PR.
+- [ ] Native media provider implementation for `filesystem.sha256`, `media.encode.gif` and `media.encode.mp4` remains a required adapter capability; this PR intentionally fails closed until provided.
