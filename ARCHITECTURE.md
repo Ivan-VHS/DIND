@@ -57,3 +57,43 @@ Local ingest → media index → project/timeline graph → frame evaluator
 The current code provides a local browser editor slice, basic clip/timeline management, project JSON interchange, rational-timebase primitives, a project validator and a video-only canvas preview exporter. The native render engine, production codec path, ACES/DI, advanced VFX, simulation, 3D rendering, camera solving, audio mux and 8K mastering remain target capabilities.
 
 See docs/INTEGRATION_MATRIX.md and docs/PRODUCTION_ACCEPTANCE.md.
+
+
+## Implementation map and verification evidence
+
+**Document status:** architecture reference for the currently delivered DIND foundation. The source tree contains both implemented editor/project primitives and target production capabilities; these must not be collapsed into one status.
+
+| Concern | Implementation | Test or validation source |
+|---|---|---|
+| Project model and persistence | [native/src/project.cpp](native/src/project.cpp), [native/include/dind/project.hpp](native/include/dind/project.hpp) | [native/tests/project_tests.cpp](native/tests/project_tests.cpp) |
+| Animation workspace foundation | [native/src/animation_workspace.cpp](native/src/animation_workspace.cpp), [native/include/dind/animation_workspace.hpp](native/include/dind/animation_workspace.hpp) | [native_gui/tests/test_animation_core.c](native_gui/tests/test_animation_core.c) |
+| Pipeline and production smoke coverage | [tests](tests/) | [tests/cinematic_production_smoke.rpr](tests/cinematic_production_smoke.rpr), [tests/anime_pipeline_smoke.rpr](tests/anime_pipeline_smoke.rpr) |
+| Build composition | [CMakeLists.txt](CMakeLists.txt), [pyproject.toml](pyproject.toml) | Native/Python test registration and CI workflows |
+
+The source and test paths were confirmed in the repository tree on 2026-12-30. This documentation edit did not execute CMake, Python, Reaper or media-rendering tests. A project-model test does not prove that a final video was rendered or that an external media provider is available.
+
+## Production lifecycle and failure handling
+
+```mermaid
+flowchart TD
+    A[Creative brief and media inputs] --> B[Validate project and timebase]
+    B -->|valid| C[Build timeline and shot graph]
+    B -->|invalid or missing media| X[Reject with actionable diagnostics]
+    C --> D[Evaluate supported native/editor operations]
+    D --> E[Create render plan]
+    E --> F{Required render provider available?}
+    F -->|no| G[Keep plan pending; report missing capability]
+    F -->|yes| H[Execute provider job]
+    H --> I[Validate output and QC evidence]
+    I -->|passed| J[Publish delivery manifest]
+    I -->|failed or incomplete| X
+```
+
+- **Plan versus render:** a validated storyboard, shot list or job manifest is not a rendered video. Mark planning, dispatch, execution, artifact receipt and quality control as distinct states.
+- **Missing media or provider:** report the unavailable source, codec, model or host adapter; do not synthesize a successful completion state.
+- **Timebase and frame bounds:** preserve the exact rational frame rate, frame count, rounding policy and supported timeline range. Reject invalid denominators, negative ranges and out-of-bound frame references.
+- **Partial export:** retain the failed/incomplete state and identify missing or invalid artifacts. Do not publish a partial output as a completed deliverable.
+- **External execution:** a provider call requires an explicitly configured and authorized adapter. DIND does not bundle model weights, remote credits or a guaranteed rendering service.
+- **Capability maturity:** the current foundation includes local project/timeline primitives, interchange, validation and a limited preview/export path. The native production render engine, production codec path, ACES/DI, advanced VFX, simulation, 3D rendering, camera solving, audio mux and 8K mastering remain target capabilities unless separately evidenced.
+
+A delivery is complete only when the required artifacts have been received, validated against the declared format/range and accompanied by the expected quality-control evidence.
