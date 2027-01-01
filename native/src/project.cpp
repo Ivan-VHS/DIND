@@ -2,6 +2,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -11,6 +12,8 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace dind {
 namespace {
@@ -25,6 +28,36 @@ void setError(QString* target, const QString& message)
     if (target != nullptr) {
         *target = message;
     }
+}
+
+constexpr qint64 MaxProjectDocumentBytes = 16 * 1024 * 1024;
+
+bool readJsonInteger(const QJsonValue& value, qint64* output)
+{
+    if (output == nullptr || !value.isDouble()) return false;
+    const double number = value.toDouble();
+    const long double widened = static_cast<long double>(number);
+    const long double upperBound =
+        -static_cast<long double>(std::numeric_limits<qint64>::min());
+    if (!std::isfinite(number) || std::trunc(number) != number ||
+        widened < static_cast<long double>(std::numeric_limits<qint64>::min()) ||
+        widened >= upperBound) {
+        return false;
+    }
+    *output = static_cast<qint64>(number);
+    return true;
+}
+
+bool readJsonInt(const QJsonValue& value, int* output)
+{
+    qint64 number = 0;
+    if (output == nullptr || !readJsonInteger(value, &number) ||
+        number < std::numeric_limits<int>::min() ||
+        number > std::numeric_limits<int>::max()) {
+        return false;
+    }
+    *output = static_cast<int>(number);
+    return true;
 }
 
 QJsonObject toJson(const Project& project)
@@ -142,6 +175,7 @@ bool ProjectDocument::validate(const Project& project, QString* error)
     }
 
     QSet<QString> assetIds;
+    QHash<QString, qint64> assetDurations;
     for (const MediaAsset& asset : project.assets) {
         if (asset.id.isEmpty() || assetIds.contains(asset.id) || asset.path.trimmed().isEmpty()) {
             setError(error, QStringLiteral("Every media asset needs a unique ID and a path."));
@@ -152,6 +186,7 @@ bool ProjectDocument::validate(const Project& project, QString* error)
             return false;
         }
         assetIds.insert(asset.id);
+        assetDurations.insert(asset.id, asset.durationMs);
     }
 
     QSet<QString> trackIds;
@@ -168,8 +203,14 @@ bool ProjectDocument::validate(const Project& project, QString* error)
     for (const Clip& clip : project.clips) {
         if (clip.id.isEmpty() || clipIds.contains(clip.id) ||
             !assetIds.contains(clip.assetId) || !trackIds.contains(clip.trackId) ||
-            clip.positionMs < 0 || clip.durationMs <= 0) {
+            clip.positionMs < 0 || clip.durationMs <= 0 ||
+            clip.positionMs > std::numeric_limits<qint64>::max() - clip.durationMs) {
             setError(error, QStringLiteral("A clip has an invalid ID, reference or time range."));
+            return false;
+        }
+        const qint64 mediaDuration = assetDurations.value(clip.assetId);
+        if (mediaDuration > 0 && clip.positionMs + clip.durationMs > mediaDuration) {
+            setError(error, QStringLiteral("A clip exceeds its known source-media duration."));
             return false;
         }
         clipIds.insert(clip.id);
@@ -222,9 +263,18 @@ bool ProjectDocument::load(const QString& path, Project* project, QString* error
         setError(error, file.errorString());
         return false;
     }
+    if (file.size() < 0 || file.size() > MaxProjectDocumentBytes) {
+        setError(error, QStringLiteral("Project document exceeds the 16 MiB import limit."));
+        return false;
+    }
+    const QByteArray encoded = file.read(MaxProjectDocumentBytes + 1);
+    if (encoded.size() > MaxProjectDocumentBytes || file.error() != QFileDevice::NoError) {
+        setError(error, QStringLiteral("Project document could not be read within the import limit."));
+        return false;
+    }
 
     QJsonParseError parseError{};
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    const QJsonDocument document = QJsonDocument::fromJson(encoded, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
         setError(error, parseError.errorString().isEmpty()
             ? QStringLiteral("Project document must contain a JSON object.")
@@ -240,17 +290,25 @@ bool ProjectDocument::load(const QString& path, Project* project, QString* error
 
     Project candidate;
     candidate.name = root.value(QStringLiteral("name")).toString();
-    candidate.width = root.value(QStringLiteral("width")).toInt(1920);
-    candidate.height = root.value(QStringLiteral("height")).toInt(1080);
-    candidate.frameRate = root.value(QStringLiteral("frameRate")).toInt(24);
+    if (!readJsonInt(root.value(QStringLiteral("width")), &candidate.width) ||
+        !readJsonInt(root.value(QStringLiteral("height")), &candidate.height) ||
+        !readJsonInt(root.value(QStringLiteral("frameRate")), &candidate.frameRate)) {
+        setError(error, QStringLiteral("Project video settings must be exact integers."));
+        return false;
+    }
 
     for (const QJsonValue& value : root.value(QStringLiteral("assets")).toArray()) {
         const QJsonObject object = value.toObject();
+        qint64 durationMs = 0;
+        if (!readJsonInteger(object.value(QStringLiteral("durationMs")), &durationMs)) {
+            setError(error, QStringLiteral("Media duration must be an exact 64-bit integer."));
+            return false;
+        }
         candidate.assets.append(MediaAsset{
             object.value(QStringLiteral("id")).toString(),
             object.value(QStringLiteral("path")).toString(),
             mediaKindFromName(object.value(QStringLiteral("kind")).toString()),
-            static_cast<qint64>(object.value(QStringLiteral("durationMs")).toDouble())
+            durationMs
         });
     }
 
@@ -267,12 +325,19 @@ bool ProjectDocument::load(const QString& path, Project* project, QString* error
 
     for (const QJsonValue& value : root.value(QStringLiteral("clips")).toArray()) {
         const QJsonObject object = value.toObject();
+        qint64 positionMs = 0;
+        qint64 durationMs = 0;
+        if (!readJsonInteger(object.value(QStringLiteral("positionMs")), &positionMs) ||
+            !readJsonInteger(object.value(QStringLiteral("durationMs")), &durationMs)) {
+            setError(error, QStringLiteral("Clip time values must be exact 64-bit integers."));
+            return false;
+        }
         candidate.clips.append(Clip{
             object.value(QStringLiteral("id")).toString(),
             object.value(QStringLiteral("assetId")).toString(),
             object.value(QStringLiteral("trackId")).toString(),
-            static_cast<qint64>(object.value(QStringLiteral("positionMs")).toDouble()),
-            static_cast<qint64>(object.value(QStringLiteral("durationMs")).toDouble())
+            positionMs,
+            durationMs
         });
     }
 
