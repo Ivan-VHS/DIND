@@ -7,20 +7,35 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
-#include <cassert>
+#include <cstdlib>
 #include <iostream>
 #include <limits>
+
+
+namespace {
+
+void require(bool condition, const char* expression)
+{
+    if (!condition) {
+        std::cerr << "DIND_PROJECT_MODEL:FAIL: " << expression << '\\n';
+        std::exit(EXIT_FAILURE);
+    }
+}
+
+} // namespace
+
+#define REQUIRE(condition) require(static_cast<bool>(condition), #condition)
 
 int main(int argc, char** argv)
 {
     QCoreApplication application(argc, argv);
 
     dind::Project project = dind::ProjectDocument::createDefault();
-    assert(project.tracks.size() == 3);
-    assert(dind::ProjectDocument::mediaKindForPath(QStringLiteral("shot.MP4")) == dind::MediaKind::Video);
-    assert(dind::ProjectDocument::mediaKindForPath(QStringLiteral("voice.wav")) == dind::MediaKind::Audio);
-    assert(dind::ProjectDocument::mediaKindForPath(QStringLiteral("poster.png")) == dind::MediaKind::Image);
-    assert(dind::ProjectDocument::mediaKindForPath(QStringLiteral("notes.txt")) == dind::MediaKind::Unknown);
+    REQUIRE(project.tracks.size() == 3);
+    REQUIRE(dind::ProjectDocument::mediaKindForPath(QStringLiteral("shot.MP4")) == dind::MediaKind::Video);
+    REQUIRE(dind::ProjectDocument::mediaKindForPath(QStringLiteral("voice.wav")) == dind::MediaKind::Audio);
+    REQUIRE(dind::ProjectDocument::mediaKindForPath(QStringLiteral("poster.png")) == dind::MediaKind::Image);
+    REQUIRE(dind::ProjectDocument::mediaKindForPath(QStringLiteral("notes.txt")) == dind::MediaKind::Unknown);
 
     dind::MediaAsset asset{
         QStringLiteral("asset-1"),
@@ -38,25 +53,25 @@ int main(int argc, char** argv)
     });
 
     QString error;
-    assert(dind::ProjectDocument::validate(project, &error));
+    REQUIRE(dind::ProjectDocument::validate(project, &error));
 
     QTemporaryDir directory;
-    assert(directory.isValid());
+    REQUIRE(directory.isValid());
     const QString path = directory.filePath(QStringLiteral("roundtrip.dind.json"));
-    assert(dind::ProjectDocument::save(project, path, &error));
+    REQUIRE(dind::ProjectDocument::save(project, path, &error));
 
     dind::Project restored;
-    assert(dind::ProjectDocument::load(path, &restored, &error));
-    assert(restored.name == project.name);
-    assert(restored.assets.size() == 1);
-    assert(restored.tracks.size() == 3);
-    assert(restored.clips.size() == 1);
-    assert(restored.clips.front().positionMs == 250);
+    REQUIRE(dind::ProjectDocument::load(path, &restored, &error));
+    REQUIRE(restored.name == project.name);
+    REQUIRE(restored.assets.size() == 1);
+    REQUIRE(restored.tracks.size() == 3);
+    REQUIRE(restored.clips.size() == 1);
+    REQUIRE(restored.clips.front().positionMs == 250);
 
     dind::Project invalid = restored;
     invalid.clips.front().assetId = QStringLiteral("missing-asset");
-    assert(!dind::ProjectDocument::validate(invalid, &error));
-    assert(!error.isEmpty());
+    REQUIRE(!dind::ProjectDocument::validate(invalid, &error));
+    REQUIRE(!error.isEmpty());
 
     dind::Project overflowing = restored;
     overflowing.clips.front().positionMs = std::numeric_limits<qint64>::max() - 1;
