@@ -1,0 +1,44 @@
+{
+  "schema": "dind.hyr-animation-handoff.v1",
+  "producer": {
+    "repository": "Ivan-VHS/HopeYouRise",
+    "runtime": "HYR",
+    "revision_required": true,
+    "data_kinds": ["sprite-clip", "animation-event", "scene-snapshot"]
+  },
+  "consumer": {
+    "repository": "Ivan-VHS/DIND",
+    "system": "Reaper Animation Core 5.1",
+    "execution_mode": "plan-and-validate"
+  },
+  "timebase": {
+    "kind": "integer-frame",
+    "source_tick_rate_hz": 60,
+    "conversion": "explicit-rational-rate",
+    "frame_ranges": "zero-based-inclusive-start-exclusive-end"
+  },
+  "clip": {
+    "required": ["clip_id", "source_revision", "tick_rate_hz", "frames", "frame_digest"],
+    "frame_fields": ["frame_index", "asset_key", "duration_ticks", "event_ids"],
+    "ordering": "strictly-increasing-frame-index",
+    "maximum_frames": 4096
+  },
+  "events": {
+    "allowed": ["animation.enter", "animation.frame", "animation.exit", "scene.cut"],
+    "delivery": "ordered-by-tick-then-sequence",
+    "unknown_event_policy": "reject"
+  },
+  "validation": {
+    "require_source_revision": true,
+    "require_digest_shape": true,
+    "reject_negative_duration": true,
+    "reject_duplicate_frame_index": true,
+    "require_explicit_rate_conversion": true
+  },
+  "ownership": {
+    "HYR": "runtime clip playback and source-tick identity",
+    "DIND": "animation workspace, keyframes, exposure, storyboard and render job plan",
+    "host_provider": "actual media decoding, frame rendering, storage and delivery"
+  },
+  "status": "integration-contract; no live media render is implied"
+}
