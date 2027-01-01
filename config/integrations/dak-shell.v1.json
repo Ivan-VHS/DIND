@@ -1,0 +1,31 @@
+{
+  "schema": "dak.shell.peer-integration.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/DIND",
+  "owner": "Ivan-VHS/DIND",
+  "role": "read-only-production-plan-dashboard",
+  "surface": "Optional project/production status card",
+  "status": "contract-prepared-adapter-verification-required",
+  "platforms": [
+    "desktop"
+  ],
+  "capabilities": [
+    "Typed storyboard and shot plan summaries",
+    "Dependency and output provenance"
+  ],
+  "authority": "read-only plan inspection",
+  "verification": [
+    "reaper --check DIND.rpr",
+    "reaper tests/test_dind_studio.rpr"
+  ],
+  "non_goals": [
+    "A plan is not a completed render",
+    "No automatic media upload"
+  ],
+  "contract_rules": [
+    "Expose only versioned public APIs and bounded outputs.",
+    "Catalogue presence is not proof of executable capability.",
+    "Do not mark runtime adapters verified until named tests pass.",
+    "Preserve the repository product identity and single-owner boundaries."
+  ]
+}
