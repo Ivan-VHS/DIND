@@ -1,0 +1,20 @@
+import "../reaper/rift_warden/presentation_timeline.rpr" as timeline
+
+make effects := [
+    ["dak.rift-warden.presentation-event.v1", 1, 45, "parry-freeze", 45, 8, "ease-out"],
+    ["dak.rift-warden.presentation-event.v1", 2, 81, "phase-flash", 81, 18, "ease-in-out"],
+    ["dak.rift-warden.presentation-event.v1", 3, 321, "victory-finale", 321, 120, "hold"]
+]
+assert(timeline["rift_timeline_event_valid"](effects[0]), "parry freeze event is valid")
+assert(timeline["rift_timeline_batch_valid"](effects, 0, 0), "timeline is ordered")
+assert(not timeline["rift_timeline_event_valid"]([
+    "dak.rift-warden.presentation-event.v1", 4, 45, "gpu-command", 45, 12, "hold"
+]), "unknown presentation operation is rejected")
+assert(not timeline["rift_timeline_event_valid"]([
+    "dak.rift-warden.presentation-event.v1", 4, 45, "victory-finale", 45, 121, "hold"
+]), "unbounded presentation duration is rejected")
+assert(timeline["rift_timeline_simulation_tick_unchanged"](45, 45),
+    "presentation does not alter simulation tick")
+assert(not timeline["rift_timeline_simulation_tick_unchanged"](45, 46),
+    "presentation cannot advance gameplay time")
+emit "RIFT_WARDEN_DIND_TIMELINE:PASS"
