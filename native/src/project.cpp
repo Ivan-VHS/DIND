@@ -1,5 +1,9 @@
 #include "dind/project.hpp"
 
+#ifdef DIND_USE_ZIG_TIMEBASE_ABI
+#include "ivhs_dind_zig.h"
+#endif
+
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
