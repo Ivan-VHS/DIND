@@ -142,8 +142,21 @@ make response := {
 }
 assert(motion["dind_chatgpt_motion_export_result_valid"](ready[2], response),
        "a matching completed host result must pass")
-change response["result"]["artifact_path"] := "exports/other.gif"
-assert(not motion["dind_chatgpt_motion_export_result_valid"](ready[2], response),
+make mismatched_response := {
+    "schema": "dind.host-response.v1",
+    "request_id": ready[2]["request_id"],
+    "state": "completed",
+    "error_code": "",
+    "result": {
+        "schema": "dind.chatgpt-motion-export-result.v1",
+        "target": "gif",
+        "artifact_path": "exports/other.gif",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "bytes_written": 2048,
+        "frame_count": 2
+    }
+}
+assert(not motion["dind_chatgpt_motion_export_result_valid"](ready[2], mismatched_response),
        "a host result for another output path must fail")
 
 emit "DIND_CHATGPT_MOTION_BRIDGE:PASS"
